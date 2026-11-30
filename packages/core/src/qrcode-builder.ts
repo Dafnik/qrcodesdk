@@ -1,6 +1,6 @@
 import {QRCodeError} from './error';
 import {generateQRCodeMatrix} from './matrix/generate-qrcode-matrix';
-import type {QRCodeMatrixGenerator} from './matrix/types';
+import {resolveSymbolGenerator} from './matrix/symbol';
 import type {
   QRCodeErrorCorrectionLevel,
   QRCodeKanji,
@@ -100,11 +100,13 @@ export class QRCodeBuilder<
   }
 
   matrix(this: QRCodeBuilder<HasPayload, R>): QRCodeMatrix {
-    // A symbol, such as `microQR()`, is its own generator, so other symbols stay tree-shakeable.
-    const generate =
-      (this._options.symbol as unknown as QRCodeMatrixGenerator | undefined) ??
-      generateQRCodeMatrix;
-    return (this.cachedMatrix ??= Object.freeze(generate(this._payload, this._options)));
+    // Symbols such as `microQR()` register their own generator, so they stay tree-shakeable.
+    return (this.cachedMatrix ??= Object.freeze(
+      (resolveSymbolGenerator(this._options.symbol) ?? generateQRCodeMatrix)(
+        this._payload,
+        this._options,
+      ),
+    ));
   }
 
   render<TOutput>(this: QRCodeBuilder<HasPayload, R>, renderer: QRCodeRenderer<TOutput>): TOutput;

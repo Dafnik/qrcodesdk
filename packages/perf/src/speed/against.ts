@@ -5,6 +5,7 @@ import {mkdir} from 'node:fs/promises';
 import path from 'node:path';
 import process from 'node:process';
 
+import {shortSha} from '../commit.ts';
 import {CACHE_ROOT, WORKSPACE_ROOT} from '../paths.ts';
 
 function exec(
@@ -42,11 +43,11 @@ export async function prepareAgainst(ref: string): Promise<{root: string; commit
   const commit = (
     await exec('git', ['rev-parse', '--verify', `${ref}^{commit}`], WORKSPACE_ROOT, true)
   ).trim();
-  const root = path.join(CACHE_ROOT, 'against', commit.slice(0, 12));
+  const root = path.join(CACHE_ROOT, 'against', shortSha(commit));
   if (!existsSync(root)) {
     await mkdir(path.dirname(root), {recursive: true});
     console.log(
-      `Checking out ${ref} (${commit.slice(0, 12)}) in ${path.relative(process.cwd(), root)}…`,
+      `Checking out ${ref} (${shortSha(commit)}) in ${path.relative(process.cwd(), root)}…`,
     );
     await exec('git', ['worktree', 'add', '--detach', root, commit], WORKSPACE_ROOT, true);
   }

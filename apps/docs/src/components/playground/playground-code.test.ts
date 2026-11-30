@@ -4,8 +4,8 @@ import {describe, test} from 'node:test';
 import type {QRCodeDataImageURL} from '@qrcodesdk/core';
 
 import {createCodeHighlighter} from './angular/code-highlighter.ts';
-import {generatePlaygroundCode, quote} from './angular/playground-code-generator.ts';
 import {defaultCliOptions, generateCliCommand} from './cli-playground.ts';
+import {generatePlaygroundCode, quote} from './playground-code-generator.ts';
 import {
   type PlaygroundOptions,
   type PlaygroundPreparedImage,

@@ -1,68 +1,46 @@
-import {augmentBCH} from '../matrix/augment-bch';
+import {BCH_15_5, MICRO_FORMAT_INFORMATION_MASK, augmentBCH} from '../matrix/augment-bch';
 import {
-  DATA_ROLE,
-  FINDER_CENTER_ROLE,
-  FINDER_RING_ROLE,
-  FORMAT_ROLE,
   type QRCodeBaseMatrix,
-  SEPARATOR_ROLE,
-  TIMING_ROLE,
-} from '../matrix/create-base-matrix';
-import {toPublicArray} from '../matrix/public-array';
+  buildBaseMatrix,
+  drawFinder,
+  memoizeBaseMatrix,
+} from '../matrix/function-patterns';
+import {DATA_ROLE, FORMAT_ROLE, TIMING_ROLE} from '../matrix/module-roles';
 import type {QRCodeCodewords} from '../matrix/types';
-import type {QRCodeModuleRole} from '../types';
-import {type QRCodeMicroVersionNumber, getMicroSize} from './tables';
-
-const bases = new Map<QRCodeMicroVersionNumber, QRCodeBaseMatrix>();
+import {type QRCodeMicroMask, type QRCodeMicroVersionNumber, getMicroSize} from './tables';
 
 /**
  * Returns the function patterns and module roles of a Micro QR version: one finder pattern, timing
  * patterns along row 0 and column 0, and the format information area. Callers must copy `modules`
  * before writing to it.
  */
-export function createMicroBaseMatrix(version: QRCodeMicroVersionNumber): QRCodeBaseMatrix {
-  let base = bases.get(version);
-  if (!base) bases.set(version, (base = buildMicroBaseMatrix(version)));
-  return base;
-}
+export const createMicroBaseMatrix: (version: QRCodeMicroVersionNumber) => QRCodeBaseMatrix =
+  /* @__PURE__ */ memoizeBaseMatrix(buildMicroBaseMatrix);
 
 function buildMicroBaseMatrix(version: QRCodeMicroVersionNumber): QRCodeBaseMatrix {
   const n = getMicroSize(version);
-  const modules = new Uint8Array(n * n);
-  const roles = new Uint8Array(n * n);
-  const set = (x: number, y: number, dark: number, role: QRCodeModuleRole) => {
-    modules[y * n + x] = dark;
-    roles[y * n + x] = role;
-  };
-
-  // Timing patterns first; the finder pattern and its separator overwrite their start.
-  for (let i = 0; i < n; i++) {
-    set(i, 0, ~i & 1, TIMING_ROLE);
-    set(0, i, ~i & 1, TIMING_ROLE);
-  }
-
-  // The finder pattern with its separator on the right and bottom.
-  for (let y = 0; y <= 7; y++) {
-    for (let x = 0; x <= 7; x++) {
-      const distance = Math.max(Math.abs(x - 3), Math.abs(y - 3));
-      if (distance > 3) set(x, y, 0, SEPARATOR_ROLE);
-      else set(x, y, +(distance !== 2), distance < 2 ? FINDER_CENTER_ROLE : FINDER_RING_ROLE);
+  return buildBaseMatrix(n, n, (set) => {
+    // Timing patterns first; the finder pattern and its separator overwrite their start.
+    for (let i = 0; i < n; i++) {
+      set(i, 0, ~i & 1, TIMING_ROLE);
+      set(0, i, ~i & 1, TIMING_ROLE);
     }
-  }
 
-  // Format information along row 8 and column 8, written for each symbol later.
-  for (let i = 1; i <= 8; i++) {
-    set(8, i, 0, FORMAT_ROLE);
-    set(i, 8, 0, FORMAT_ROLE);
-  }
+    // The finder pattern, with its separator on the right and bottom.
+    drawFinder(set, 0, 0, n, n);
 
-  return {size: n, modules, roles, publicRoles: toPublicArray(roles)};
+    // Format information along row 8 and column 8, written for each symbol later.
+    for (let i = 1; i <= 8; i++) {
+      set(8, i, 0, FORMAT_ROLE);
+      set(i, 8, 0, FORMAT_ROLE);
+    }
+  });
 }
 
 /**
- * Fills the data modules in two-column zigzag order from the bottom-right corner. Unlike standard
- * QR codes, no column is skipped. `dataBits` excludes the zero low nibble of a final 4-bit data
- * codeword, so error-correction bits follow the data bits directly.
+ * Fills the data modules in two-module columns from the right, starting upward at the bottom-right
+ * corner. Unlike standard QR codes, no column is skipped. `dataBits` excludes the zero low nibble
+ * of a final 4-bit data codeword, so error-correction bits follow the data bits directly.
  */
 export function fillMicroData(
   modules: Uint8Array,
@@ -73,21 +51,19 @@ export function fillMicroData(
 ): Uint8Array {
   const skippedBits = ((dataBits + 7) & ~7) - dataBits;
   let k = 0,
-    dir = -1;
-  for (let i = n - 1; i > 0; i -= 2) {
-    let jj = dir < 0 ? n - 1 : 0;
-    for (let j = 0; j < n; j++) {
-      for (let ii = i; ii > i - 2; --ii) {
-        const index = jj * n + ii;
+    up = true;
+  for (let right = n - 1; right > 0; right -= 2, up = !up) {
+    for (let step = 0; step < n; step++) {
+      const y: number = up ? n - 1 - step : step;
+      for (let x = right; x > right - 2; x--) {
+        const index = y * n + x;
         if (roles[index] === DATA_ROLE) {
           const bit = k < dataBits ? k : k + skippedBits;
           modules[index] = (codewords[bit >> 3]! >> (~bit & 7)) & 1;
-          ++k;
+          k++;
         }
       }
-      jj += dir;
     }
-    dir = -dir;
   }
   return modules;
 }
@@ -114,9 +90,9 @@ export function fillMicroFormatInformation(
   modules: Uint8Array,
   n: number,
   symbolNumber: number,
-  mask: number,
+  mask: QRCodeMicroMask,
 ): Uint8Array {
-  const code = augmentBCH((symbolNumber << 2) | mask, 5, 0x537, 10) ^ 0x4445;
+  const code = augmentBCH((symbolNumber << 2) | mask, BCH_15_5) ^ MICRO_FORMAT_INFORMATION_MASK;
   for (let i = 1; i <= 8; i++) {
     modules[8 * n + i] = (code >> (15 - i)) & 1;
     if (i < 8) modules[i * n + 8] = (code >> (i - 1)) & 1;

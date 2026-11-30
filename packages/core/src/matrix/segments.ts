@@ -1,10 +1,12 @@
-import type {QRCodePayload, QRCodeVersion} from '../types';
+import {invalidPayload} from '../options';
+import type {QRCodeMode, QRCodePayload, QRCodeVersion} from '../types';
 import type {QRCodeKanjiLookup} from './kanji';
 import {
   ECI_UTF8_BIT_LENGTH,
   MODE_OCTET,
   getCharacterCountBits,
   getPayloadBitLength,
+  resolveMode,
   validatePayload,
 } from './mode';
 import type {QRCodeEncodedSegment, QRCodeSupportedModeIndicator} from './types';
@@ -16,6 +18,21 @@ export function createSingleSegment(
 ): QRCodeEncodedSegment | undefined {
   const encoded = validatePayload(mode, payload, kanji);
   return encoded === undefined ? undefined : {mode, payload: encoded};
+}
+
+/**
+ * Encodes the payload as one segment in the requested mode, or the detected mode for `auto`.
+ * Throws `INVALID_PAYLOAD` when the mode cannot encode it. Callers must reject Kanji mode without a
+ * lookup first.
+ */
+export function encodeSingleSegment(
+  payload: QRCodePayload,
+  mode: QRCodeMode | undefined,
+  kanji: QRCodeKanjiLookup | undefined,
+): QRCodeEncodedSegment {
+  const segment = createSingleSegment(resolveMode(payload, mode, kanji), payload, kanji);
+  if (!segment) throw invalidPayload({payload, mode});
+  return segment;
 }
 
 export function getSegmentsBitLength(

@@ -9,7 +9,6 @@ import {
 } from './cli-playground.ts';
 import {playgroundKanjiSettled, playgroundKanjiTable} from './playground-kanji.ts';
 import {
-  createPlaygroundSVGOptions,
   defaultPlaygroundOptions,
   playgroundOpenSections,
   playgroundOptions,
@@ -18,6 +17,7 @@ import {
   setPlaygroundSectionOpen,
   updateQrOptions,
 } from './playground-options.ts';
+import {createPlaygroundSVGOptions} from './playground-renderer-options.ts';
 import {
   readOpenSectionsFromSearchParams,
   readQrOptionsFromSearchParams,

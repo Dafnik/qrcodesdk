@@ -1,6 +1,6 @@
 import {cleanup, render, waitFor} from '@testing-library/react';
 import {captureDownloads, mockCanvasRendering} from '@repo/core-testing';
-import {createRef} from 'react';
+import {Component, type ReactNode, createRef} from 'react';
 import {afterEach, beforeEach, describe, expect, test, vi} from 'vitest';
 
 import type {QRCodeCanvasOptions, QRCodePNGImageOptions} from '@qrcodesdk/browser';
@@ -388,7 +388,77 @@ describe('React QR code components', () => {
     expect(secondCanvas.width).toBe(46);
     expect(secondCanvas.height).toBe(46);
   });
+
+  test('keeps rendered output for new but equal options', async () => {
+    const svgRenderSpy = vi.fn();
+    const {container, rerender} = render(
+      <>
+        <QRCodePNG payload="HELLO" options={{...imageOptions, matrix: {version: 2}}} />
+        <QRCodeCanvas payload="HELLO" options={{style: {moduleSize: 2, quietZone: 1}}} />
+        <QRCodeSVG payload="HELLO" options={{style: {moduleSize: 2}}} ref={svgRenderSpy} />
+      </>,
+    );
+    await waitFor(() => expect(container.querySelector('canvas')).not.toBeNull());
+    const image = renderedElement<HTMLImageElement>(container, 'img');
+    const canvas = renderedElement<HTMLCanvasElement>(container, 'canvas');
+    const svg = renderedElement<SVGSVGElement>(container, 'svg');
+    svgRenderSpy.mockClear();
+
+    rerender(
+      <>
+        <QRCodePNG payload="HELLO" options={{...imageOptions, matrix: {version: 2}}} />
+        <QRCodeCanvas payload="HELLO" options={{style: {moduleSize: 2, quietZone: 1}}} />
+        <QRCodeSVG payload="HELLO" options={{style: {moduleSize: 2}}} ref={svgRenderSpy} />
+      </>,
+    );
+
+    expect(renderedElement(container, 'img')).toBe(image);
+    expect(renderedElement(container, 'canvas')).toBe(canvas);
+    expect(renderedElement(container, 'svg')).toBe(svg);
+    // The download handle stays the same, because its builder and renderer are unchanged.
+    expect(svgRenderSpy).not.toHaveBeenCalled();
+  });
+
+  test('removes the previous output when rendering fails', async () => {
+    const errors: unknown[] = [];
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    const {container, rerender} = render(
+      <ErrorBoundary onError={(error) => errors.push(error)}>
+        <QRCodePNG payload="HELLO" options={imageOptions} />
+      </ErrorBoundary>,
+    );
+    await waitFor(() => expect(container.querySelector('img')).not.toBeNull());
+
+    rerender(
+      <ErrorBoundary onError={(error) => errors.push(error)}>
+        <QRCodePNG payload={'a'.repeat(3000)} options={imageOptions} />
+      </ErrorBoundary>,
+    );
+
+    await waitFor(() => expect(errors).toHaveLength(1));
+    expect(errors[0]).toMatchObject({code: 'PAYLOAD_TOO_LARGE'});
+    expect(container.querySelector('img')).toBeNull();
+  });
 });
+
+class ErrorBoundary extends Component<
+  {readonly onError: (error: unknown) => void; readonly children: ReactNode},
+  {readonly failed: boolean}
+> {
+  override state = {failed: false};
+
+  static getDerivedStateFromError() {
+    return {failed: true};
+  }
+
+  override componentDidCatch(error: unknown) {
+    this.props.onError(error);
+  }
+
+  override render() {
+    return this.state.failed ? null : this.props.children;
+  }
+}
 
 function renderedElement<TElement extends Element>(
   container: HTMLElement,

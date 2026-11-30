@@ -281,6 +281,8 @@ The runtime cannot produce the output.
 - The Canvas renderer cannot get a 2D context.
 - An Image element renderer cannot encode a Canvas tainted by a cross-origin center image. `cause`
   holds the browser's error, usually a `SecurityError` `DOMException`.
+- An Image element renderer fails for another reason. The message is
+  `QR code image rendering failed`, and `cause` holds the browser's error.
 - The output is too large for the browser encoder: wider or higher than 16,384 pixels for WebP, or
   65,535 pixels for GIF and JPEG Image elements.
 

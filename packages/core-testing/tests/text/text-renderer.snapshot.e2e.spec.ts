@@ -10,7 +10,7 @@ import {
   QR_CODE_RMQR_TEST_FIXTURES,
   QR_CODE_TEST_FIXTURES,
 } from '../../src';
-import {expectTextToMatchFileSnapshot} from './text-helpers';
+import {expectFileSnapshot} from '../../src/snapshots';
 
 const SNAPSHOT_DIR = fileURLToPath(new URL('../__snapshots__/text', import.meta.url));
 const RENDERER_VARIANTS = [
@@ -21,7 +21,7 @@ const RENDERER_VARIANTS = [
 describe('QRCodeTextRenderer snapshots', () => {
   describe.each(RENDERER_VARIANTS)('$name rendering', (variant) => {
     test.each(QR_CODE_TEST_FIXTURES)('matches %s generated QR text snapshot', (fixture) => {
-      expectTextToMatchFileSnapshot(
+      expectFileSnapshot(
         qrcode(fixture.payload)
           .options(fixtureMatrixOptions(fixture))
           .render(
@@ -35,7 +35,7 @@ describe('QRCodeTextRenderer snapshots', () => {
     });
 
     test.each(QR_CODE_MICRO_TEST_FIXTURES)('matches $name Micro QR text snapshot', (fixture) => {
-      expectTextToMatchFileSnapshot(
+      expectFileSnapshot(
         qrcode(fixture.payload)
           .options(fixtureMicroMatrixOptions(fixture))
           .render(QRCodeTextRenderer({style: {moduleSize: 2}, layout: variant.layout})),
@@ -44,7 +44,7 @@ describe('QRCodeTextRenderer snapshots', () => {
     });
 
     test.each(QR_CODE_RMQR_TEST_FIXTURES)('matches $name rMQR text snapshot', (fixture) => {
-      expectTextToMatchFileSnapshot(
+      expectFileSnapshot(
         qrcode(fixture.payload)
           .options(fixtureRMQRMatrixOptions(fixture))
           .render(QRCodeTextRenderer({style: {moduleSize: 2}, layout: variant.layout})),

@@ -8,7 +8,8 @@ import {HlmFieldImports} from '@spartan-ng/helm/field';
 import {HlmInputImports} from '@spartan-ng/helm/input';
 import {HlmNativeSelectImports} from '@spartan-ng/helm/native-select';
 
-import {cliPlaygroundOptions, updateCliOptions} from '../cli-playground.ts';
+import {DEFAULT_BACKGROUND, DEFAULT_FOREGROUND} from '../../../utils/qrcode-values.ts';
+import {cliPlaygroundOptions, defaultCliOptions, updateCliOptions} from '../cli-playground.ts';
 import {playgroundOpenSections, setPlaygroundSectionOpen} from '../playground-options.ts';
 import {
   DARK_COLOR_PRESETS,
@@ -47,8 +48,8 @@ import {QrEncodingControls, QrMatrixControls} from './qr-matrix-controls.ts';
       <qr-matrix-controls
         [options]="matrixOptions()"
         [update]="update"
-        [defaultModuleSize]="1"
-        [defaultQuietZone]="2"
+        [defaultModuleSize]="defaultCliOptions.moduleSize"
+        [defaultQuietZone]="defaultCliOptions.quietZone"
         idPrefix="cli-" />
       @if (options().format === 'text') {
         <div class="grid gap-4 md:grid-cols-2">
@@ -91,7 +92,7 @@ import {QrEncodingControls, QrMatrixControls} from './qr-matrix-controls.ts';
         <div hlmField>
           <label hlmFieldLabel for="cli-foreground">Dark color</label>
           <playground-color-input
-            [color]="options().foreground ?? '#000000'"
+            [color]="options().foreground ?? DEFAULT_FOREGROUND"
             [presets]="DARK_COLOR_PRESETS"
             [showFormat]="false"
             [disabled]="colorsDisabled()"
@@ -101,7 +102,7 @@ import {QrEncodingControls, QrMatrixControls} from './qr-matrix-controls.ts';
         <div hlmField>
           <label hlmFieldLabel for="cli-background">Light color</label>
           <playground-color-input
-            [color]="options().background ?? '#FFFFFF'"
+            [color]="options().background ?? DEFAULT_BACKGROUND"
             [presets]="LIGHT_COLOR_PRESETS"
             [showFormat]="false"
             [disabled]="colorsDisabled()"
@@ -144,7 +145,7 @@ import {QrEncodingControls, QrMatrixControls} from './qr-matrix-controls.ts';
               [options]="matrixOptions()"
               [update]="update"
               [allowMicroFallback]="false"
-              [standardQuietZone]="2"
+              [standardQuietZone]="defaultCliOptions.quietZone"
               idPrefix="cli-" />
           </hlm-accordion-content>
         </hlm-accordion-item>
@@ -162,6 +163,9 @@ export class CliPlaygroundControls {
     requireSync: true,
   });
   protected readonly setPlaygroundSectionOpen = setPlaygroundSectionOpen;
+  protected readonly defaultCliOptions = defaultCliOptions;
+  protected readonly DEFAULT_FOREGROUND = DEFAULT_FOREGROUND;
+  protected readonly DEFAULT_BACKGROUND = DEFAULT_BACKGROUND;
   protected readonly DARK_COLOR_PRESETS = DARK_COLOR_PRESETS;
   protected readonly LIGHT_COLOR_PRESETS = LIGHT_COLOR_PRESETS;
   protected readonly matrixOptions = computed(() => ({

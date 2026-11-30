@@ -1,5 +1,21 @@
+/** Micro QR code versions, from the 11 × 11 M1 to the 17 × 17 M4. */
+export type QRCodeMicroVersion = 'M1' | 'M2' | 'M3' | 'M4';
+
+/** Micro QR code mask patterns. */
+export type QRCodeMicroMask = 0 | 1 | 2 | 3;
+
 /** Micro QR versions M1 to M4 as numbers. */
 export type QRCodeMicroVersionNumber = 1 | 2 | 3 | 4;
+
+/** Every Micro QR version number, smallest first. */
+export const MICRO_VERSION_NUMBERS = [
+  1, 2, 3, 4,
+] as const satisfies readonly QRCodeMicroVersionNumber[];
+
+/** The version name, such as `M2`. */
+export function getMicroVersionName(version: QRCodeMicroVersionNumber): QRCodeMicroVersion {
+  return `M${version}`;
+}
 
 /** Error-correction level index for Micro QR codes: `0` L, `1` M, `2` Q, and `3` H. */
 export type QRCodeMicroLevel = 0 | 1 | 2 | 3;

@@ -1,4 +1,4 @@
-import type {FeatureId} from '../areas.ts';
+import type {CodeAreaId, FeatureId} from '../areas.ts';
 import type {SizeBundler} from '../report-types.ts';
 
 export type Framework = 'react' | 'vue' | 'svelte' | 'angular';
@@ -21,7 +21,7 @@ export type SizeScenario = {
   /** Additional modules next to `main.js`, such as lazily loaded routes. */
   readonly files?: Readonly<Record<string, string>>;
   /** Optional code areas this scenario must contain. Any other optional area fails the check. */
-  readonly expect?: readonly string[];
+  readonly expect?: readonly CodeAreaId[];
   /** Bundlers that build this scenario. Defaults to every bundler. */
   readonly bundlers?: readonly SizeBundler[];
 };
@@ -37,10 +37,10 @@ const svgOf = (renderer: string, builder = `qrcode(${PAYLOAD})`) =>
   show(`${builder}.render(${renderer})`);
 const matrixOf = (builder: string) => show(`String(${builder}.matrix().width)`);
 
-const SVG_EXPECT = ['core:svg'];
-const CANVAS_EXPECT = ['browser:canvas'];
-const IMAGE_EXPECT = ['browser:canvas', 'browser:image'];
-const ALL_IMAGE_EXPECT = [
+const SVG_EXPECT: readonly CodeAreaId[] = ['core:svg'];
+const CANVAS_EXPECT: readonly CodeAreaId[] = ['browser:canvas'];
+const IMAGE_EXPECT: readonly CodeAreaId[] = ['browser:canvas', 'browser:image'];
+const ALL_IMAGE_EXPECT: readonly CodeAreaId[] = [
   ...IMAGE_EXPECT,
   'browser:png',
   'browser:webp',
@@ -51,7 +51,7 @@ const ALL_IMAGE_EXPECT = [
   'core:webp-encoder',
   'core:raster-shared',
 ];
-const FRAMEWORK_SVG_EXPECT = ['core:svg', 'browser:download'];
+const FRAMEWORK_SVG_EXPECT: readonly CodeAreaId[] = ['core:svg', 'browser:download'];
 
 const vanilla: SizeScenario[] = [
   {
@@ -240,7 +240,7 @@ ${matrixOf(`qrcode(helper({ssid: 'a', formattedName: 'a', address: 'a', number: 
     features: ['matrix', 'svg', 'download'],
     baseline: 'svg',
     expect: [...SVG_EXPECT, 'browser:download'],
-    main: `${MATRIX} ${SVG} import {QRCodeDownloadSVGRenderer} from '@qrcodesdk/browser/svg';
+    main: `${MATRIX} ${SVG} import {QRCodeDownloadSVGRenderer} from '@qrcodesdk/browser/download';
 addEventListener('click', () => qrcode(${PAYLOAD}).render(QRCodeDownloadSVGRenderer({renderer: QRCodeSVGRenderer()})));`,
   },
   {
@@ -263,7 +263,7 @@ addEventListener('click', () => qrcode(${PAYLOAD}).render(QRCodeDownloadSVGRende
     expect: [
       ...IMAGE_EXPECT,
       `browser:${format}`,
-      ...(format === 'png' ? [] : [`core:${format}-encoder`, 'core:raster-shared']),
+      ...(format === 'png' ? [] : ([`core:${format}-encoder`, 'core:raster-shared'] as const)),
     ],
     main: `${MATRIX} import {QRCode${format === 'png' ? 'PNG' : format === 'webp' ? 'WebP' : format.toUpperCase()}ImageRenderer as Renderer} from '@qrcodesdk/browser/${format}'; ${svgOf('Renderer()')}`,
   })),
@@ -508,7 +508,7 @@ type FrameworkComponent = {
   readonly options?: string;
   readonly imports?: readonly string[];
   readonly features: readonly FeatureId[];
-  readonly expect: readonly string[];
+  readonly expect: readonly CodeAreaId[];
   readonly baseline?: string;
 };
 

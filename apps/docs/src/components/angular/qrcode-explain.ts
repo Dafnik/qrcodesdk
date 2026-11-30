@@ -1,4 +1,4 @@
-import {NgClass, NgComponentOutlet} from '@angular/common';
+import {NgComponentOutlet} from '@angular/common';
 import {
   Component,
   ElementRef,
@@ -15,24 +15,29 @@ import {NgIcon, provideIcons} from '@ng-icons/core';
 import {lucideRotateCcw} from '@ng-icons/lucide';
 import {HlmAlertImports} from '@spartan-ng/helm/alert';
 import {HlmButtonImports} from '@spartan-ng/helm/button';
-import {HlmFieldImports} from '@spartan-ng/helm/field';
 import {HlmSeparatorImports} from '@spartan-ng/helm/separator';
-import {HlmSwitchImports} from '@spartan-ng/helm/switch';
 
 import {
   type QRCodeExplainModule,
-  type QRCodeExplainRole,
   type QRCodeExplanation,
   QR_CODE_EXPLAIN_ROLE_DETAILS,
-  QR_CODE_EXPLAIN_ROLE_ORDER,
   explainQRCode,
 } from '../explain/qrcode-analyzer.ts';
+import {
+  type QRCodeAnatomyLegendItem,
+  type QRCodeAnatomySelection,
+  anatomyLegendItems,
+  legendSelection,
+  moduleSelection,
+  resolvedOptionLabels,
+} from '../explain/qrcode-anatomy.ts';
 import {
   createTraceLoader,
   describeModuleProvenance,
   resolveTraceState,
 } from '../explain/qrcode-trace-view.ts';
 import {QrEncodingControls, QrMatrixControls} from '../playground/angular/qr-matrix-controls.ts';
+import {QrSwitchField} from '../playground/angular/qr-switch-field.ts';
 import {
   assertPlaygroundKanjiAvailable,
   playgroundKanjiTable,
@@ -42,6 +47,8 @@ import {
   playgroundUsesKanji,
   resetQrOptions,
 } from '../playground/playground-options.ts';
+import {QRCodeAnatomyLegend} from './qr-anatomy-legend.ts';
+import {type QRCodeAnatomyPointer, QRCodeAnatomySvg} from './qr-anatomy-svg.ts';
 import {suppressInitialTransitions} from './suppress-initial-transitions.ts';
 
 type QRCodeTraceChunk = typeof import('./qrcode-explain-trace-chunk.ts');
@@ -50,12 +57,6 @@ type QRCodeTraceChunk = typeof import('./qrcode-explain-trace-chunk.ts');
 const loadTraceChunk = createTraceLoader<QRCodeTraceChunk>(
   () => import('./qrcode-explain-trace-chunk.ts'),
 );
-
-type ExplainSelection = {
-  groupId: string;
-  role: QRCodeExplainRole | 'quiet-zone';
-  module?: QRCodeExplainModule;
-};
 
 type ExplainState =
   | {explanation: QRCodeExplanation; error?: undefined; unsupported?: undefined}
@@ -66,13 +67,6 @@ type TooltipPosition = {
   x: number;
   y: number;
   below: boolean;
-};
-
-type LegendItem = {
-  id: string;
-  role: QRCodeExplainRole | 'quiet-zone';
-  label: string;
-  count: number;
 };
 
 @Component({
@@ -106,12 +100,11 @@ export class QRCodeExplainControls {
   selector: 'qrcode-explain',
   imports: [
     HlmAlertImports,
-    HlmButtonImports,
-    HlmFieldImports,
     HlmSeparatorImports,
-    HlmSwitchImports,
-    NgClass,
     NgComponentOutlet,
+    QRCodeAnatomyLegend,
+    QRCodeAnatomySvg,
+    QrSwitchField,
   ],
   providers: [{provide: NANOSTORES, useClass: NanostoresService}],
   styles: `
@@ -124,47 +117,6 @@ export class QRCodeExplainControls {
       --explain-accent-soft: color-mix(in srgb, var(--sl-color-accent-high) 32%, transparent);
     }
 
-    .qr-base {
-      transition: opacity 140ms ease;
-    }
-
-    .qr-base.is-dimmed {
-      opacity: 0.28;
-    }
-
-    .qr-module {
-      shape-rendering: crispEdges;
-    }
-
-    .qr-module[data-value='1'] {
-      fill: var(--foreground);
-    }
-
-    .qr-module[data-value='0'] {
-      fill: var(--background);
-    }
-
-    .selection-module {
-      fill: var(--explain-accent-soft);
-      stroke: var(--explain-accent);
-      stroke-width: 0.11;
-      vector-effect: non-scaling-stroke;
-    }
-
-    .selection-cursor {
-      fill: none;
-      stroke: var(--explain-accent);
-      stroke-width: 0.24;
-      vector-effect: non-scaling-stroke;
-    }
-
-    .selection-quiet-zone {
-      fill: var(--explain-accent-soft);
-      stroke: var(--explain-accent);
-      stroke-width: 0.14;
-      vector-effect: non-scaling-stroke;
-    }
-
     .module-tooltip {
       position: absolute;
       width: min(17rem, calc(100% - 1rem));
@@ -174,12 +126,6 @@ export class QRCodeExplainControls {
 
     .module-tooltip.is-below {
       transform: translate(-50%, 0.75rem);
-    }
-
-    @media (prefers-reduced-motion: reduce) {
-      .qr-base {
-        transition: none;
-      }
     }
   `,
   template: `
@@ -201,146 +147,27 @@ export class QRCodeExplainControls {
     } @else if (explanation(); as qr) {
       <div class="grid gap-5">
         <div class="flex flex-wrap gap-2" aria-label="Resolved QR code options">
-          @if (qr.symbol === 'micro') {
+          @for (label of optionLabels(); track $index) {
             <span
               class="bg-secondary text-secondary-foreground rounded-md px-2.5 py-1 font-mono text-xs">
-              Micro QR
+              {{ label }}
             </span>
           }
-          @if (qr.microFallback) {
-            <span
-              class="bg-secondary text-secondary-foreground rounded-md px-2.5 py-1 font-mono text-xs">
-              Standard QR fallback
-            </span>
-          }
-          <span
-            class="bg-secondary text-secondary-foreground rounded-md px-2.5 py-1 font-mono text-xs">
-            {{ versionLabel(qr) }}
-          </span>
-          <span
-            class="bg-secondary text-secondary-foreground rounded-md px-2.5 py-1 font-mono text-xs">
-            {{ qr.mode }}
-          </span>
-          <span
-            class="bg-secondary text-secondary-foreground rounded-md px-2.5 py-1 font-mono text-xs">
-            {{
-              qr.errorCorrectionLevel === undefined
-                ? 'Error detection only'
-                : 'ECC ' + qr.errorCorrectionLevel
-            }}
-          </span>
-          <span
-            class="bg-secondary text-secondary-foreground rounded-md px-2.5 py-1 font-mono text-xs">
-            Mask {{ qr.mask }}
-          </span>
-          <span
-            class="bg-secondary text-secondary-foreground rounded-md px-2.5 py-1 font-mono text-xs">
-            {{ qr.matrix.width }}×{{ qr.matrix.width }} modules
-          </span>
         </div>
 
         <div
           class="qr-preview-surface explain-surface relative grid min-h-96 place-items-center overflow-hidden rounded-xl border p-4 sm:p-6"
           #surface>
-          <svg
-            class="focus-visible:ring-ring/50 block h-auto max-h-[70vh] max-w-full touch-none outline-none focus-visible:ring-3"
-            [attr.aria-describedby]="activeSelection() ? 'qr-module-details' : null"
-            [attr.height]="renderedPixelSize()"
-            [attr.viewBox]="'0 0 ' + qr.viewSize + ' ' + qr.viewSize"
-            [attr.width]="renderedPixelSize()"
-            (blur)="onBlur()"
-            (click)="onSvgClick($event)"
-            (focus)="onSvgFocus()"
+          <qr-anatomy-svg
+            [explanation]="qr"
+            [selection]="activeSelection()"
+            (focusin)="onSvgFocus()"
+            (focusout)="onBlur()"
+            (hover)="onHover($event)"
             (keydown)="onSvgKeydown($event)"
-            (pointerleave)="onPointerLeave()"
-            (pointermove)="onPointerMove($event)"
-            role="img"
-            tabindex="0"
-            aria-label="Interactive QR code anatomy. Use the pointer or arrow keys to inspect modules.">
-            <rect [attr.height]="qr.viewSize" [attr.width]="qr.viewSize" fill="var(--background)" />
-
-            @if (qr.quietZone > 0) {
-              <g data-group="quiet-zone" data-role="quiet-zone" aria-label="Quiet zone">
-                <rect
-                  [attr.height]="qr.quietZone"
-                  [attr.width]="qr.viewSize"
-                  fill="var(--background)" />
-                <rect
-                  [attr.height]="qr.quietZone"
-                  [attr.width]="qr.viewSize"
-                  [attr.y]="qr.quietZone + qr.matrix.width"
-                  fill="var(--background)" />
-                <rect
-                  [attr.height]="qr.matrix.width"
-                  [attr.width]="qr.quietZone"
-                  [attr.y]="qr.quietZone"
-                  fill="var(--background)" />
-                <rect
-                  [attr.height]="qr.matrix.width"
-                  [attr.width]="qr.quietZone"
-                  [attr.x]="qr.quietZone + qr.matrix.width"
-                  [attr.y]="qr.quietZone"
-                  fill="var(--background)" />
-              </g>
-            }
-
-            <g class="qr-base" [class.is-dimmed]="activeSelection()">
-              @for (module of qr.modules; track module.key) {
-                <rect
-                  class="qr-module"
-                  [attr.data-column]="module.column"
-                  [attr.data-group]="module.groupId"
-                  [attr.data-key]="module.key"
-                  [attr.data-role]="module.role"
-                  [attr.data-row]="module.row"
-                  [attr.data-value]="module.value"
-                  [attr.height]="1"
-                  [attr.width]="1"
-                  [attr.x]="module.column + qr.quietZone"
-                  [attr.y]="module.row + qr.quietZone" />
-              }
-            </g>
-
-            @if (isQuietZoneSelection() && qr.quietZone > 0) {
-              <g class="selection-quiet-zone" pointer-events="none">
-                <rect [attr.height]="qr.quietZone" [attr.width]="qr.viewSize" />
-                <rect
-                  [attr.height]="qr.quietZone"
-                  [attr.width]="qr.viewSize"
-                  [attr.y]="qr.quietZone + qr.matrix.width" />
-                <rect
-                  [attr.height]="qr.matrix.width"
-                  [attr.width]="qr.quietZone"
-                  [attr.y]="qr.quietZone" />
-                <rect
-                  [attr.height]="qr.matrix.width"
-                  [attr.width]="qr.quietZone"
-                  [attr.x]="qr.quietZone + qr.matrix.width"
-                  [attr.y]="qr.quietZone" />
-              </g>
-            } @else {
-              <g pointer-events="none">
-                @for (module of activeModules(); track module.key) {
-                  <rect
-                    class="selection-module"
-                    [attr.height]="1"
-                    [attr.width]="1"
-                    [attr.x]="module.column + qr.quietZone"
-                    [attr.y]="module.row + qr.quietZone" />
-                }
-              </g>
-            }
-
-            @if (activeModule(); as module) {
-              <rect
-                class="selection-cursor"
-                [attr.height]="1"
-                [attr.width]="1"
-                [attr.x]="module.column + qr.quietZone"
-                [attr.y]="module.row + qr.quietZone"
-                pointer-events="none" />
-            }
-          </svg>
+            (leave)="onPointerLeave()"
+            (pick)="onPick($event)"
+            describedBy="qr-module-details" />
 
           @if (tooltipSelection(); as selection) {
             <div
@@ -363,32 +190,12 @@ export class QRCodeExplainControls {
             <p class="text-muted-foreground text-right text-xs">Hover to preview · click to pin</p>
           </div>
 
-          <div class="grid grid-cols-2 gap-1 sm:grid-cols-3">
-            @for (item of legendItems(); track item.id) {
-              <button
-                class="h-auto min-h-10 justify-start gap-2 px-2 text-left"
-                [attr.aria-pressed]="isPinned(item)"
-                [variant]="isActive(item) ? 'secondary' : 'ghost'"
-                (blur)="previewLegend(undefined)"
-                (click)="toggleLegend(item)"
-                (focus)="previewLegend(item)"
-                (pointerenter)="previewLegend(item)"
-                (pointerleave)="previewLegend(undefined)"
-                hlmBtn
-                size="sm"
-                type="button">
-                <span
-                  class="size-2 shrink-0 rounded-[2px] border"
-                  [ngClass]="isActive(item) ? 'bg-primary border-primary' : 'bg-background'"></span>
-                <span class="min-w-0">
-                  <span class="block truncate text-xs">{{ item.label }}</span>
-                  <span class="text-muted-foreground block font-mono text-[0.625rem]">
-                    {{ item.count }}
-                  </span>
-                </span>
-              </button>
-            }
-          </div>
+          <qr-anatomy-legend
+            [activeRole]="activeSelection()?.role"
+            [items]="legendItems()"
+            [pinnedRole]="pinnedSelection()?.role"
+            (preview)="previewLegend($event)"
+            (toggle)="toggleLegend($event)" />
         </div>
 
         <hlm-separator />
@@ -426,21 +233,14 @@ export class QRCodeExplainControls {
         <hlm-separator />
 
         <div class="grid gap-4" [attr.data-trace-open]="traceEnabled() ? '' : null">
-          <label class="border-input rounded-md border p-4" for="qr-encoding-trace" hlmField>
-            <div class="flex items-center justify-between gap-4">
-              <div class="grid gap-1">
-                <span hlmFieldLabel>Show encoding trace</span>
-                <p hlmFieldDescription>
-                  Lists the segments, padding, error correction blocks, codeword placement, and mask
-                  scores behind this symbol.
-                </p>
-              </div>
-              <hlm-switch
-                [checked]="traceEnabled()"
-                (checkedChange)="setTraceEnabled($event)"
-                inputId="qr-encoding-trace" />
-            </div>
-          </label>
+          <qr-switch-field
+            [checked]="traceEnabled()"
+            (checkedChange)="setTraceEnabled($event)"
+            inputId="qr-encoding-trace"
+            label="Show encoding trace">
+            Lists the segments, padding, error correction blocks, codeword placement, and mask
+            scores behind this symbol.
+          </qr-switch-field>
 
           @switch (traceState().status) {
             @case ('loading') {
@@ -521,11 +321,11 @@ export class QRCodeExplain {
         return '';
     }
   });
-  protected readonly pinnedSelection = linkedSignal<ExplainSelection | undefined>(() => {
+  protected readonly pinnedSelection = linkedSignal<QRCodeAnatomySelection | undefined>(() => {
     this.explanation();
     return undefined;
   });
-  private readonly previewSelection = linkedSignal<ExplainSelection | undefined>(() => {
+  private readonly previewSelection = linkedSignal<QRCodeAnatomySelection | undefined>(() => {
     this.explanation();
     return undefined;
   });
@@ -537,49 +337,15 @@ export class QRCodeExplain {
   protected readonly activeSelection = computed(
     () => this.pinnedSelection() ?? this.previewSelection(),
   );
-  protected readonly activeModule = computed(() => this.activeSelection()?.module);
-  protected readonly isQuietZoneSelection = computed(
-    () => this.activeSelection()?.role === 'quiet-zone',
-  );
-  protected readonly tooltipSelection = signal<ExplainSelection | undefined>(undefined);
+  protected readonly tooltipSelection = signal<QRCodeAnatomySelection | undefined>(undefined);
   protected readonly tooltipPosition = signal<TooltipPosition>({x: 0, y: 0, below: false});
-  protected readonly renderedPixelSize = computed(() => {
+  protected readonly optionLabels = computed(() => {
     const explanation = this.explanation();
-    return explanation === undefined ? 0 : explanation.viewSize * explanation.moduleSize;
+    return explanation === undefined ? [] : resolvedOptionLabels(explanation);
   });
-  protected readonly activeModules = computed<readonly QRCodeExplainModule[]>(() => {
-    const selection = this.activeSelection();
+  protected readonly legendItems = computed(() => {
     const explanation = this.explanation();
-    if (selection === undefined || explanation === undefined || selection.role === 'quiet-zone')
-      return [];
-    return explanation.groups.get(selection.role)?.modules ?? [];
-  });
-  protected readonly legendItems = computed<readonly LegendItem[]>(() => {
-    const explanation = this.explanation();
-    if (explanation === undefined) return [];
-    const items: LegendItem[] =
-      explanation.quietZone > 0
-        ? [
-            {
-              id: 'role:quiet-zone',
-              role: 'quiet-zone',
-              label: 'Quiet zone',
-              count: explanation.viewSize ** 2 - explanation.matrix.width ** 2,
-            },
-          ]
-        : [];
-    for (const role of QR_CODE_EXPLAIN_ROLE_ORDER) {
-      const count = explanation.groups.get(role)?.modules.length ?? 0;
-      if (count > 0) {
-        items.push({
-          id: `role:${role}`,
-          role,
-          label: QR_CODE_EXPLAIN_ROLE_DETAILS[role].label,
-          count,
-        });
-      }
-    }
-    return items;
+    return explanation === undefined ? [] : anatomyLegendItems(explanation);
   });
   protected readonly liveAnnouncement = computed(() => {
     const selection = this.activeSelection();
@@ -598,26 +364,11 @@ export class QRCodeExplain {
     );
   }
 
-  protected versionLabel(explanation: QRCodeExplanation): string {
-    return typeof explanation.version === 'number'
-      ? `V${String(explanation.version)}`
-      : explanation.version;
-  }
-
   /** Previews the hovered module without replacing a pinned selection. */
-  protected onPointerMove(event: PointerEvent): void {
-    const target = event.target;
-    if (!(target instanceof SVGElement)) return;
-    const interactive = target.closest<SVGElement>('[data-group]');
-    if (interactive === null) return;
-
-    const selection = this.selectionFromElement(interactive);
-    if (selection === undefined) return;
+  protected onHover({selection, event}: QRCodeAnatomyPointer): void {
     if (this.pinnedSelection() === undefined) {
-      if (
-        this.previewSelection()?.groupId !== selection.groupId ||
-        this.previewSelection()?.module?.key !== selection.module?.key
-      ) {
+      const preview = this.previewSelection();
+      if (preview?.id !== selection.id || preview.module?.key !== selection.module?.key) {
         this.previewSelection.set(selection);
       }
     }
@@ -632,14 +383,8 @@ export class QRCodeExplain {
   }
 
   /** Pins the clicked module or quiet zone without requiring a preceding hover event. */
-  protected onSvgClick(event: MouseEvent): void {
-    const target = event.target;
-    if (!(target instanceof SVGElement)) return;
-    const interactive = target.closest<SVGElement>('[data-group]');
-    if (interactive === null) return;
-    const selection = this.selectionFromElement(interactive);
-    const unpinning =
-      selection !== undefined && this.pinnedSelection()?.groupId === selection.groupId;
+  protected onPick({selection, event}: QRCodeAnatomyPointer): void {
+    const unpinning = this.pinnedSelection()?.id === selection.id;
     this.togglePinnedSelection(selection);
     // Touch and pen fire `pointerleave` before `click`, so no later event clears the preview.
     if (
@@ -706,34 +451,20 @@ export class QRCodeExplain {
     this.selectKeyboardModule();
   }
 
-  protected previewLegend(item: LegendItem | undefined): void {
+  protected previewLegend(item: QRCodeAnatomyLegendItem | undefined): void {
     if (this.pinnedSelection() !== undefined) return;
-    this.previewSelection.set(item === undefined ? undefined : this.selectionFromLegend(item));
+    this.previewSelection.set(item === undefined ? undefined : legendSelection(item));
   }
 
-  protected toggleLegend(item: LegendItem): void {
-    const selection = this.selectionFromLegend(item);
-    this.togglePinnedSelection(selection);
+  protected toggleLegend(item: QRCodeAnatomyLegendItem): void {
+    this.togglePinnedSelection(legendSelection(item));
   }
 
-  protected isActive(item: LegendItem): boolean {
-    const selection = this.activeSelection();
-    return selection?.role === item.role;
-  }
-
-  protected isPinned(item: LegendItem): boolean {
-    return this.pinnedSelection()?.role === item.role;
-  }
-
-  protected selectionLabel(selection: ExplainSelection): string {
-    if (selection.role === 'quiet-zone') return 'Quiet zone';
+  protected selectionLabel(selection: QRCodeAnatomySelection): string {
     return QR_CODE_EXPLAIN_ROLE_DETAILS[selection.role].label;
   }
 
-  protected selectionDescription(selection: ExplainSelection): string {
-    if (selection.role === 'quiet-zone') {
-      return 'A clear light border that helps scanners isolate the QR code from its surroundings.';
-    }
+  protected selectionDescription(selection: QRCodeAnatomySelection): string {
     return QR_CODE_EXPLAIN_ROLE_DETAILS[selection.role].description;
   }
 
@@ -759,26 +490,9 @@ export class QRCodeExplain {
     return parts.join(' · ');
   }
 
-  private selectionFromElement(element: SVGElement): ExplainSelection | undefined {
-    const groupId = element.dataset['group'];
-    const role = element.dataset['role'] as QRCodeExplainRole | 'quiet-zone' | undefined;
-    if (groupId === undefined || role === undefined) return undefined;
-    const row = Number(element.dataset['row']);
-    const column = Number(element.dataset['column']);
-    const module =
-      Number.isInteger(row) && Number.isInteger(column)
-        ? this.explanation()?.moduleGrid[row]?.[column]
-        : undefined;
-    return {groupId, role, module};
-  }
-
-  private selectionFromLegend(item: LegendItem): ExplainSelection {
-    return {groupId: item.id, role: item.role};
-  }
-
-  private togglePinnedSelection(selection: ExplainSelection | undefined): void {
+  private togglePinnedSelection(selection: QRCodeAnatomySelection | undefined): void {
     if (selection === undefined) return;
-    if (this.pinnedSelection()?.groupId === selection.groupId) {
+    if (this.pinnedSelection()?.id === selection.id) {
       this.pinnedSelection.set(undefined);
     } else {
       this.pinnedSelection.set(selection);
@@ -790,11 +504,7 @@ export class QRCodeExplain {
     const position = this.keyboardPosition();
     const module = this.explanation()?.moduleGrid[position.row]?.[position.column];
     if (module !== undefined) {
-      const selection = {
-        groupId: module.groupId,
-        role: module.role,
-        module,
-      };
+      const selection = moduleSelection(module);
       this.previewSelection.set(selection);
       if (this.pinnedSelection() !== undefined) this.pinnedSelection.set(selection);
     }

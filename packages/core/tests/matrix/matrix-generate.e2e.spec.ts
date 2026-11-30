@@ -3,6 +3,7 @@ import {describe, expect, test} from 'vitest';
 import {
   type QRCodeEncodingMode,
   type QRCodeErrorCorrectionLevel,
+  type QRCodeMatrixOptions,
   type QRCodeVersion,
   qrcode,
 } from '../../src';
@@ -136,7 +137,7 @@ describe('qrcode().matrix()', () => {
     );
     expect(() =>
       qrcode('ABCDE12345678?A1A').segmenter(automaticSegmenter).eci(true).version(1).matrix(),
-    ).toThrow('QRCode: Payload too large');
+    ).toThrow('QR code payload is too large');
   });
 
   test('keeps ECI opt-in, immutable, and resettable', () => {
@@ -235,17 +236,15 @@ describe('qrcode().matrix()', () => {
           .errorCorrection(errorCorrectionLevel)
           .mask(0)
           .matrix(),
-      ).toThrow('QRCode: Payload too large');
+      ).toThrow('QR code payload is too large');
     },
   );
 
   test('rejects incompatible payload formats and invalid numeric values', () => {
-    expect(() => qrcode('ABC').mode('numeric').matrix()).toThrow('QRCode: Invalid payload format');
-    expect(() => qrcode('abc').mode('alphanumeric').matrix()).toThrow(
-      'QRCode: Invalid payload format',
-    );
+    expect(() => qrcode('ABC').mode('numeric').matrix()).toThrow('QR code payload is invalid');
+    expect(() => qrcode('abc').mode('alphanumeric').matrix()).toThrow('QR code payload is invalid');
     expect(() => qrcode(fixturePayload('numeric', 7_090)).mode('numeric').matrix()).toThrow(
-      'QRCode: Payload too large',
+      'QR code payload is too large',
     );
     for (const invalidNumber of [
       -1,
@@ -255,7 +254,7 @@ describe('qrcode().matrix()', () => {
       Number.NEGATIVE_INFINITY,
       Number.MAX_SAFE_INTEGER + 1,
     ]) {
-      expect(() => qrcode(invalidNumber).matrix()).toThrow('QRCode: Invalid payload format');
+      expect(() => qrcode(invalidNumber).matrix()).toThrow('QR code payload is invalid');
     }
   });
 
@@ -263,6 +262,40 @@ describe('qrcode().matrix()', () => {
     expect(qrcode(0).matrix().width).toBe(21);
     expect(qrcode(12345).matrix().width).toBe(21);
     expect(qrcode(Number.MAX_SAFE_INTEGER).matrix().width).toBe(21);
+  });
+
+  test.each([
+    ['errorCorrectionLevel', {errorCorrectionLevel: 'X'}],
+    ['errorCorrectionLevel', {errorCorrectionLevel: 'm'}],
+    ['version', {version: 0}],
+    ['version', {version: 41}],
+    ['version', {version: 1.5}],
+    ['version', {version: '1'}],
+    ['mask', {mask: -1}],
+    ['mask', {mask: 8}],
+    ['mask', {mask: 0.5}],
+    ['symbol', {symbol: 'micro'}],
+    ['symbol', {symbol: {}}],
+    ['symbol', {symbol: null}],
+  ])('rejects an invalid %s option: %j', (field, options) => {
+    expect(() =>
+      qrcode('HELLO')
+        .options(options as unknown as QRCodeMatrixOptions)
+        .matrix(),
+    ).toThrowError(
+      expect.objectContaining({code: 'INVALID_OPTIONS', details: expect.objectContaining({field})}),
+    );
+  });
+
+  test('accepts every valid version, mask, and error-correction level', () => {
+    expect(qrcode('HELLO').version(40).mask(7).errorCorrection('H').matrix().width).toBe(177);
+    expect(qrcode('HELLO').version(1).mask(0).errorCorrection('L').matrix().width).toBe(21);
+  });
+
+  test('reports oversized payloads with the requested version', () => {
+    expect(() => qrcode(fixturePayload('numeric', 42)).version(1).matrix()).toThrowError(
+      expect.objectContaining({code: 'PAYLOAD_TOO_LARGE', details: {version: 1}}),
+    );
   });
 
   test('throws Error instances for invalid runtime usage', () => {

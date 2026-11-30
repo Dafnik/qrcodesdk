@@ -1,4 +1,15 @@
-import {BitWriter, huffmanCodeLengths, reversedCanonicalCodes} from './huffman';
+import {BitWriter} from './bit-writer';
+import {
+  MAX_CODE_LENGTH,
+  MAX_CODE_LENGTH_CODE_LENGTH,
+  codeLengthCodeCount,
+  huffmanCodeLengths,
+  repeatBits,
+  reversedCanonicalCodes,
+  runLengthCodeLengths,
+  writeCodeLengthCode,
+  writeCodeLengthTokens,
+} from './huffman';
 
 const LENGTH_BASES = [
   3, 4, 5, 6, 7, 8, 9, 10, 11, 13, 15, 17, 19, 23, 27, 31, 35, 43, 51, 59, 67, 83, 99, 115, 131,
@@ -94,8 +105,8 @@ function writeBlock(writer: BitWriter, raw: Uint8Array, tokens: Uint16Array, fin
 
   // Codes with a single symbol are incomplete, which some decoders reject, so codes get at least
   // two symbols. The costs only count the symbols that are written.
-  const literalLengths = huffmanCodeLengths(withTwoSymbols(literalFrequencies), 15);
-  const distanceLengths = huffmanCodeLengths(withTwoSymbols(distanceFrequencies), 15);
+  const literalLengths = huffmanCodeLengths(withTwoSymbols(literalFrequencies), MAX_CODE_LENGTH);
+  const distanceLengths = huffmanCodeLengths(withTwoSymbols(distanceFrequencies), MAX_CODE_LENGTH);
   const header = dynamicHeader(literalLengths, distanceLengths);
   const dynamicCost =
     3 +
@@ -174,43 +185,10 @@ function dynamicHeader(
   lengths.set(literalLengths.subarray(0, literalCount));
   lengths.set(distanceLengths.subarray(0, distanceCount), literalCount);
 
-  // Pairs of code length symbol and repeat count.
-  const tokens: number[] = [];
-  for (let index = 0; index < lengths.length;) {
-    const length = lengths[index]!;
-    let run = 1;
-    while (index + run < lengths.length && lengths[index + run] === length) run++;
-    index += run;
-    if (length === 0) {
-      while (run >= 11) {
-        const repeat = Math.min(run, 138);
-        tokens.push(18, repeat - 11);
-        run -= repeat;
-      }
-      if (run >= 3) {
-        tokens.push(17, run - 3);
-        run = 0;
-      }
-    } else {
-      tokens.push(length, 0);
-      run--;
-      while (run >= 3) {
-        const repeat = Math.min(run, 6);
-        tokens.push(16, repeat - 3);
-        run -= repeat;
-      }
-    }
-    for (; run > 0; run--) tokens.push(length, 0);
-  }
-
-  const frequencies = new Uint32Array(19);
-  for (let index = 0; index < tokens.length; index += 2) frequencies[tokens[index]!]!++;
-  const codeLengths = huffmanCodeLengths(withTwoSymbols(frequencies), 7);
+  const {tokens, frequencies} = runLengthCodeLengths(lengths, false);
+  const codeLengths = huffmanCodeLengths(withTwoSymbols(frequencies), MAX_CODE_LENGTH_CODE_LENGTH);
   const codes = reversedCanonicalCodes(codeLengths);
-  let codeLengthCount = CODE_LENGTH_ORDER.length;
-  while (codeLengthCount > 4 && codeLengths[CODE_LENGTH_ORDER[codeLengthCount - 1]!] === 0) {
-    codeLengthCount--;
-  }
+  const codeLengthCount = codeLengthCodeCount(codeLengths, CODE_LENGTH_ORDER);
 
   let bits = 5 + 5 + 4 + 3 * codeLengthCount;
   for (let index = 0; index < tokens.length; index += 2) {
@@ -222,21 +200,10 @@ function dynamicHeader(
     write(writer) {
       writer.write(literalCount - 257, 5);
       writer.write(distanceCount - 1, 5);
-      writer.write(codeLengthCount - 4, 4);
-      for (let index = 0; index < codeLengthCount; index++) {
-        writer.write(codeLengths[CODE_LENGTH_ORDER[index]!]!, 3);
-      }
-      for (let index = 0; index < tokens.length; index += 2) {
-        const symbol = tokens[index]!;
-        writer.write(codes[symbol]!, codeLengths[symbol]!);
-        writer.write(tokens[index + 1]!, repeatBits(symbol));
-      }
+      writeCodeLengthCode(writer, codeLengths, CODE_LENGTH_ORDER, codeLengthCount);
+      writeCodeLengthTokens(writer, tokens, codes, codeLengths);
     },
   };
-}
-
-function repeatBits(symbol: number): number {
-  return symbol === 16 ? 2 : symbol === 17 ? 3 : symbol === 18 ? 7 : 0;
 }
 
 function lengthCode(length: number): number {
@@ -475,7 +442,7 @@ function fixedHuffmanDecoders(): readonly [Decoder, Decoder] {
  * codes are only valid with a single one-bit code, or with no codes for unused distances.
  */
 function createDecoder(lengths: Uint8Array, allowSingleCode: boolean): Decoder {
-  const counts = new Uint16Array(16);
+  const counts = new Uint16Array(MAX_CODE_LENGTH + 1);
   let maximum = 0;
   for (const length of lengths) {
     if (length === 0) continue;
@@ -483,7 +450,7 @@ function createDecoder(lengths: Uint8Array, allowSingleCode: boolean): Decoder {
     maximum = Math.max(maximum, length);
   }
   let left = 1;
-  for (let bits = 1; bits <= 15; bits++) {
+  for (let bits = 1; bits <= MAX_CODE_LENGTH; bits++) {
     left = left * 2 - counts[bits]!;
     if (left < 0) throw new Error('Over-subscribed zlib code');
   }

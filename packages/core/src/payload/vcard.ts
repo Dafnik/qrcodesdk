@@ -1,13 +1,48 @@
-import type {QRCodeVCardPayload} from '../payload';
-import {
-  contentLines,
-  singleLineTextValue,
-  textValue,
-  urlValue,
-  validateObject,
-} from './content-line';
-import {invalidPayload} from './error';
+import {contentLines, singleLineTextValue, textValue, urlValue} from './content-line';
+import {throwInvalidPayload} from './error';
 import {resolvePhoneNumber} from './phone';
+import {validateObject} from './text';
+
+export type QRCodeVCardName = {
+  familyName?: string;
+  givenName?: string;
+  additionalNames?: string;
+  honorificPrefix?: string;
+  honorificSuffix?: string;
+};
+
+export type QRCodeVCardPhone = {
+  number: string;
+  type?: 'home' | 'work' | 'cell' | 'fax';
+};
+
+export type QRCodeVCardEmail = {
+  address: string;
+  type?: 'home' | 'work';
+};
+
+export type QRCodeVCardAddress = {
+  type?: 'home' | 'work';
+  postOfficeBox?: string;
+  extendedAddress?: string;
+  streetAddress?: string;
+  locality?: string;
+  region?: string;
+  postalCode?: string;
+  country?: string;
+};
+
+export type QRCodeVCardPayload = {
+  formattedName: string;
+  name?: QRCodeVCardName;
+  organization?: string;
+  title?: string;
+  phones?: readonly QRCodeVCardPhone[];
+  emails?: readonly QRCodeVCardEmail[];
+  addresses?: readonly QRCodeVCardAddress[];
+  url?: string;
+  note?: string;
+};
 
 const NAME_FIELDS = [
   'familyName',
@@ -26,6 +61,7 @@ const ADDRESS_FIELDS = [
   'country',
 ] as const;
 
+/** Serializes a vCard 3.0 contact (RFC 2426). */
 export function vcardPayload(value: QRCodeVCardPayload): string {
   const name = value.name === undefined ? ';;;;' : structured(value.name, NAME_FIELDS, 'name');
   const lines = [
@@ -75,7 +111,7 @@ function structured<T extends object>(value: T, keys: readonly (keyof T)[], fiel
     return escaped;
   });
   if (!hasContent)
-    invalidPayload(field, value, 'At least one non-whitespace component is required');
+    throwInvalidPayload(field, value, 'at least one non-whitespace component is required');
   return components.join(';');
 }
 
@@ -86,6 +122,6 @@ function typeParameter(
   field: string,
 ): string | undefined {
   if (value === undefined) return undefined;
-  if (!allowed.includes(value)) invalidPayload(field, value, 'Unsupported property type');
+  if (!allowed.includes(value)) throwInvalidPayload(field, value, 'unsupported property type');
   return value.toUpperCase();
 }

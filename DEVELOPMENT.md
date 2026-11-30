@@ -31,7 +31,8 @@ pnpm turbo run check
 ```
 
 This runs formatting, spelling, terminology, linting, type checking, builds, and the regular
-tests. Docs linting also checks the generated package READMEs. Roundtrip tests, coverage,
+tests. Linting and type checking also cover the workspace scripts in `scripts/` (the root
+`lint:scripts` and `check-types:scripts` tasks). Docs linting also checks the generated package READMEs. Roundtrip tests, coverage,
 size and speed reports, and installed-package smoke tests run separately.
 
 To run individual checks:
@@ -54,6 +55,9 @@ pnpm turbo run test:coverage
 
 The `pnpm test:roundtrips` shortcut includes these filters. Keep them to avoid scheduling
 builds for packages outside the roundtrip suites.
+
+Roundtrip tests scan every generated code and are slow. Name them `*.roundtrip.spec.ts`:
+`test` excludes that pattern and `test:roundtrips` runs only it, in every package.
 
 The browser package's tests require Playwright Chromium and its system dependencies.
 Install the browser prerequisites using the same Playwright version as the workspace.
@@ -210,20 +214,16 @@ pnpm turbo run generate:fixture-logos --filter=@repo/core-testing
 ```
 
 Snapshot tasks build the required packages first and always execute, including when updating
-tracked snapshot files. Without the update flags, they compare against the existing snapshots.
+tracked snapshot files. Without `UPDATE_FILE_SNAPSHOTS=1`, they compare against the existing
+snapshots. Tests compare with tracked files through `expectFileSnapshot` from
+`@repo/core-testing/snapshots`.
 
-For SVG and text snapshots:
-
-```sh
-UPDATE_SVG_SNAPSHOTS=1 UPDATE_TEXT_SNAPSHOTS=1 \
-pnpm turbo run test:snapshots --filter=@repo/core-testing
-```
-
-For PNG, WebP, GIF, and JPEG snapshots:
+To update the SVG and text snapshots (`@repo/core-testing`) and the PNG, WebP, GIF, and JPEG
+snapshots (`@qrcodesdk/node`):
 
 ```sh
-UPDATE_PNG_SNAPSHOTS=1 UPDATE_WEBP_SNAPSHOTS=1 UPDATE_GIF_SNAPSHOTS=1 UPDATE_JPEG_SNAPSHOTS=1 \
-pnpm turbo run test:snapshots --filter=@qrcodesdk/node
+UPDATE_FILE_SNAPSHOTS=1 \
+pnpm turbo run test:snapshots --filter=@repo/core-testing --filter=@qrcodesdk/node
 ```
 
 ### rMQR reference symbols

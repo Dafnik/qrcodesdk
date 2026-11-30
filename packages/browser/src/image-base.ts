@@ -39,12 +39,7 @@ export function createImageRenderer(
     try {
       image.src = toDataURL(canvas);
     } catch (error) {
-      if (error instanceof QRCodeError) throw error;
-      throw new QRCodeError(
-        'RENDER_FAILED',
-        'QR code image rendering requires an origin-clean canvas. Use same-origin or CORS-enabled center images.',
-        {cause: error},
-      );
+      throw toRenderError(error);
     }
     image.width = canvas.width;
     image.height = canvas.height;
@@ -61,4 +56,17 @@ function applyAccessibilityAttributes(
   image.alt = options.alt;
   if (options.ariaLabel) image.setAttribute('aria-label', options.ariaLabel);
   if (options.title) image.title = options.title;
+}
+
+function toRenderError(error: unknown): QRCodeError {
+  if (error instanceof QRCodeError) return error;
+  // Browsers refuse to read the pixels of a canvas tainted by a cross-origin image.
+  if (error instanceof DOMException && error.name === 'SecurityError') {
+    return new QRCodeError(
+      'RENDER_FAILED',
+      'QR code image rendering requires an origin-clean canvas. Use same-origin or CORS-enabled center images.',
+      {cause: error},
+    );
+  }
+  return new QRCodeError('RENDER_FAILED', 'QR code image rendering failed', {cause: error});
 }

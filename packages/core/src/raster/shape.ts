@@ -1,4 +1,11 @@
-import {arcPoint, parseShapePath, resolveArc} from '../shape-path';
+import {
+  type ArcValues,
+  arcPoint,
+  cubicPoint,
+  parseShapePath,
+  resolveArc,
+  walkShapePath,
+} from '../shape-path';
 import type {QRCodeShapePath} from '../types';
 
 /** Coverage of one shape path in 4x4 samples per pixel, from 0 to 16. */
@@ -81,74 +88,29 @@ function flattenShapePath(
 ): number[][] {
   const polygons: number[][] = [];
   let points: number[] = [];
-  let x = 0;
-  let y = 0;
-  let startX = 0;
-  let startY = 0;
-  const add = (pointX: number, pointY: number) => {
-    x = pointX;
-    y = pointY;
-    points.push(x * scale + offsetX, y * scale + offsetY);
-  };
-  const close = () => {
-    if (points.length >= 6) polygons.push(points);
-    points = [];
-    x = startX;
-    y = startY;
-  };
+  const add = (x: number, y: number) => points.push(x * scale + offsetX, y * scale + offsetY);
 
-  for (const {command, values} of parseShapePath('tile', path)) {
-    if (command === 'm') {
-      startX = x + values[0]!;
-      startY = y + values[1]!;
-      add(startX, startY);
-    } else if (command === 'l') {
-      add(x + values[0]!, y + values[1]!);
-    } else if (command === 'h') {
-      add(x + values[0]!, y);
-    } else if (command === 'v') {
-      add(x, y + values[0]!);
-    } else if (command === 'c') {
-      const [x1, y1, x2, y2, endX, endY] = values as [
-        number,
-        number,
-        number,
-        number,
-        number,
-        number,
-      ];
-      const fromX = x;
-      const fromY = y;
-      const steps = curveSteps(
-        Math.hypot(x1, y1) + Math.hypot(x2 - x1, y2 - y1) + Math.hypot(endX - x2, endY - y2),
-        scale,
-      );
-      for (let step = 1; step <= steps; step++) {
-        const t = step / steps;
-        const u = 1 - t;
-        const a = 3 * u * u * t;
-        const b = 3 * u * t * t;
-        const c = t * t * t;
-        add(fromX + a * x1 + b * x2 + c * endX, fromY + a * y1 + b * y2 + c * endY);
-      }
-    } else if (command === 'a') {
-      arc(
-        x,
-        y,
-        x + values[5]!,
-        y + values[6]!,
-        values[0]!,
-        values[1]!,
-        values[2]!,
-        values[3]!,
-        values[4]!,
-        add,
-        scale,
-      );
-    } else {
-      close();
+  walkShapePath(parseShapePath('tile', path), ({command, values}, fromX, fromY, x, y) => {
+    if (command === 'z') {
+      if (points.length >= 6) polygons.push(points);
+      points = [];
+      return true;
     }
-  }
+    if (command === 'c') {
+      const [x1, y1, x2, y2, dx, dy] = values;
+      const steps = curveSteps(
+        Math.hypot(x1, y1) + Math.hypot(x2 - x1, y2 - y1) + Math.hypot(dx - x2, dy - y2),
+        scale,
+      );
+      // The last step ends exactly at the end point.
+      for (let step = 1; step < steps; step++)
+        add(...cubicPoint(fromX, fromY, values, step / steps));
+    } else if (command === 'a') {
+      addArc(fromX, fromY, x, y, values, add, scale);
+    }
+    add(x, y);
+    return true;
+  });
   return polygons;
 }
 
@@ -156,27 +118,21 @@ function curveSteps(length: number, scale: number): number {
   return Math.max(4, Math.ceil(length * scale));
 }
 
-/** Flattens an SVG endpoint arc. */
-function arc(
+/** Adds the points of an SVG endpoint arc between its start and end. */
+function addArc(
   fromX: number,
   fromY: number,
   toX: number,
   toY: number,
-  radiusX: number,
-  radiusY: number,
-  rotation: number,
-  largeArc: number,
-  sweep: number,
+  values: ArcValues,
   add: (x: number, y: number) => void,
   scale: number,
 ): void {
-  const resolved = resolveArc(fromX, fromY, toX, toY, radiusX, radiusY, rotation, largeArc, sweep);
-  if (resolved) {
-    const {startAngle, delta} = resolved;
-    const steps = curveSteps(Math.abs(delta) * Math.max(resolved.radiusX, resolved.radiusY), scale);
-    for (let step = 1; step < steps; step++) {
-      add(...arcPoint(resolved, startAngle + (delta * step) / steps));
-    }
+  const resolved = resolveArc(fromX, fromY, toX, toY, values);
+  if (!resolved) return;
+  const {startAngle, delta} = resolved;
+  const steps = curveSteps(Math.abs(delta) * Math.max(resolved.radiusX, resolved.radiusY), scale);
+  for (let step = 1; step < steps; step++) {
+    add(...arcPoint(resolved, startAngle + (delta * step) / steps));
   }
-  add(toX, toY);
 }

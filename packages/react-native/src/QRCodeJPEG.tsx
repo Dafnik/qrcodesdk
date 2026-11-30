@@ -1,18 +1,12 @@
-import type {QRCodeColor} from '@qrcodesdk/core';
 import {
-  ɵencodeJPEG as encodeJPEG,
-  ɵresolveJPEGOptions as resolveJPEGOptions,
+  type ɵJPEGOutputOptions as JPEGOutputOptions,
+  ɵcreateJPEGEncoder as createJPEGEncoder,
 } from '@qrcodesdk/core/internal/jpeg';
 
 import {type QRCodeImageOptions, createQRCodeImageComponent} from './create-qrcode-image';
 import type {QRCodeImageProps} from './types';
 
-export type QRCodeJPEGImageOptions = QRCodeImageOptions & {
-  /** JPEG quality from 1 to 100. Defaults to 92. */
-  readonly quality?: number;
-  /** Opaque color that transparent pixels are blended onto. Defaults to `#ffffff`. */
-  readonly transparency?: {readonly matte?: QRCodeColor};
-};
+export type QRCodeJPEGImageOptions = QRCodeImageOptions & JPEGOutputOptions;
 export type QRCodeJPEGProps = QRCodeImageProps<QRCodeJPEGImageOptions>;
 
 /**
@@ -23,11 +17,5 @@ export type QRCodeJPEGProps = QRCodeImageProps<QRCodeJPEGImageOptions>;
 export const QRCodeJPEG = /* @__PURE__ */ createQRCodeImageComponent<QRCodeJPEGImageOptions>(
   'QRCodeJPEG',
   'image/jpeg',
-  (options) => {
-    const jpegOptions = resolveJPEGOptions({
-      quality: options?.quality,
-      matte: options?.transparency?.matte,
-    });
-    return (image) => encodeJPEG(image, jpegOptions);
-  },
+  createJPEGEncoder,
 );

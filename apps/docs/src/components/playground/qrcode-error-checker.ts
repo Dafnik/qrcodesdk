@@ -6,16 +6,19 @@ import {
   QRCodeWebPImageRenderer,
 } from '@qrcodesdk/browser';
 import {type QRCodeMatrix, QRCodeSVGRenderer, type QRCodeTextStyle, qrcode} from '@qrcodesdk/core';
+import {ɵresolveQRCodeTextStyle, ɵresolveQuietZone} from '@qrcodesdk/core/internal';
 
 import {assertPlaygroundKanjiAvailable} from './playground-kanji.ts';
 import {
   type PlaygroundOptions,
   type PlaygroundPreparedImage,
+  playgroundPreparedImage,
+} from './playground-options.ts';
+import {
   createPlaygroundCanvasOptions,
   createPlaygroundImageOptions,
   createPlaygroundSVGOptions,
-  playgroundPreparedImage,
-} from './playground-options.ts';
+} from './playground-renderer-options.ts';
 
 const IMAGE_RENDERERS = {
   png: QRCodePNGImageRenderer,
@@ -27,10 +30,11 @@ const IMAGE_RENDERERS = {
 // 4,096² matches the core PNG decoder's pixel budget.
 const MAX_PREVIEW_SIDE = 4_096;
 
-function checkPreviewSize({width, height}: QRCodeMatrix, style: QRCodeTextStyle | undefined): void {
-  // Match the Canvas renderer's defaults when the controls leave these values unset.
-  const moduleSize = style?.moduleSize ?? 5;
-  const quietZone = style?.quietZone ?? (Math.min(width, height) < 21 ? 2 : 4);
+function checkPreviewSize(matrix: QRCodeMatrix, style: QRCodeTextStyle | undefined): void {
+  // Apply the renderers' defaults when the controls leave these values unset.
+  const {moduleSize, quietZone: requestedQuietZone} = ɵresolveQRCodeTextStyle(style);
+  const quietZone = ɵresolveQuietZone(requestedQuietZone, matrix);
+  const {width, height} = matrix;
   const outputWidth = (width + 2 * quietZone) * moduleSize;
   const outputHeight = (height + 2 * quietZone) * moduleSize;
   if (outputWidth > MAX_PREVIEW_SIDE || outputHeight > MAX_PREVIEW_SIDE) {

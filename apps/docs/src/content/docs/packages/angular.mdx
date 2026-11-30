@@ -208,14 +208,18 @@ const options: QRCodeSVGOptions = {matrix: {mode: 'auto', segmenter: automaticSe
 
 ### Keep options stable
 
-`options` is a signal input compared by identity.
+`options` is a signal input, and components compare it by value. Object literals in a template are
+fine.
 
-- Replacing the bound object renders the QR code again.
-- Changing a property of the same object does not.
-
-Create a new object instead, for example with `signal.set()`, `signal.update()`, or `computed()`.
-Object literals in a template are fine: Angular caches them and recreates them only when a value
-bound inside them changes.
+- Plain objects and arrays inside `options` are compared by value, so a new but equal object does
+  not render the QR code again.
+- Other values are compared by identity: center images, symbols such as `microQR()` and `rMQR()`,
+  the Kanji table, shapes, and functions. A factory called inline returns a new value each time, so
+  the QR code renders again. Create these values once, as class fields rather than in a template expression or a `computed()`.
+- Changes to `style`, `accessibility`, or other renderer options draw the QR code again without
+  encoding it again. Only the payload and `matrix` options encode it.
+- Changing a property of the same object has no effect. Create a new object instead, for example
+  with `signal.set()`, `signal.update()`, or `computed()`.
 
 ## Errors
 

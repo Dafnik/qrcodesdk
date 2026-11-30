@@ -1,4 +1,4 @@
-import type {QRCodeMatrixGenerator} from './matrix/types';
+import {createSymbol} from './matrix/symbol';
 import {throwInvalid} from './options';
 import {generateRMQRMatrix} from './rmqr/generate';
 import {
@@ -58,7 +58,10 @@ export type QRCodeRMQROptions = {
   readonly version?: QRCodeRMQRVersion | QRCodeRMQRHeight;
 };
 
-const INDEXES = Array.from({length: RMQR_VERSION_COUNT}, (_, index) => index);
+const INDEXES = Array.from(
+  {length: RMQR_VERSION_COUNT},
+  (_, index) => index as QRCodeRMQRVersionIndex,
+);
 // Fewest modules first. The one tie, R7x99 and R9x77, goes to the higher symbol, as in zint.
 const BY_AREA = INDEXES.slice().sort(
   (a, b) =>
@@ -89,11 +92,7 @@ export function rMQR(options?: QRCodeRMQROptions): QRCodeSymbol {
     }
   }
 
-  return ((payload, matrixOptions) =>
-    generateRMQRMatrix(
-      payload,
-      matrixOptions,
-      candidates,
-      version,
-    )) satisfies QRCodeMatrixGenerator as unknown as QRCodeSymbol;
+  return createSymbol((payload, matrixOptions) =>
+    generateRMQRMatrix(payload, matrixOptions, candidates, version),
+  );
 }

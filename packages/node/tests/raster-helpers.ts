@@ -4,10 +4,7 @@ import {
   type QRCodeScanFormat,
   decodeQRCode,
 } from '@repo/core-testing/decoder/node';
-import {existsSync, mkdirSync, readFileSync, writeFileSync} from 'node:fs';
-import {dirname} from 'node:path';
 import sharp from 'sharp';
-import {expect} from 'vitest';
 
 export type DecodedRaster = {width: number; height: number; data: Buffer};
 
@@ -46,29 +43,6 @@ export function decodeRasterMicroQRCode(input: Buffer): Promise<QRCodeScan> {
 /** Scans an rMQR code. */
 export function decodeRasterRMQRCode(input: Buffer): Promise<QRCodeScan> {
   return scanRasterQRCode(input, 'RMQRCode');
-}
-
-export type RasterFormat = 'PNG' | 'WebP' | 'GIF' | 'JPEG';
-
-/** Compares bytes with a tracked file, which `UPDATE_<FORMAT>_SNAPSHOTS=1` rewrites. */
-export function expectRasterToMatchFileSnapshot(
-  format: RasterFormat,
-  bytes: Buffer,
-  snapshotPath: string,
-): void {
-  const updateFlag = `UPDATE_${format.toUpperCase()}_SNAPSHOTS`;
-  if (process.env[updateFlag] === '1') {
-    mkdirSync(dirname(snapshotPath), {recursive: true});
-    writeFileSync(snapshotPath, bytes);
-  }
-
-  if (!existsSync(snapshotPath)) {
-    throw new Error(
-      `${format} snapshot does not exist: ${snapshotPath}. Run with ${updateFlag}=1 to create it.`,
-    );
-  }
-
-  expect(bytes).toEqual(readFileSync(snapshotPath));
 }
 
 export function getRasterPixel(png: DecodedRaster, x: number, y: number): RGBAPixel {

@@ -83,8 +83,11 @@ export async function createBrowserRunner(): Promise<Runner> {
     try {
       await context.route(`${ORIGIN}/**`, async (route) => {
         const pathname = new URL(route.request().url()).pathname;
-        const file = path.join(root, pathname === '/' ? 'index.html' : pathname);
-        if (!file.startsWith(root)) return route.fulfill({status: 403});
+        const file = path.resolve(root, pathname === '/' ? 'index.html' : `.${pathname}`);
+        const relative = path.relative(root, file);
+        if (relative.startsWith('..') || path.isAbsolute(relative)) {
+          return route.fulfill({status: 403});
+        }
         try {
           await route.fulfill({
             body: await readFile(file),

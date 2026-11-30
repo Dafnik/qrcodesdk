@@ -7,8 +7,12 @@ import type {
 import {QR_CODE_MODULE_ROLES} from '@qrcodesdk/core/matrix';
 import type {QRCodeMicroMask, QRCodeMicroVersion} from '@qrcodesdk/core/micro';
 
+import {ERROR_CORRECTION_LEVELS, MICRO_VERSIONS} from '../../utils/qrcode-values.ts';
 import {
+  BCH_15_5,
   ECC_LEVELS_MAP,
+  FORMAT_INFORMATION_MASK,
+  MICRO_FORMAT_INFORMATION_MASK,
   type QRCodeErrorCorrectionLevelValue,
   type QRCodeMicroLevel,
   type QRCodeMicroVersionNumber,
@@ -48,22 +52,11 @@ export interface QRCodeMicroSymbolFormat {
 
 export type QRCodeSymbolFormat = QRCodeStandardSymbolFormat | QRCodeMicroSymbolFormat;
 
-const LEVELS = ['L', 'M', 'Q', 'H'] as const satisfies readonly QRCodeErrorCorrectionLevel[];
 const LEVELS_BY_VALUE = Object.fromEntries(
-  LEVELS.map((level) => [ECC_LEVELS_MAP[level], level]),
+  ERROR_CORRECTION_LEVELS.map((level) => [ECC_LEVELS_MAP[level], level]),
 ) as Record<QRCodeErrorCorrectionLevelValue, QRCodeErrorCorrectionLevel>;
-export const MICRO_VERSIONS = [
-  'M1',
-  'M2',
-  'M3',
-  'M4',
-] as const satisfies readonly QRCodeMicroVersion[];
 // Micro QR masks 0-3 are the standard QR masks 1, 4, 6, and 7 (ISO/IEC 18004:2015 Table 10).
 export const MICRO_STANDARD_MASKS = [1, 4, 6, 7] as const satisfies readonly QRCodeMask[];
-// Format information is XOR-masked so it is never all zero (ISO/IEC 18004:2015 7.9).
-const STANDARD_FORMAT_MASK = 0x5412;
-const MICRO_FORMAT_MASK = 0x4445;
-const FORMAT_GENERATOR = 0x537;
 const SMALLEST_STANDARD_SIZE = 21;
 
 /** Whether a matrix is a Micro QR code. Micro QR codes are square and 11 to 17 modules wide. */
@@ -86,7 +79,7 @@ export function readSymbolFormat(matrix: QRCodeMatrix): QRCodeSymbolFormat {
       code |= modules[8 * n + i]! << (15 - i);
       if (i < 8) code |= modules[i * n + 8]! << (i - 1);
     }
-    const data = checkFormat(code, MICRO_FORMAT_MASK);
+    const data = checkFormat(code, MICRO_FORMAT_INFORMATION_MASK);
     const versionNumber = ((n - 9) / 2) as QRCodeMicroVersionNumber;
     const symbolNumber = data >> 2;
     const mask = (data & 3) as QRCodeMicroMask;
@@ -108,7 +101,7 @@ export function readSymbolFormat(matrix: QRCodeMatrix): QRCodeSymbolFormat {
   for (let i = 0; i < 15; i++) {
     code |= modules[(i < 6 ? i : i < 8 ? i + 1 : n - 15 + i) * n + 8]! << i;
   }
-  const data = checkFormat(code, STANDARD_FORMAT_MASK);
+  const data = checkFormat(code, FORMAT_INFORMATION_MASK);
   const levelValue = (data >> 3) as QRCodeErrorCorrectionLevelValue;
   const mask = (data & 7) as QRCodeMask;
   return {
@@ -124,7 +117,7 @@ export function readSymbolFormat(matrix: QRCodeMatrix): QRCodeSymbolFormat {
 
 function checkFormat(code: number, xorMask: number): number {
   const data = (code ^ xorMask) >> 10;
-  if ((augmentBCH(data, 5, FORMAT_GENERATOR, 10) ^ xorMask) !== code) {
+  if ((augmentBCH(data, BCH_15_5) ^ xorMask) !== code) {
     throw new Error('QRCode explain: The format information is not a valid BCH code word');
   }
   return data;
@@ -137,7 +130,7 @@ function microLevel(
   if (version === 1) return undefined;
   for (let level = 0; level < 3; level++) {
     if (getMicroSymbolNumber(version, level as QRCodeMicroLevel, false) === symbolNumber) {
-      return LEVELS[level] as Exclude<QRCodeErrorCorrectionLevel, 'H'>;
+      return ERROR_CORRECTION_LEVELS[level] as Exclude<QRCodeErrorCorrectionLevel, 'H'>;
     }
   }
   throw new Error('QRCode explain: Unknown Micro QR symbol number');

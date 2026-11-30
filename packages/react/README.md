@@ -414,15 +414,17 @@ export function OptimizedQRCode({payload}: {payload: string}) {
 
 ### Keep options stable
 
-Components memoize their renderer on the identity of the `options` object.
+Components compare `options` by value, so an object literal written inline in JSX is fine.
 
-- An object literal written inline in JSX is a new object on every render. The component then
-  recreates the renderer and renders the QR code again. Image and Canvas components also re-encode
-  and replace their element.
-- Changing a property of the same object does not update the QR code. Pass a new object instead.
-
-Define constant options outside the component. Wrap options that depend on props or state in
-`useMemo`.
+- Plain objects and arrays inside `options` are compared by value, so a new but equal object does
+  not render the QR code again.
+- Other values are compared by identity: center images, symbols such as `microQR()` and `rMQR()`,
+  the Kanji table, shapes, and functions. A factory called inline returns a new value each time, so
+  the QR code renders again. Create these values once, outside the component or with `useMemo`.
+- Changes to `style`, `accessibility`, or other renderer options draw the QR code again without
+  encoding it again. Only the payload and `matrix` options encode it.
+- Changing a property of the same object takes effect only when the component renders again. Pass a
+  new object instead.
 
 ## Errors
 

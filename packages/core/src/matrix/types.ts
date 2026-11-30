@@ -27,7 +27,7 @@ export type QRCodeResolvedMatrixOptions = {
   eci: boolean;
 };
 
-/** What a `QRCodeSymbol` is at runtime: the generator the builder calls instead of the standard one. */
+/** The generator registered for a `QRCodeSymbol`, called by the builder instead of the default. */
 export type QRCodeMatrixGenerator = (
   payload: QRCodePayload,
   options: QRCodeMatrixOptions,

@@ -10,9 +10,9 @@ import {HlmButton} from '@spartan-ng/helm/button';
 
 import {suppressInitialTransitions} from '../../angular/suppress-initial-transitions.ts';
 import {cliPreview} from '../cli-playground.ts';
+import {type CodePreview, generatePlaygroundCode} from '../playground-code-generator.ts';
 import {playgroundOptions, playgroundPreparedImage} from '../playground-options.ts';
 import {createCodeHighlighter} from './code-highlighter.ts';
-import {type CodePreview, generatePlaygroundCode} from './playground-code-generator.ts';
 
 @Component({
   host: {

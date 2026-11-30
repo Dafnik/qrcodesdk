@@ -54,6 +54,12 @@ describe('payload serializers', () => {
     () => geoPayload({latitude: 91, longitude: 0}),
     () => wifiPayload({ssid: '', password: 'secret'}),
     () => wifiPayload({ssid: 'Open', encryption: 'nopass', password: 'secret'}),
+    () => emailPayload({to: 'a@example.com', subject: '\uD800'}),
+    () => emailPayload({to: 'a@example.com\u0001'}),
+    () => smsPayload({recipients: '+1', body: 'unpaired \uDC00'}),
+    () => wifiPayload({ssid: 'Office', password: 'secret', encryption: 'WPA3' as 'WPA'}),
+    () => wifiPayload({ssid: 'Office', hidden: 'yes' as unknown as boolean}),
+    () => wifiPayload({ssid: 5 as unknown as string}),
   ])('reports invalid payload fields through QRCodeError', (serialize) => {
     expect(serialize).toThrow(QRCodeError);
     try {

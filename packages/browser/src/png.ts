@@ -13,3 +13,5 @@ export function QRCodePNGImageRenderer(
 ): QRCodeRenderer<HTMLImageElement> {
   return createImageRenderer(options, (canvas) => canvas.toDataURL('image/png'));
 }
+
+export type {QRCodeImageAccessibilityOptions, QRCodeImageRendererOptions} from './image-base';

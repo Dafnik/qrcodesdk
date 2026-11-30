@@ -13,7 +13,8 @@ No simulator or device runs. Native rendering by react-native-svg and `Image` is
 The separate [native example and simulator tests](../../../apps/native-example/README.md) cover
 native rendering on iOS and Android by decoding screenshots from the running app.
 
-Each React Native version in `fixtures/` has exact dependency versions and an npm lockfile. React
+Each React Native version in `fixtures/` has exact dependency versions and an npm lockfile. The
+`react-native-<version>` fixture directories define the supported versions. React
 Native packages declare `react-native: *` peers, so the fixtures use legacy peer resolution.
 Regenerate the lock files after changing a fixture:
 

@@ -24,10 +24,10 @@ import {
   updateCliOptions,
 } from './cli-playground.ts';
 import {readCliOptionsFromSearchParams, writeCliOptionsToSearchParams} from './cli-query.ts';
+import {playgroundSymbolPatch} from './playground-matrix.ts';
 import {
   defaultPlaygroundOptions,
   playgroundOptions,
-  playgroundSymbolPatch,
   updateQrOptions,
 } from './playground-options.ts';
 import {readQrOptionsFromSearchParams} from './query-sync.ts';

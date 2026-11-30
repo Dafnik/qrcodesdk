@@ -1,4 +1,10 @@
-import type {QRCodeDrawLayer, QRCodeStylePart} from '../drawing/types';
+import type {QRCodeDrawLayer} from '../drawing/types';
+import {
+  ALIGNMENT_CENTER_ROLE,
+  ALIGNMENT_RING_ROLE,
+  FINDER_CENTER_ROLE,
+  FINDER_RING_ROLE,
+} from '../matrix/module-roles';
 import {throwInvalid} from '../options';
 import type {PreparedShapePath} from '../shape-path';
 import {resolveColor} from '../styling';
@@ -14,6 +20,13 @@ import type {
   QRCodeShape,
   QRCodeShapePiece,
 } from '../types';
+import {
+  fromShapePiece,
+  toAlignmentStyle,
+  toFinderStyle,
+  toModulePattern,
+  toShapePiece,
+} from './brand';
 
 export type QRCodeRoundedShapeOptions = {
   /** Module corner radius from 0 to 1. Finder and alignment pieces scale it to their size. */
@@ -39,11 +52,6 @@ type Radii = readonly [topLeft: number, topRight: number, bottomRight: number, b
 // Corners a shape may round: top left 1, top right 2, bottom right 4, bottom left 8.
 const ALL_CORNERS = 0b1111;
 const DIAGONAL_CORNERS = 0b0101;
-// Module roles, see QRCodeModuleRole.
-const FINDER_RING_ROLE = 1;
-const FINDER_CENTER_ROLE = 2;
-const ALIGNMENT_RING_ROLE = 4;
-const ALIGNMENT_CENTER_ROLE = 5;
 
 /** Rounds module corners that face no dark neighbor. */
 export function rounded(options?: QRCodeRoundedShapeOptions): QRCodeShape {
@@ -67,19 +75,19 @@ export function circle(options?: QRCodeCircleShapeOptions): QRCodeShape {
   let finderRing: QRCodeShapePiece | undefined;
   let finderCenter: QRCodeShapePiece | undefined;
   let alignmentRing: QRCodeShapePiece | undefined;
-  const module = () => (dot ??= circlePath(size, offset));
+  const module = () => (dot ??= toShapePiece(circlePath(size, offset)));
   return {
     get module() {
       return module();
     },
     get finderRing() {
-      return (finderRing ??= circlePath(7, 0, true));
+      return (finderRing ??= toShapePiece(circlePath(7, 0, true)));
     },
     get finderCenter() {
-      return (finderCenter ??= circlePath(3));
+      return (finderCenter ??= toShapePiece(circlePath(3)));
     },
     get alignmentRing() {
-      return (alignmentRing ??= circlePath(5, 0, true));
+      return (alignmentRing ??= toShapePiece(circlePath(5, 0, true)));
     },
     get alignmentCenter() {
       return module();
@@ -90,7 +98,7 @@ export function circle(options?: QRCodeCircleShapeOptions): QRCodeShape {
 /** Draws the finder patterns with their own shapes and color. */
 export function finder(options?: QRCodeFinderOptions): QRCodeFinderStyle {
   const {ring, center, color} = resolvePartOptions('finder', options, 'finderRing', 'finderCenter');
-  return ((context) => {
+  return toFinderStyle((context) => {
     context.claimRoles(FINDER_RING_ROLE, FINDER_CENTER_ROLE);
     const {width, height, roles} = context.matrix;
     const layer = context.layer(color);
@@ -113,7 +121,7 @@ export function finder(options?: QRCodeFinderOptions): QRCodeFinderStyle {
       drawPattern(layer, ring, x, y, 7);
       drawPattern(layer, center, x + 2, y + 2, 3);
     }
-  }) satisfies QRCodeStylePart as unknown as QRCodeFinderStyle;
+  });
 }
 
 /** Draws the alignment patterns with their own shapes and color. */
@@ -124,7 +132,7 @@ export function alignment(options?: QRCodeAlignmentOptions): QRCodeAlignmentStyl
     'alignmentRing',
     'alignmentCenter',
   );
-  return ((context) => {
+  return toAlignmentStyle((context) => {
     context.claimRoles(ALIGNMENT_RING_ROLE, ALIGNMENT_CENTER_ROLE);
     const {width, roles} = context.matrix;
     const layer = context.layer(color);
@@ -136,24 +144,28 @@ export function alignment(options?: QRCodeAlignmentOptions): QRCodeAlignmentStyl
       drawPattern(layer, ring, x - 2, y - 2, 5);
       drawPattern(layer, center, x, y, 1);
     }
-  }) satisfies QRCodeStylePart as unknown as QRCodeAlignmentStyle;
+  });
 }
 
-function resolvePartOptions(
+function resolvePartOptions<Ring extends keyof QRCodeShape, Center extends keyof QRCodeShape>(
   name: string,
   options:
-    {readonly ring?: object; readonly center?: object; readonly color?: QRCodeColor} | undefined,
-  ringKey: string,
-  centerKey: string,
+    | {
+        readonly ring?: {readonly [Key in Ring]: QRCodeShapePiece};
+        readonly center?: {readonly [Key in Center]: QRCodeShapePiece};
+        readonly color?: QRCodeColor;
+      }
+    | undefined,
+  ringKey: Ring,
+  centerKey: Center,
 ): {ring?: PreparedShapePath; center?: PreparedShapePath; color?: QRCodeColor} {
   const color =
     options?.color === undefined ? undefined : resolveColor(`${name}.color`, options.color);
-  const read = (option: 'ring' | 'center', key: string) => {
-    const shape = options?.[option];
-    if (shape === undefined) return undefined;
-    return (shape as Record<string, PreparedShapePath>)[key]!;
+  return {
+    ring: fromShapePiece(options?.ring?.[ringKey]),
+    center: fromShapePiece(options?.center?.[centerKey]),
+    color,
   };
-  return {ring: read('ring', ringKey), center: read('center', centerKey), color};
 }
 
 /** Sizes 5 and 7 are rings; sizes 1 and 3 are filled centers. */
@@ -186,8 +198,10 @@ function roundedShape(
   if (!(radius >= 0 && radius <= 1)) {
     throwInvalid(`${name}.radius`, 'a number from 0 to 1', radius);
   }
-  const cornerRadii = (value: number) =>
-    [0, 1, 2, 3].map((corner) => ((corners >> corner) & 1 ? value : 0)) as unknown as Radii;
+  const cornerRadii = (value: number): Radii => {
+    const at = (corner: number) => ((corners >> corner) & 1 ? value : 0);
+    return [at(0), at(1), at(2), at(3)];
+  };
 
   let module: QRCodeModulePattern | undefined;
   let finderRing: QRCodeShapePiece | undefined;
@@ -196,53 +210,59 @@ function roundedShape(
   let alignmentCenter: QRCodeShapePiece | undefined;
   return {
     get module() {
-      return (module ??= Array.from({length: 16}, (_, mask) => {
-        const left = mask & 1;
-        const right = mask & 2;
-        const top = mask & 4;
-        const bottom = mask & 8;
-        const free = [!left && !top, !right && !top, !right && !bottom, !left && !bottom].map(
-          (isFree, corner) => isFree && radius > 0 && ((corners >> corner) & 1) === 1,
-        );
-        if (!free.includes(true)) return undefined;
-        // Two rounded corners on one side share it, so each can use at most half of it.
-        const radii = free.map((isFree, corner) =>
-          !isFree
-            ? 0
-            : free[(corner + 1) % 4] || free[(corner + 3) % 4]
-              ? Math.min(radius, 0.5)
-              : radius,
-        ) as unknown as Radii;
-        return path((p) => roundedRect(p, 0, 1, radii));
-      }) as unknown as QRCodeModulePattern);
+      return (module ??= toModulePattern(
+        Array.from({length: 16}, (_, mask) => {
+          const left = mask & 1;
+          const right = mask & 2;
+          const top = mask & 4;
+          const bottom = mask & 8;
+          const free = [!left && !top, !right && !top, !right && !bottom, !left && !bottom].map(
+            (isFree, corner) => isFree && radius > 0 && ((corners >> corner) & 1) === 1,
+          );
+          if (!free.includes(true)) return undefined;
+          // Two rounded corners on one side share it, so each can use at most half of it.
+          const at = (corner: number) =>
+            !free[corner]
+              ? 0
+              : free[(corner + 1) % 4] || free[(corner + 3) % 4]
+                ? Math.min(radius, 0.5)
+                : radius;
+          return path((p) => roundedRect(p, 0, 1, [at(0), at(1), at(2), at(3)]));
+        }),
+      ));
     },
     get finderRing() {
-      return (finderRing ??= ringPath(
-        7,
-        cornerRadii(radius * 2.8),
-        cornerRadii(Math.max(0, radius * 2.8 - 1)),
+      return (finderRing ??= toShapePiece(
+        ringPath(7, cornerRadii(radius * 2.8), cornerRadii(Math.max(0, radius * 2.8 - 1))),
       ));
     },
     get finderCenter() {
-      return (finderCenter ??= path((p) => roundedRect(p, 0, 3, cornerRadii(radius * 1.2))));
+      return (finderCenter ??= toShapePiece(
+        path((p) => roundedRect(p, 0, 3, cornerRadii(radius * 1.2))),
+      ));
     },
     get alignmentRing() {
-      return (alignmentRing ??= ringPath(
-        5,
-        cornerRadii(radius * 2),
-        cornerRadii(Math.max(0, radius * 2 - 1)),
+      return (alignmentRing ??= toShapePiece(
+        ringPath(5, cornerRadii(radius * 2), cornerRadii(Math.max(0, radius * 2 - 1))),
       ));
     },
     get alignmentCenter() {
-      return (alignmentCenter ??= path((p) =>
-        roundedRect(p, 0, 1, cornerRadii(corners === ALL_CORNERS ? Math.min(radius, 0.5) : radius)),
+      return (alignmentCenter ??= toShapePiece(
+        path((p) =>
+          roundedRect(
+            p,
+            0,
+            1,
+            cornerRadii(corners === ALL_CORNERS ? Math.min(radius, 0.5) : radius),
+          ),
+        ),
       ));
     },
   };
 }
 
 /** A square ring of `size` modules with a hole one module inside it. */
-function ringPath(size: number, outer: Radii, inner: Radii): QRCodeShapePiece {
+function ringPath(size: number, outer: Radii, inner: Radii): PreparedShapePath {
   return path((p) => {
     roundedRect(p, 0, size, outer);
     roundedRect(p, 1, size - 2, inner);
@@ -250,7 +270,7 @@ function ringPath(size: number, outer: Radii, inner: Radii): QRCodeShapePiece {
 }
 
 /** Two semicircles draw a circle; a ring adds a second, inset circle. */
-function circlePath(size: number, offset = 0, ring = false): QRCodeShapePiece {
+function circlePath(size: number, offset = 0, ring = false): PreparedShapePath {
   const endX = round(offset + size / 2);
   const top = round(offset);
   const diameter = round(offset + size) - top;
@@ -258,7 +278,7 @@ function circlePath(size: number, offset = 0, ring = false): QRCodeShapePiece {
     `m${format(x, y)}a${format(radius, radius, 0, 0, 1, 0, diameter)}a${format(radius, radius, 0, 0, 1, 0, -diameter)}z`;
   const data =
     subpath(endX, top, size / 2, diameter) + (ring ? subpath(0, 1, (size - 2) / 2, size - 2) : '');
-  return {data, endX, endY: top + (ring ? 1 : 0)} as unknown as QRCodeShapePiece;
+  return {data, endX, endY: top + (ring ? 1 : 0)};
 }
 
 function round(value: number): number {
@@ -293,7 +313,7 @@ type Point = readonly [x: number, y: number];
  * Builds relative path data, tracking rounded positions so rounding never accumulates. Quarter
  * circles around one center merge into as few arcs as possible.
  */
-function path(build: (builder: PathBuilder) => void): QRCodeShapePiece {
+function path(build: (builder: PathBuilder) => void): PreparedShapePath {
   let data = '';
   let currentX = 0;
   let currentY = 0;
@@ -368,7 +388,7 @@ function path(build: (builder: PathBuilder) => void): QRCodeShapePiece {
       currentY = startY;
     },
   });
-  return {data, endX: currentX, endY: currentY} as unknown as QRCodeShapePiece;
+  return {data, endX: currentX, endY: currentY};
 }
 
 /** Adds a clockwise square at (offset, offset) with per-corner radii. */

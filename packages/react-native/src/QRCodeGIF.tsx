@@ -1,15 +1,12 @@
 import {
-  ɵencodeGIF as encodeGIF,
-  ɵresolveGIFTransparencyThreshold as resolveGIFTransparencyThreshold,
+  type ɵGIFOutputOptions as GIFOutputOptions,
+  ɵcreateGIFEncoder as createGIFEncoder,
 } from '@qrcodesdk/core/internal/gif';
 
 import {type QRCodeImageOptions, createQRCodeImageComponent} from './create-qrcode-image';
 import type {QRCodeImageProps} from './types';
 
-export type QRCodeGIFImageOptions = QRCodeImageOptions & {
-  /** Pixels with an alpha value below `threshold` become transparent. Defaults to 128. */
-  readonly transparency?: {readonly threshold?: number};
-};
+export type QRCodeGIFImageOptions = QRCodeImageOptions & GIFOutputOptions;
 export type QRCodeGIFProps = QRCodeImageProps<QRCodeGIFImageOptions>;
 
 /**
@@ -20,8 +17,5 @@ export type QRCodeGIFProps = QRCodeImageProps<QRCodeGIFImageOptions>;
 export const QRCodeGIF = /* @__PURE__ */ createQRCodeImageComponent<QRCodeGIFImageOptions>(
   'QRCodeGIF',
   'image/gif',
-  (options) => {
-    const transparencyThreshold = resolveGIFTransparencyThreshold(options?.transparency?.threshold);
-    return (image) => encodeGIF(image, {transparencyThreshold});
-  },
+  createGIFEncoder,
 );

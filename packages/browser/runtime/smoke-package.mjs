@@ -4,13 +4,11 @@ import path from 'node:path';
 import process from 'node:process';
 import {chromium, firefox, webkit} from 'playwright';
 
+import {logSuccess} from '../../core-testing/runtime/smoke-helpers.mjs';
+
 const browserName = process.env['QRCODESDK_BROWSER'];
 const consumerDirectory = process.env['QRCODESDK_CONSUMER'];
 const browserType = {chromium, firefox, webkit}[browserName];
-
-function logSuccess(message) {
-  globalThis.console.log(`  ✓ ${message}`);
-}
 
 assert.ok(browserType, `Unsupported browser runtime: ${browserName}`);
 assert.ok(consumerDirectory, 'QRCODESDK_CONSUMER must point to the installed package consumer');

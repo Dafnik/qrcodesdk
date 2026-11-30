@@ -10,12 +10,7 @@ export {QRCodeJPEG, type QRCodeJPEGImageOptions, type QRCodeJPEGProps} from './Q
 export {QRCodePNG, type QRCodePNGImageOptions, type QRCodePNGProps} from './QRCodePNG';
 export {QRCodeSVG, type QRCodeSVGOptions, type QRCodeSVGProps} from './QRCodeSVG';
 export {QRCodeWebP, type QRCodeWebPImageOptions, type QRCodeWebPProps} from './QRCodeWebP';
-export type {
-  QRCodeBaseProps,
-  QRCodeImageAccessibilityOptions,
-  QRCodeImageHandle,
-  QRCodeSVGAccessibilityOptions,
-} from './types';
+export type {QRCodeAccessibilityOptions, QRCodeBaseProps, QRCodeImageHandle} from './types';
 export type {
   QRCodeDataImageURL,
   QRCodeSVGCenterImageLayout,

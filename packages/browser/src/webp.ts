@@ -1,7 +1,7 @@
 import type {QRCodeMatrixOptions, QRCodeRenderer} from '@qrcodesdk/core';
 import {ɵencodeWebP as encodeWebP} from '@qrcodesdk/core/internal/webp';
 
-import {encodeCanvas} from './encoded-data-url';
+import {encodeCanvasDataURL} from './encoded-data-url';
 import {type QRCodeImageRendererOptions, createImageRenderer} from './image-base';
 
 export type QRCodeWebPImageRendererOptions = QRCodeImageRendererOptions;
@@ -13,5 +13,9 @@ export type QRCodeWebPImageOptions = QRCodeWebPImageRendererOptions & {
 export function QRCodeWebPImageRenderer(
   options?: QRCodeWebPImageRendererOptions,
 ): QRCodeRenderer<HTMLImageElement> {
-  return createImageRenderer(options, (canvas) => encodeCanvas(canvas, 'image/webp', encodeWebP));
+  return createImageRenderer(options, (canvas) =>
+    encodeCanvasDataURL(canvas, 'image/webp', encodeWebP),
+  );
 }
+
+export type {QRCodeImageAccessibilityOptions, QRCodeImageRendererOptions} from './image-base';

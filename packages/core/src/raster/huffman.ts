@@ -1,6 +1,9 @@
-import {ByteBuffer} from './byte-buffer';
+import type {BitWriter} from './bit-writer';
 
-const MAX_CODE_LENGTH = 15;
+/** The longest code that Deflate and WebP (VP8L) allow. */
+export const MAX_CODE_LENGTH = 15;
+/** The longest code in the code length code, which codes the other code lengths. */
+export const MAX_CODE_LENGTH_CODE_LENGTH = 7;
 
 /**
  * Builds Huffman code lengths of at most `limit` bits. Rare symbols are given larger weights until
@@ -80,37 +83,99 @@ export function reversedCanonicalCodes(lengths: Uint8Array): Uint16Array {
   return codes;
 }
 
-/** Writes bits least significant bit first. */
-export class BitWriter {
-  private readonly buffer = new ByteBuffer();
-  private bits = 0;
-  private count = 0;
+/** Code length symbols as pairs of symbol and repeat count, and how often each symbol occurs. */
+export type CodeLengthTokens = {
+  readonly tokens: readonly number[];
+  readonly frequencies: Uint32Array;
+};
 
-  write(value: number, count: number): void {
-    this.bits |= value << this.count;
-    this.count += count;
-    while (this.count >= 8) {
-      this.buffer.push(this.bits & 0xff);
-      this.bits >>>= 8;
-      this.count -= 8;
+/**
+ * Run-length encodes code lengths with the code length alphabet that Deflate and WebP (VP8L)
+ * share: 0 to 15 are lengths, 16 repeats a non-zero length 3 to 6 times, 17 repeats zero 3 to 10
+ * times, and 18 repeats zero 11 to 138 times.
+ *
+ * In Deflate, 16 repeats the previous length, so every run of a non-zero length writes it first.
+ * In VP8L, 16 repeats the last non-zero length, which starts at 8, so with `repeatsLastNonZero` a
+ * run that continues it is written with repeats only.
+ */
+export function runLengthCodeLengths(
+  lengths: Uint8Array,
+  repeatsLastNonZero: boolean,
+): CodeLengthTokens {
+  const tokens: number[] = [];
+  // A run never equals the previous length, so Deflate never matches -1.
+  let previous = repeatsLastNonZero ? 8 : -1;
+  for (let index = 0; index < lengths.length;) {
+    const length = lengths[index]!;
+    let run = 1;
+    while (index + run < lengths.length && lengths[index + run] === length) run++;
+    index += run;
+    if (length === 0) {
+      while (run >= 11) {
+        const repeat = Math.min(run, 138);
+        tokens.push(18, repeat - 11);
+        run -= repeat;
+      }
+      if (run >= 3) {
+        tokens.push(17, run - 3);
+        run = 0;
+      }
+    } else {
+      if (length !== previous) {
+        tokens.push(length, 0);
+        if (repeatsLastNonZero) previous = length;
+        run--;
+      }
+      while (run >= 3) {
+        const repeat = Math.min(run, 6);
+        tokens.push(16, repeat - 3);
+        run -= repeat;
+      }
     }
+    for (; run > 0; run--) tokens.push(length, 0);
   }
 
-  /** Pads the current byte with zero bits and appends whole bytes. */
-  writeBytes(values: ArrayLike<number>): void {
-    this.align();
-    this.buffer.pushBytes(values);
-  }
+  const frequencies = new Uint32Array(19);
+  for (let index = 0; index < tokens.length; index += 2) frequencies[tokens[index]!]!++;
+  return {tokens, frequencies};
+}
 
-  /** Pads the current byte with zero bits. */
-  align(): void {
-    if (this.count > 0) this.buffer.push(this.bits & 0xff);
-    this.bits = 0;
-    this.count = 0;
-  }
+/** The number of extra bits after a code length symbol. */
+export function repeatBits(symbol: number): number {
+  return symbol === 16 ? 2 : symbol === 17 ? 3 : symbol === 18 ? 7 : 0;
+}
 
-  finish(): Uint8Array {
-    this.align();
-    return this.buffer.toUint8Array();
+/**
+ * Returns how many code length code lengths are written in `order`: trailing zeros are left out,
+ * but at least 4 are written.
+ */
+export function codeLengthCodeCount(codeLengths: Uint8Array, order: readonly number[]): number {
+  let count = order.length;
+  while (count > 4 && codeLengths[order[count - 1]!] === 0) count--;
+  return count;
+}
+
+/** Writes the count of code length code lengths in 4 bits, then each length in 3 bits. */
+export function writeCodeLengthCode(
+  writer: BitWriter,
+  codeLengths: Uint8Array,
+  order: readonly number[],
+  count: number,
+): void {
+  writer.write(count - 4, 4);
+  for (let index = 0; index < count; index++) writer.write(codeLengths[order[index]!]!, 3);
+}
+
+/** Writes run-length encoded code lengths with their code and extra bits. */
+export function writeCodeLengthTokens(
+  writer: BitWriter,
+  tokens: readonly number[],
+  codes: Uint16Array,
+  lengths: Uint8Array,
+): void {
+  for (let index = 0; index < tokens.length; index += 2) {
+    const symbol = tokens[index]!;
+    writer.write(codes[symbol]!, lengths[symbol]!);
+    writer.write(tokens[index + 1]!, repeatBits(symbol));
   }
 }

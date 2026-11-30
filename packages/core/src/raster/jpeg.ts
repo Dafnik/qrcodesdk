@@ -1,8 +1,8 @@
-import {QRCodeError} from '../error';
 import {throwInvalid} from '../options';
 import {parseQRCodeColor, resolveColor} from '../styling';
 import type {QRCodeColor} from '../types';
-import {ByteBuffer} from './byte-buffer';
+import {ByteBuffer, pushASCII, pushUint16BE} from './byte-buffer';
+import {assertRasterDimensions} from './dimensions';
 import {type RGBAImage, pixelWords} from './types';
 
 export type JPEGEncodeOptions = {
@@ -16,7 +16,11 @@ const MAX_DIMENSION = 65_535;
 const DEFAULT_QUALITY = 92;
 const DEFAULT_MATTE: QRCodeColor = '#ffffff';
 // A pattern holds 16 sample words, its quantized DC value, its first and end token, and its number
-// of blocks.
+// of blocks. These are the offsets of the values after the samples.
+const PATTERN_DC = 16;
+const PATTERN_FIRST_TOKEN = 17;
+const PATTERN_END_TOKEN = 18;
+const PATTERN_BLOCK_COUNT = 19;
 const PATTERN_SIZE = 20;
 
 // The zigzag scan order: the natural (row-major) index of each coefficient. It runs along the
@@ -75,6 +79,23 @@ export function resolveJPEGOptions(options?: JPEGEncodeOptions): Required<JPEGEn
   return {quality, matte};
 }
 
+/** The JPEG options of the JPEG renderers and components. */
+export type JPEGOutputOptions = {
+  /** JPEG quality from 1 to 100. Defaults to 92. */
+  readonly quality?: number;
+  /** Opaque color that transparent pixels are blended onto. Defaults to `#ffffff`. */
+  readonly transparency?: {readonly matte?: QRCodeColor};
+};
+
+/** Validates the JPEG options of a renderer once and returns its encoder. */
+export function createJPEGEncoder(options?: JPEGOutputOptions): (image: RGBAImage) => Uint8Array {
+  const resolved = resolveJPEGOptions({
+    quality: options?.quality,
+    matte: options?.transparency?.matte,
+  });
+  return (image) => encodeJPEG(image, resolved);
+}
+
 /**
  * Encodes RGBA pixels as a baseline JPEG (JFIF) image without chroma subsampling. JPEG has no
  * alpha channel, so every pixel is blended onto the opaque matte color first. Images whose
@@ -94,12 +115,7 @@ export function encodeJPEG(
   {width, height, data}: RGBAImage,
   options?: JPEGEncodeOptions,
 ): Uint8Array {
-  if (!isDimension(width) || !isDimension(height)) {
-    throw new QRCodeError(
-      'RENDER_FAILED',
-      `JPEG output must be 1 to ${MAX_DIMENSION} pixels wide and high, received ${width} x ${height}`,
-    );
-  }
+  assertRasterDimensions('JPEG', width, height, MAX_DIMENSION);
   const {quality, matte} = resolveJPEGOptions(options);
   const pixels = blend({width, height, data}, parseQRCodeColor(matte));
   const tables = (
@@ -123,7 +139,7 @@ export function encodeJPEG(
 
   const output = new ByteBuffer();
   writeHeaders(output, width, height, tables, huffman);
-  const writer = new BitWriter(output, codes);
+  const writer = new JPEGBitWriter(output, codes);
   writeBlocks(writer, blocks, patterns, tokens);
   // Pads the last byte with one bits.
   writer.put(0x7f, 7);
@@ -161,15 +177,16 @@ function scan(
       // Components are interleaved block by block, because none of them is subsampled.
       for (let component = 0; component < samples.length; component++) {
         const table = component && 1;
-        const hash = compareBlock(words[component]!, left, rowLength);
+        const hash = hashBlock(words[component]!, left, rowLength);
         let pattern = known[table]!.get(hash) ?? -1;
-        if (pattern < 0 || compareBlock(words[component]!, left, rowLength, patterns, pattern)) {
+        if (pattern < 0 || blockDiffers(words[component]!, left, rowLength, patterns, pattern)) {
           known[table]!.set(hash, (pattern = patterns.length));
           addPattern(samples[component]!, rowLength, left, tables[table]!, table, patterns, tokens);
         }
-        patterns[pattern + 19]!++;
-        const token = createToken(table * 2, 0, patterns[pattern + 16]! - predictors[component]!);
-        predictors[component] = patterns[pattern + 16]!;
+        patterns[pattern + PATTERN_BLOCK_COUNT]!++;
+        const dc = patterns[pattern + PATTERN_DC]!;
+        const token = createToken(table * 2, 0, dc - predictors[component]!);
+        predictors[component] = dc;
         frequencies[token >>> 16]!++;
         blocks[length++] = token;
         blocks[length++] = pattern;
@@ -178,15 +195,16 @@ function scan(
   }
   // The tokens of a pattern count once for every block that uses it.
   for (let pattern = 0; pattern < patterns.length; pattern += PATTERN_SIZE) {
-    for (let token = patterns[pattern + 17]!; token < patterns[pattern + 18]!; token++) {
-      frequencies[tokens[token]! >>> 16]! += patterns[pattern + 19]!;
+    const end = patterns[pattern + PATTERN_END_TOKEN]!;
+    for (let token = patterns[pattern + PATTERN_FIRST_TOKEN]!; token < end; token++) {
+      frequencies[tokens[token]! >>> 16]! += patterns[pattern + PATTERN_BLOCK_COUNT]!;
     }
   }
   return {blocks, patterns, tokens, frequencies};
 }
 
 function writeBlocks(
-  writer: BitWriter,
+  writer: JPEGBitWriter,
   blocks: Int32Array,
   patterns: readonly number[],
   tokens: readonly number[],
@@ -194,14 +212,11 @@ function writeBlocks(
   for (let index = 0; index < blocks.length; index += 2) {
     writer.write(blocks[index]!);
     const pattern = blocks[index + 1]!;
-    for (let token = patterns[pattern + 17]!; token < patterns[pattern + 18]!; token++) {
+    const end = patterns[pattern + PATTERN_END_TOKEN]!;
+    for (let token = patterns[pattern + PATTERN_FIRST_TOKEN]!; token < end; token++) {
       writer.write(tokens[token]!);
     }
   }
-}
-
-function isDimension(value: number): boolean {
-  return Number.isSafeInteger(value) && value >= 1 && value <= MAX_DIMENSION;
 }
 
 /** Blends every pixel onto the matte color and returns packed `0xRRGGBB` values. */
@@ -346,94 +361,63 @@ function writeHeaders(
     ...counts,
     ...symbols,
   ]);
-  // Values above 255 are pushed modulo 256, which leaves their low byte.
-  output.pushBytes([
-    // Start of image, then a JFIF APP0 segment: version 1.01, 1:1 pixel aspect ratio, no thumbnail.
-    0xff,
-    0xd8,
-    0xff,
-    0xe0,
-    0,
-    16,
-    0x4a,
-    0x46,
-    0x49,
-    0x46,
-    0,
-    1,
-    1,
-    0,
-    0,
-    1,
-    0,
-    1,
-    0,
-    0,
-    // Quantization tables, 8-bit precision, in zigzag order.
-    0xff,
-    0xdb,
-    0,
-    2 + tables.length * 65,
-    ...tables.flatMap((table, index) => [
-      index,
-      ...Array.from(ZIGZAG, (position) => table[position]!),
-    ]),
-    // Baseline frame header with 1 x 1 sampling.
-    0xff,
-    0xc0,
-    0,
-    8 + components.length * 3,
-    8,
-    height >> 8,
-    height,
-    width >> 8,
-    width,
-    components.length,
-    ...components.flatMap((id) => [id, 0x11, +(id > 1)]),
-    // Huffman tables.
-    0xff,
-    0xc4,
-    (huffmanTables.length + 2) >> 8,
-    huffmanTables.length + 2,
-    ...huffmanTables,
-    // Start of scan with all components interleaved, covering coefficients 0 to 63.
-    0xff,
-    0xda,
-    0,
-    6 + components.length * 2,
-    components.length,
-    ...components.flatMap((id) => [id, id > 1 ? 0x11 : 0]),
-    0,
-    63,
-    0,
-  ]);
+  // Start of image, then a JFIF APP0 segment: version 1.01, 1:1 pixel aspect ratio, no thumbnail.
+  pushUint16BE(output, 0xffd8);
+  startSegment(output, 0xe0, 14);
+  pushASCII(output, 'JFIF\0');
+  output.pushBytes([1, 1, 0, 0, 1, 0, 1, 0, 0]);
+  // Quantization tables, 8-bit precision, in zigzag order.
+  startSegment(output, 0xdb, tables.length * 65);
+  tables.forEach((table, index) => {
+    output.push(index);
+    for (const position of ZIGZAG) output.push(table[position]!);
+  });
+  // Baseline frame header with 1 x 1 sampling.
+  startSegment(output, 0xc0, 6 + components.length * 3);
+  output.push(8);
+  pushUint16BE(output, height);
+  pushUint16BE(output, width);
+  output.push(components.length);
+  for (const id of components) output.pushBytes([id, 0x11, +(id > 1)]);
+  // Huffman tables.
+  startSegment(output, 0xc4, huffmanTables.length);
+  output.pushBytes(huffmanTables);
+  // Start of scan with all components interleaved, covering coefficients 0 to 63.
+  startSegment(output, 0xda, 4 + components.length * 2);
+  output.push(components.length);
+  for (const id of components) output.pushBytes([id, id > 1 ? 0x11 : 0]);
+  output.pushBytes([0, 63, 0]);
 }
 
-/**
- * Hashes the block at `left`, or with `patterns`, returns whether it differs from the pattern at
- * `pattern`.
- */
-function compareBlock(
+/** Writes a marker and the length of a segment with `length` bytes of content. */
+function startSegment(output: ByteBuffer, marker: number, length: number): void {
+  output.pushBytes([0xff, marker]);
+  pushUint16BE(output, length + 2);
+}
+
+/** Hashes the samples of the block at `left`. */
+function hashBlock(words: Int32Array, left: number, rowLength: number): number {
+  let hash = 0;
+  for (let offset = left >> 2; offset < rowLength * 2; offset += rowLength >> 2) {
+    hash = Math.imul(Math.imul(hash ^ words[offset]!, 0x9e3779b1) ^ words[offset + 1]!, 0x85ebca6b);
+  }
+  return hash;
+}
+
+/** Whether the samples of the block at `left` differ from those of the pattern at `pattern`. */
+function blockDiffers(
   words: Int32Array,
   left: number,
   rowLength: number,
-  patterns?: readonly number[],
-  pattern = 0,
-): number {
-  let hash = 0;
+  patterns: readonly number[],
+  pattern: number,
+): boolean {
   for (let offset = left >> 2; offset < rowLength * 2; offset += rowLength >> 2) {
-    if (patterns) {
-      if (patterns[pattern++] !== words[offset] || patterns[pattern++] !== words[offset + 1]) {
-        return 1;
-      }
-    } else {
-      hash = Math.imul(
-        Math.imul(hash ^ words[offset]!, 0x9e3779b1) ^ words[offset + 1]!,
-        0x85ebca6b,
-      );
+    if (patterns[pattern++] !== words[offset] || patterns[pattern++] !== words[offset + 1]) {
+      return true;
     }
   }
-  return hash;
+  return false;
 }
 
 /**
@@ -514,6 +498,7 @@ function addPattern(
   }
   // End of block.
   if (zeros > 0) tokens.push(createToken(table * 2 + 1, 0, 0));
+  // The end token and the block count, which the caller counts.
   patterns.push(tokens.length, 0);
 }
 
@@ -599,8 +584,11 @@ function quantize(value: number, quantizer: number): number {
   return value < 0 ? -quantized : quantized;
 }
 
-/** Writes bits most significant first, and stuffs a zero byte after every `0xff` byte. */
-class BitWriter {
+/**
+ * Writes Huffman-coded JPEG tokens most significant bit first, and stuffs a zero byte after every
+ * `0xff` byte.
+ */
+class JPEGBitWriter {
   // Bits above `count` are never read again, so they are not cleared.
   private bits = 0;
   private count = 0;

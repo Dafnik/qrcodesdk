@@ -205,6 +205,21 @@ describe('createQRCodeStyler', () => {
   });
 });
 
+describe('fractional layers', () => {
+  test('marks only layers with rectangles off the module grid', () => {
+    const matrix = qrcode('fractional').matrix();
+    const offGrid: QRCodeStylePart = (context) => context.layer('#ff0000').rect(0.5, 0, 1, 1);
+    const onGrid: QRCodeStylePart = (context) => context.layer('#00ff00').rect(0, 0, 2, 1);
+    const {layers} = createQRCodeStyler({quietZone: 0}, [offGrid, onGrid])(matrix);
+
+    expect(layers.map(({color, fractional}) => [color, fractional])).toEqual([
+      ['#ff0000', true],
+      ['#00ff00', false],
+      ['#000000', false],
+    ]);
+  });
+});
+
 describe('createQRCodeCenterImagePlacement', () => {
   test('places the image box in view coordinates', () => {
     const drawing = createQRCodeStyler({quietZone: 4})(qrcode('image').matrix());
@@ -243,6 +258,16 @@ describe('createQRCodeCenterImagePlacement', () => {
     },
   );
 
+  test('reads a function aspect ratio whenever the image is placed', () => {
+    const drawing = createQRCodeStyler({quietZone: 0})(qrcode('image').matrix());
+    let aspectRatio = 2;
+    const {place} = createQRCodeCenterImagePlacement({size: 0.4}, () => aspectRatio);
+
+    expect(place(drawing)).toMatchObject({width: 8.4, height: 4.2});
+    aspectRatio = 0.5;
+    expect(place(drawing)).toMatchObject({width: 4.2, height: 8.4});
+  });
+
   test('skips alignment patterns behind the image', () => {
     const matrix = qrcode('alignment behind image').version(7).matrix();
     const [alignmentLayer] = createQRCodeStyler(
@@ -260,6 +285,14 @@ describe('createQRCodeCenterImagePlacement', () => {
   ])('validates the layout %#', (layout, field) => {
     expect(() => createQRCodeCenterImagePlacement(layout as never)).toThrowError(
       expect.objectContaining({details: expect.objectContaining({field})}),
+    );
+  });
+
+  test.each([0, -1, Number.NaN, Infinity])('rejects the aspect ratio %s', (aspectRatio) => {
+    expect(() => createQRCodeCenterImagePlacement(undefined, aspectRatio)).toThrowError(
+      expect.objectContaining({
+        details: expect.objectContaining({field: 'centerImage.aspectRatio'}),
+      }),
     );
   });
 });

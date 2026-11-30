@@ -12,13 +12,15 @@ import {
 
 import {useStore} from '@nanostores/react';
 import {
-  createPlaygroundCanvasOptions,
-  createPlaygroundImageOptions,
-  createPlaygroundSVGOptions,
   isPlaygroundImageOutput,
   playgroundOptions,
   playgroundPreparedImage,
 } from './playground-options.ts';
+import {
+  createPlaygroundCanvasOptions,
+  createPlaygroundImageOptions,
+  createPlaygroundSVGOptions,
+} from './playground-renderer-options.ts';
 import {hasQRCodeError} from './qrcode-error-checker.ts';
 
 const IMAGE_COMPONENTS = {

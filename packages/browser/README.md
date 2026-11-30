@@ -110,15 +110,14 @@ Related guides:
 
 Each image format has its own entry point. Importing one renderer loads only that format's encoder.
 
-| Entry point                 | Exports                                                             |
-| --------------------------- | ------------------------------------------------------------------- |
-| `@qrcodesdk/browser/png`    | `QRCodePNGImageRenderer`                                            |
-| `@qrcodesdk/browser/webp`   | `QRCodeWebPImageRenderer`                                           |
-| `@qrcodesdk/browser/gif`    | `QRCodeGIFImageRenderer`                                            |
-| `@qrcodesdk/browser/jpeg`   | `QRCodeJPEGImageRenderer`                                           |
-| `@qrcodesdk/browser/image`  | `QRCodeDownloadImageRenderer` and shared Image element option types |
-| `@qrcodesdk/browser/canvas` | `QRCodeCanvasRenderer` and `canvasCenterImage()`                    |
-| `@qrcodesdk/browser/svg`    | `QRCodeDownloadSVGRenderer`                                         |
+| Entry point                   | Exports                                                       |
+| ----------------------------- | ------------------------------------------------------------- |
+| `@qrcodesdk/browser/png`      | `QRCodePNGImageRenderer`                                      |
+| `@qrcodesdk/browser/webp`     | `QRCodeWebPImageRenderer`                                     |
+| `@qrcodesdk/browser/gif`      | `QRCodeGIFImageRenderer`                                      |
+| `@qrcodesdk/browser/jpeg`     | `QRCodeJPEGImageRenderer`                                     |
+| `@qrcodesdk/browser/canvas`   | `QRCodeCanvasRenderer` and `canvasCenterImage()`              |
+| `@qrcodesdk/browser/download` | `QRCodeDownloadImageRenderer` and `QRCodeDownloadSVGRenderer` |
 
 - The root `@qrcodesdk/browser` entry point re-exports everything. Bundlers with tree shaking drop
   the encoders you do not use. Without tree shaking, import from the format entry points.

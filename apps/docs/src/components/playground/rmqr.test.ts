@@ -3,15 +3,14 @@ import {describe, test} from 'node:test';
 
 import {qrcode} from '@qrcodesdk/core';
 
-import {generatePlaygroundCode} from './angular/playground-code-generator.ts';
+import {generatePlaygroundCode} from './playground-code-generator.ts';
 import {
-  type PlaygroundOptions,
-  createPlaygroundSVGOptions,
-  defaultPlaygroundOptions,
   playgroundSymbol,
   playgroundSymbolPatch,
   unreliableRMQRPatterns,
-} from './playground-options.ts';
+} from './playground-matrix.ts';
+import {type PlaygroundOptions, defaultPlaygroundOptions} from './playground-options.ts';
+import {createPlaygroundSVGOptions} from './playground-renderer-options.ts';
 import {hasQRCodeError} from './qrcode-error-checker.ts';
 import {readQrOptionsFromSearchParams, writeQrOptionsToSearchParams} from './query-sync.ts';
 

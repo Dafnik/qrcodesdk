@@ -1,6 +1,9 @@
 {
   "$schema": "https://turborepo.dev/schema.json",
   "tasks": {
+    "//#check-types:scripts": {
+      "inputs": ["scripts/**"]
+    },
     "//#cspell": {
       "cache": false
     },
@@ -9,6 +12,9 @@
     },
     "//#format:check": {
       "cache": false
+    },
+    "//#lint:scripts": {
+      "inputs": ["eslint.config.mjs", "packages/eslint-config/**", "scripts/**"]
     },
     "//#pack:runtime": {
       "cache": false,
@@ -48,25 +54,35 @@
       ]
     },
     "check-types": {
-      "dependsOn": ["^build", "^check-types"]
+      "dependsOn": ["^build", "^check-types", "//#check-types:scripts"]
     },
     "clean": {
       "cache": false
     },
-    "lint": {},
+    "lint": {
+      "dependsOn": ["//#lint:scripts"]
+    },
     "test": {
       "dependsOn": ["build"],
+      "env": ["UPDATE_FILE_SNAPSHOTS"],
       "inputs": [
         "$TURBO_DEFAULT$",
-        "$TURBO_ROOT$/packages/core-testing/scripts/verify-package-artifact.mjs"
+        "$TURBO_ROOT$/packages/core-testing/scripts/verify-package-artifact.mjs",
+        "$TURBO_ROOT$/scripts/sdk-packages.mjs"
       ]
     },
     "test:coverage:raw": {
       "cache": false,
-      "dependsOn": ["^build"]
+      "dependsOn": ["^build"],
+      "env": ["UPDATE_FILE_SNAPSHOTS"]
     },
     "test:roundtrips": {
       "dependsOn": ["build"]
+    },
+    "test:snapshots": {
+      "cache": false,
+      "dependsOn": ["build"],
+      "env": ["UPDATE_FILE_SNAPSHOTS"]
     }
   },
   "ui": "tui"

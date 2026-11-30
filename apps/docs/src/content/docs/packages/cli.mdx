@@ -90,8 +90,9 @@ qrc "https://qrcodesdk.dev" --ansi background
 ```
 
 - `--layout` works only with block output. `--ansi background` has a fixed full-cell layout and
-  cannot be combined with `--layout`, even when writing a file.
-- File formats validate `--layout` and `--ansi`, then ignore them.
+  cannot be combined with `--layout`.
+- `--layout` and `--ansi` apply only to terminal text. File formats reject them with
+  `--<flag> is only supported with text output.`
 
 **Dark terminal themes:** without ANSI, dark modules use the terminal's text color. On a dark theme
 that draws light modules on a dark background. The code looks inverted and many scanners reject it.
@@ -272,14 +273,14 @@ qrc --payload "-42" --output negative.png
 | `--no-eci`                                           | Do not emit UTF-8 ECI assignment 26.                                        | -           |
 | `--module-size <number>`                             | Module size as a positive integer.                                          | `1`         |
 | `--quiet-zone <number>`                              | Quiet zone as a non-negative integer.                                       | `2`         |
-| `--layout <compact\|full>`                           | Text block layout. Validated, then ignored by file formats.                 | `compact`   |
-| `--ansi <off\|blocks\|background>`                   | Explicit ANSI output mode. Validated, then ignored by file formats.         | Environment |
+| `--layout <compact\|full>`                           | Text block layout. File formats reject it.                                  | `compact`   |
+| `--ansi <off\|blocks\|background>`                   | Explicit ANSI output mode. File formats reject it.                          | Environment |
 | `--foreground <#rrggbb[aa]>`                         | Color of every dark module.                                                 | `#000000`   |
 | `--background <#rrggbb[aa]>`                         | Color behind the code, including the quiet zone.                            | `#ffffff`   |
 | `--quality <1-100>`                                  | JPEG quality. Other formats reject it.                                      | `92`        |
 | `--matte <#rrggbb>`                                  | Opaque color for transparent pixels. Other formats reject it.               | `#ffffff`   |
-| `--aria-label <text>`                                | SVG `aria-label` accessible name. Ignored by other formats.                 | -           |
-| `--title <text>`                                     | SVG child `<title>` text. Ignored by other formats.                         | -           |
+| `--aria-label <text>`                                | SVG `aria-label` accessible name. Other formats reject it.                  | -           |
+| `--title <text>`                                     | SVG child `<title>` text. Other formats reject it.                          | -           |
 
 Colors must be RGB or RGBA hex values. In terminal text:
 
@@ -300,6 +301,9 @@ for missing values:
 
 In the format menu, choose with the arrow keys, `j`/`k`, or a number key, then press Enter. Press
 Ctrl+C to cancel any prompt. Escape also cancels the format menu.
+
+`qrc` validates every flag before it asks for anything, so an invalid flag fails without a prompt.
+A flag that does not apply to a format chosen in the menu fails once the format is chosen.
 
 ### Scripts and CI
 

@@ -1,10 +1,11 @@
 import {createCenterImageStore} from './center-image-store';
 import {createQRCodeCenterImagePlacement} from './drawing/center-image';
-import {toQRCodePathData} from './drawing/path-data';
-import {createQRCodeStyler, fractionalRects} from './drawing/styler';
+import {roundToMillionths, toQRCodePathData} from './drawing/path-data';
+import {createQRCodeStyler} from './drawing/styler';
 import type {QRCodeStylePart} from './drawing/types';
 import type {QRCodeDrawing} from './drawing/types';
 import {QRCodeError} from './error';
+import {parseQRCodeColor} from './styling';
 import type {
   QRCodeCenterImageLayout,
   QRCodeColor,
@@ -57,7 +58,7 @@ export function QRCodeSVGRenderer(options?: QRCodeSVGRendererOptions): QRCodeRen
     let layers = '';
     let needsAntialiasing = false;
     for (const layer of drawing.layers) {
-      needsAntialiasing ||= layer.tiles.length > 0 || fractionalRects.has(layer.rects);
+      needsAntialiasing ||= layer.tiles.length > 0 || layer.fractional;
       layers += `<path${fill(layer.color)} fill-rule="evenodd" d="${toQRCodePathData(layer)}"/>`;
     }
     let svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${outputWidth}" height="${outputHeight}" viewBox="0 0 ${viewWidth} ${viewHeight}"${accessibleName || title?.trim() ? ' role="img"' : ' aria-hidden="true"'}${needsAntialiasing ? '' : ' shape-rendering="crispEdges"'}`;
@@ -112,12 +113,12 @@ function isXMLString(value: string): boolean {
 
 function fill(color: QRCodeColor): string {
   return ` fill="${color.slice(0, 7)}"${
-    color.length === 9 ? ` fill-opacity="${formatNumber(parseInt(color.slice(7), 16) / 255)}"` : ''
+    color.length === 9 ? ` fill-opacity="${formatNumber(parseQRCodeColor(color)[3] / 255)}"` : ''
   }`;
 }
 
 function formatNumber(value: number): string {
-  return String(Math.round(value * 1_000_000) / 1_000_000);
+  return String(roundToMillionths(value));
 }
 
 function escapeXML(value: string, attribute?: boolean): string {

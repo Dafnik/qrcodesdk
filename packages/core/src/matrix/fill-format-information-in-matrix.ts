@@ -1,5 +1,5 @@
 import type {QRCodeMask} from '../types';
-import {augmentBCH} from './augment-bch';
+import {BCH_15_5, FORMAT_INFORMATION_MASK, augmentBCH} from './augment-bch';
 import type {QRCodeErrorCorrectionLevelValue} from './types';
 
 /**
@@ -11,7 +11,7 @@ export function fillFormatInformationInMatrix(
   ecclevel: QRCodeErrorCorrectionLevelValue,
   mask: QRCodeMask,
 ): Uint8Array {
-  const code: number = augmentBCH((ecclevel << 3) | mask, 5, 0x537, 10) ^ 0x5412;
+  const code = augmentBCH((ecclevel << 3) | mask, BCH_15_5) ^ FORMAT_INFORMATION_MASK;
 
   for (let i = 0; i < 15; i++) {
     const bit = (code >> i) & 1;

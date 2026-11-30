@@ -1,7 +1,9 @@
+// @ts-check
 import {spawnSync} from 'node:child_process';
 import {copyFile, glob, mkdir, rm} from 'node:fs/promises';
 import path from 'node:path';
 
+/** @param {string[]} args */
 function run(args) {
   const result = spawnSync('pnpm', args, {stdio: 'inherit'});
   if (result.error) throw result.error;

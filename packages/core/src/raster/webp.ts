@@ -1,5 +1,16 @@
-import {QRCodeError} from '../error';
-import {BitWriter, huffmanCodeLengths, reversedCanonicalCodes} from './huffman';
+import {BitWriter} from './bit-writer';
+import {ByteBuffer, pushASCII, pushUint32LE} from './byte-buffer';
+import {assertRasterDimensions} from './dimensions';
+import {
+  MAX_CODE_LENGTH,
+  MAX_CODE_LENGTH_CODE_LENGTH,
+  codeLengthCodeCount,
+  huffmanCodeLengths,
+  reversedCanonicalCodes,
+  runLengthCodeLengths,
+  writeCodeLengthCode,
+  writeCodeLengthTokens,
+} from './huffman';
 import {type RGBAImage, pixelWords} from './types';
 
 const MAX_DIMENSION = 16_384;
@@ -13,8 +24,6 @@ const WINDOW_MASK = (1 << 20) - 1;
 const MIN_COPY_LENGTH = 3;
 const HASH_BITS = 16;
 const MAX_CHAIN_LENGTH = 32;
-const MAX_CODE_LENGTH = 15;
-const MAX_CODE_LENGTH_CODE_LENGTH = 7;
 const CODE_LENGTH_ORDER = [17, 18, 0, 1, 2, 3, 4, 5, 16, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15];
 
 type PrefixCode = {readonly codes: Uint16Array; readonly lengths: Uint8Array};
@@ -24,12 +33,7 @@ type PrefixCode = {readonly codes: Uint16Array; readonly lengths: Uint8Array};
  * color-indexing transform, and repeated rows become backward references to the row above.
  */
 export function encodeWebP({width, height, data}: RGBAImage): Uint8Array {
-  if (!isDimension(width) || !isDimension(height)) {
-    throw new QRCodeError(
-      'RENDER_FAILED',
-      `WebP output must be 1 to ${MAX_DIMENSION} pixels wide and high, received ${width} x ${height}`,
-    );
-  }
+  assertRasterDimensions('WebP', width, height, MAX_DIMENSION);
   const {bytes, words} = pixelWords({width, height, data});
   const [colors, alphaIsUsed] = collectColors(bytes, words);
   const writer = new BitWriter();
@@ -76,30 +80,14 @@ export function encodeWebP({width, height, data}: RGBAImage): Uint8Array {
   const bitstream = writer.finish();
   const padding = bitstream.length & 1;
   // A RIFF file with a `WEBP` form and one `VP8L` chunk, padded to an even length.
-  const output = new Uint8Array(20 + bitstream.length + padding);
-  const uint32 = (value: number) => [value, value >> 8, value >> 16, value >> 24];
-  output.set([
-    0x52,
-    0x49,
-    0x46,
-    0x46,
-    ...uint32(output.length - 8),
-    0x57,
-    0x45,
-    0x42,
-    0x50,
-    0x56,
-    0x50,
-    0x38,
-    0x4c,
-    ...uint32(bitstream.length),
-  ]);
-  output.set(bitstream, 20);
-  return output;
-}
-
-function isDimension(value: number): boolean {
-  return Number.isSafeInteger(value) && value >= 1 && value <= MAX_DIMENSION;
+  const output = new ByteBuffer(20 + bitstream.length + padding);
+  pushASCII(output, 'RIFF');
+  pushUint32LE(output, 12 + bitstream.length + padding);
+  pushASCII(output, 'WEBPVP8L');
+  pushUint32LE(output, bitstream.length);
+  output.pushBytes(bitstream);
+  if (padding) output.push(0);
+  return output.toUint8Array();
 }
 
 /**
@@ -350,63 +338,18 @@ function writePrefixCode(writer: BitWriter, histogram: Uint32Array): PrefixCode 
 
 /** Writes code lengths, run-length encoded with the code length code. */
 function writeCodeLengths(writer: BitWriter, lengths: Uint8Array): void {
-  const tokens: number[] = [];
-  let previous = 8;
-  for (let index = 0; index < lengths.length;) {
-    const length = lengths[index]!;
-    let run = 1;
-    while (index + run < lengths.length && lengths[index + run] === length) run++;
-    index += run;
-    if (length === 0) {
-      while (run > 0) {
-        if (run < 3) {
-          for (; run > 0; run--) tokens.push(0, 0);
-        } else if (run <= 10) {
-          tokens.push(17, run - 3);
-          run = 0;
-        } else {
-          const repeat = Math.min(run, 138);
-          tokens.push(18, repeat - 11);
-          run -= repeat;
-        }
-      }
-      continue;
-    }
-    if (length !== previous) {
-      tokens.push(length, 0);
-      previous = length;
-      run--;
-    }
-    while (run > 0) {
-      if (run < 3) {
-        for (; run > 0; run--) tokens.push(length, 0);
-      } else {
-        const repeat = Math.min(run, 6);
-        tokens.push(16, repeat - 3);
-        run -= repeat;
-      }
-    }
-  }
-
-  const histogram = new Uint32Array(CODE_LENGTH_ORDER.length);
-  for (let index = 0; index < tokens.length; index += 2) histogram[tokens[index]!]!++;
-  const codeLengthLengths = huffmanCodeLengths(histogram, MAX_CODE_LENGTH_CODE_LENGTH);
-  const code = createPrefixCode(codeLengthLengths);
-  let count = CODE_LENGTH_ORDER.length;
-  while (count > 4 && codeLengthLengths[CODE_LENGTH_ORDER[count - 1]!] === 0) count--;
-  writer.write(count - 4, 4);
-  for (let index = 0; index < count; index++) {
-    writer.write(codeLengthLengths[CODE_LENGTH_ORDER[index]!]!, 3);
-  }
+  const {tokens, frequencies} = runLengthCodeLengths(lengths, true);
+  const codeLengthLengths = huffmanCodeLengths(frequencies, MAX_CODE_LENGTH_CODE_LENGTH);
+  const {codes, lengths: codeLengths} = createPrefixCode(codeLengthLengths);
+  writeCodeLengthCode(
+    writer,
+    codeLengthLengths,
+    CODE_LENGTH_ORDER,
+    codeLengthCodeCount(codeLengthLengths, CODE_LENGTH_ORDER),
+  );
   // The code lengths cover the whole alphabet.
   writer.write(0, 1);
-  for (let index = 0; index < tokens.length; index += 2) {
-    const symbol = tokens[index]!;
-    writeSymbol(writer, code, symbol);
-    if (symbol === 16) writer.write(tokens[index + 1]!, 2);
-    else if (symbol === 17) writer.write(tokens[index + 1]!, 3);
-    else if (symbol === 18) writer.write(tokens[index + 1]!, 7);
-  }
+  writeCodeLengthTokens(writer, tokens, codes, codeLengths);
 }
 
 function createPrefixCode(lengths: Uint8Array): PrefixCode {

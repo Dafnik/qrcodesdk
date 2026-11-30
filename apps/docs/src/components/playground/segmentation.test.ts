@@ -5,7 +5,6 @@ import {qrcode} from '@qrcodesdk/core';
 import {kanji} from '@qrcodesdk/core/kanji';
 import {automaticSegmenter} from '@qrcodesdk/core/segmenter';
 
-import {generatePlaygroundCode} from './angular/playground-code-generator.ts';
 import {
   createCliPreview,
   createCliSVGOptions,
@@ -13,17 +12,18 @@ import {
   generateCliCommand,
 } from './cli-playground.ts';
 import {readCliOptionsFromSearchParams, writeCliOptionsToSearchParams} from './cli-query.ts';
+import {generatePlaygroundCode} from './playground-code-generator.ts';
 import {
   loadPlaygroundKanji,
   playgroundKanjiSettled,
   playgroundKanjiTable,
 } from './playground-kanji.ts';
 import {
-  createPlaygroundSVGOptions,
   defaultPlaygroundOptions,
   playgroundOptions,
   updateQrOptions,
 } from './playground-options.ts';
+import {createPlaygroundSVGOptions} from './playground-renderer-options.ts';
 import {hasQRCodeError} from './qrcode-error-checker.ts';
 import {readQrOptionsFromSearchParams, writeQrOptionsToSearchParams} from './query-sync.ts';
 

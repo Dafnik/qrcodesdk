@@ -1,12 +1,9 @@
-import {QRCodeError} from '../error';
 import {augmentECCs} from '../matrix/augment-eccs';
 import {getGF256GeneratorPolynomial} from '../matrix/error-correction';
-import {resolveKanjiLookup, throwMissingKanji} from '../matrix/kanji';
-import {resolveMode} from '../matrix/mode';
 import {toPublicArray} from '../matrix/public-array';
-import {createSingleSegment} from '../matrix/segments';
+import {resolveSymbolInput} from '../matrix/symbol-segment';
 import type {QRCodeEncodedSegment} from '../matrix/types';
-import {throwInvalid} from '../options';
+import {payloadTooLarge} from '../options';
 import type {QRCodeMatrix, QRCodeMatrixOptions, QRCodePayload} from '../types';
 import {encodeRMQR, fitsRMQRCharacterCount, getRMQRSegmentBitLength} from './encode';
 import {
@@ -23,6 +20,9 @@ import {
   getRMQRTotalCodewords,
 } from './tables';
 
+// rMQR error-correction levels in the order of their index.
+const RMQR_LEVELS = ['M', 'H'] as const;
+
 /**
  * Generates an rMQR code in the first of the candidate versions that holds the payload. The
  * candidates are in preference order; `requested` names them in `PAYLOAD_TOO_LARGE` errors.
@@ -33,30 +33,9 @@ export function generateRMQRMatrix(
   candidates: readonly QRCodeRMQRVersionIndex[],
   requested: string | undefined,
 ): QRCodeMatrix {
-  if (options.segmenter !== undefined) throwStandardOnly('segmenter', options.segmenter);
-  if (options.version !== undefined) throwStandardOnly('version', options.version);
-  if (options.mask !== undefined) throwStandardOnly('mask', options.mask);
-  if (options.eci) throwStandardOnly('eci', options.eci);
-
-  const {mode, errorCorrectionLevel = 'M', kanji} = options;
-  const levelIndex = ['M', 'H'].indexOf(errorCorrectionLevel);
-  if (levelIndex < 0) {
-    throwInvalid('errorCorrectionLevel', 'M or H for rMQR codes', errorCorrectionLevel);
-  }
-  const level = levelIndex as QRCodeRMQRLevel;
-
-  const kanjiLookup = resolveKanjiLookup(kanji);
-  if (mode === 'kanji' && !kanjiLookup) throwMissingKanji();
-  const segment = createSingleSegment(
-    resolveMode(payload, mode, kanjiLookup),
-    payload,
-    kanjiLookup,
-  );
-  if (!segment) {
-    throw new QRCodeError('INVALID_PAYLOAD', 'QRCode: Invalid payload format', {
-      details: {payload, mode},
-    });
-  }
+  const input = resolveSymbolInput(payload, options, 'rMQR', RMQR_LEVELS, 'M or H for rMQR codes');
+  const segment = input.segment;
+  const level = input.level as QRCodeRMQRLevel;
 
   for (const version of candidates) {
     const dataCodewords = getRMQRDataCodewords(version, level);
@@ -67,11 +46,7 @@ export function generateRMQRMatrix(
       return assembleRMQRMatrix(version, level, segment, dataCodewords);
     }
   }
-  throw new QRCodeError(
-    'PAYLOAD_TOO_LARGE',
-    'QRCode: Payload too large',
-    requested ? {details: {version: requested}} : {},
-  );
+  throw payloadTooLarge(requested ? {version: requested} : undefined);
 }
 
 function assembleRMQRMatrix(
@@ -94,8 +69,4 @@ function assembleRMQRMatrix(
   fillRMQRFormatInformation(modules, width, height, version, level);
 
   return {width, height, modules: toPublicArray(modules), roles: publicRoles};
-}
-
-function throwStandardOnly(field: string, value: unknown): never {
-  throwInvalid(field, 'unset for rMQR codes', value);
 }

@@ -245,6 +245,36 @@ describe('Svelte QR code components', () => {
     expect(renderedElement<HTMLCanvasElement>(canvas.container, 'canvas')).not.toBe(firstCanvas);
   });
 
+  test('keeps rendered output for new but equal options', async () => {
+    const image = renderComponent(QRCodePNG, {payload: 'HELLO', options: {...imageOptions}});
+    const canvas = renderComponent(QRCodeCanvas, {payload: 'HELLO', options: {...canvasOptions}});
+    await waitFor(() => expect(canvas.container.querySelector('canvas')).not.toBeNull());
+    const firstImage = renderedElement<HTMLImageElement>(image.container, 'img');
+    const firstCanvas = renderedElement<HTMLCanvasElement>(canvas.container, 'canvas');
+
+    await image.rerender({options: {...imageOptions, style: {...imageOptions.style}}});
+    await canvas.rerender({options: {style: {moduleSize: 2, quietZone: 1}}});
+
+    expect(renderedElement(image.container, 'img')).toBe(firstImage);
+    expect(renderedElement(canvas.container, 'canvas')).toBe(firstCanvas);
+  });
+
+  test('removes the previous output when rendering fails', async () => {
+    const image = renderComponent(QRCodePNG, {payload: 'HELLO', options: imageOptions});
+    const canvas = renderComponent(QRCodeCanvas, {payload: 'HELLO', options: canvasOptions});
+    await waitFor(() => expect(canvas.container.querySelector('canvas')).not.toBeNull());
+
+    await expect(image.rerender({payload: 'a'.repeat(3000)})).rejects.toMatchObject({
+      code: 'PAYLOAD_TOO_LARGE',
+    });
+    await expect(canvas.rerender({payload: 'a'.repeat(3000)})).rejects.toMatchObject({
+      code: 'PAYLOAD_TOO_LARGE',
+    });
+
+    expect(image.container.querySelector('img')).toBeNull();
+    expect(canvas.container.querySelector('canvas')).toBeNull();
+  });
+
   test('destroys browser effects when unmounted', async () => {
     const rendered = renderComponent(QRCodeCanvas, {payload: 'HELLO', options: canvasOptions});
     const wrapper = renderedElement<HTMLDivElement>(rendered.container, 'div');

@@ -159,7 +159,7 @@ describe('Micro QR encoding', () => {
 
   test('writes all 32 format codes as BCH(15,5) words masked with 0x4445', () => {
     for (let symbolNumber = 0; symbolNumber < 8; symbolNumber++) {
-      for (let mask = 0; mask < 4; mask++) {
+      for (const mask of [0, 1, 2, 3] as const) {
         const modules = fillMicroFormatInformation(new Uint8Array(11 * 11), 11, symbolNumber, mask);
         let code = 0;
         for (let x = 1; x <= 8; x++) code = (code << 1) | modules[8 * 11 + x]!;

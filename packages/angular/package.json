@@ -77,8 +77,6 @@
     "@angular/core": "catalog:",
     "@angular/platform-browser": "catalog:",
     "@angular/platform-server": "catalog:",
-    "@qrcodesdk/browser": "workspace:*",
-    "@qrcodesdk/core": "workspace:*",
     "@repo/core-testing": "workspace:*",
     "@repo/eslint-config": "workspace:*",
     "@repo/typescript-config": "workspace:*",

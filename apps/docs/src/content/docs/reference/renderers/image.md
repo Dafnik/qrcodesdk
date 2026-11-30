@@ -81,7 +81,7 @@ A threshold of `0` keeps every pixel opaque. `256` makes every pixel transparent
 
 ### Option types
 
-- `QRCodeImageRendererOptions` from `@qrcodesdk/browser/image` describes the shared options.
+- `QRCodeImageRendererOptions` describes the shared options. Each format entry point and the root entry point export it.
 - Each format exports its own type: `QRCodePNGImageRendererOptions`,
   `QRCodeWebPImageRendererOptions`, `QRCodeGIFImageRendererOptions`, and
   `QRCodeJPEGImageRendererOptions`.

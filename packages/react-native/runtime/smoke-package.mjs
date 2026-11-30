@@ -2,18 +2,7 @@ import {LOGO_IMAGE, encodeFixturePNG, fixtureImageDataURL} from '@repo/core-test
 import {decodeQRCode} from '@repo/core-testing/decoder/node';
 import assert from 'node:assert/strict';
 import {Buffer} from 'node:buffer';
-import {spawn} from 'node:child_process';
-import {
-  access,
-  copyFile,
-  cp,
-  mkdir,
-  mkdtemp,
-  readFile,
-  readdir,
-  rm,
-  writeFile,
-} from 'node:fs/promises';
+import {access, copyFile, cp, mkdir, mkdtemp, readFile, rm, writeFile} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import path from 'node:path';
 import process from 'node:process';
@@ -21,17 +10,24 @@ import {fileURLToPath} from 'node:url';
 import {runInNewContext} from 'node:vm';
 import sharp from 'sharp';
 
+import {
+  findTarballs,
+  logSuccess,
+  readFixtureVersions,
+  run,
+} from '../../core-testing/runtime/smoke-helpers.mjs';
+
 const reactNativeVersion = process.env['QRCODESDK_REACT_NATIVE_VERSION'];
 const packageDirectory = process.env['QRCODESDK_PACKAGES'];
 const hermes = process.env['QRCODESDK_HERMES'];
-const supportedVersions = new Set(['0.79', '0.88']);
-
-function logSuccess(message) {
-  globalThis.console.log(`  ✓ ${message}`);
-}
+const runtimeDirectory = path.dirname(fileURLToPath(import.meta.url));
+// Every `react-native-<version>` fixture directory is a supported version.
+const supportedVersions = (await readFixtureVersions(path.join(runtimeDirectory, 'fixtures'))).get(
+  'react-native',
+);
 
 assert.ok(
-  supportedVersions.has(reactNativeVersion),
+  supportedVersions?.has(reactNativeVersion),
   `Unsupported React Native version: ${reactNativeVersion}`,
 );
 assert.ok(
@@ -46,7 +42,6 @@ globalThis.console.log(
   `Testing installed @qrcodesdk/react-native package with React Native ${reactNativeVersion}`,
 );
 
-const runtimeDirectory = path.dirname(fileURLToPath(import.meta.url));
 const repositoryDirectory = path.resolve(runtimeDirectory, '..', '..', '..');
 const temporaryDirectory = await mkdtemp(
   path.join(tmpdir(), `qrcodesdk-react-native-${reactNativeVersion}-`),
@@ -230,40 +225,4 @@ async function findHermesCompiler() {
     }
   }
   throw new Error('Could not find the Hermes compiler of the installed React Native version');
-}
-
-async function findTarballs(directory, packageNames) {
-  const entries = await readdir(directory);
-  return packageNames.map((packageName) => {
-    const prefix = `qrcodesdk-${packageName}-`;
-    const matches = entries.filter(
-      (entry) =>
-        entry.startsWith(prefix) &&
-        /^\d/u.test(entry.slice(prefix.length)) &&
-        entry.endsWith('.tgz'),
-    );
-    assert.equal(
-      matches.length,
-      1,
-      `Expected exactly one ${packageName} tarball in ${directory}, found ${matches.length}`,
-    );
-    return path.join(directory, matches[0]);
-  });
-}
-
-function run(command, arguments_, {cwd, env, capture = false} = {}) {
-  return new Promise((resolve, reject) => {
-    const child = spawn(command, arguments_, {
-      cwd,
-      env: {...process.env, CI: 'true', ...env},
-      stdio: capture ? ['ignore', 'pipe', 'inherit'] : 'inherit',
-    });
-    let output = '';
-    child.stdout?.on('data', (chunk) => (output += chunk));
-    child.on('error', reject);
-    child.on('close', (code) => {
-      if (code === 0) resolve(output);
-      else reject(new Error(`${command} ${arguments_.join(' ')} exited with ${code}\n${output}`));
-    });
-  });
 }

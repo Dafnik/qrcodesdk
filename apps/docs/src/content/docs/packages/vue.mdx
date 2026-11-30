@@ -200,15 +200,17 @@ const options: QRCodeSVGOptions = {matrix: {mode: 'auto', segmenter: automaticSe
 
 ### Keep options stable
 
-Vue tracks `options` reactively.
+Vue tracks `options` reactively, and components compare it by value.
 
-- Replacing the object renders the QR code again.
-- Changing a property of a reactive object also renders it again.
-- Changing a property of a plain, non-reactive object has no effect.
-- An object literal in the template, such as `:options="{style: {moduleSize: 8}}"`, is a new object
-  on every parent render. The QR code renders again each time.
-
-Define options in `<script setup>`, or derive them with `computed()`.
+- Plain objects and arrays inside `options` are compared by value, so a new but equal object does
+  not render the QR code again.
+- Other values are compared by identity: center images, symbols such as `microQR()` and `rMQR()`,
+  the Kanji table, shapes, and functions. A factory called inline returns a new value each time, so
+  the QR code renders again. Create these values once, in `<script setup>` rather than in the template or a `computed()`.
+- Changes to `style`, `accessibility`, or other renderer options draw the QR code again without
+  encoding it again. Only the payload and `matrix` options encode it.
+- Changing a property of a reactive object renders the QR code again. Changing a property of a
+  plain, non-reactive object has no effect.
 
 ## Errors
 

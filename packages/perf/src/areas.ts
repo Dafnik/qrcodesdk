@@ -56,8 +56,7 @@ const node = (pattern: string) => new RegExp(`^packages/node/src/(?:${pattern})\
 const npm = (pattern: string) =>
   new RegExp(`(?:^|/)node_modules/(?:\\.pnpm/[^/]+/node_modules/)?(?:${pattern})/`);
 
-/** Ordered: the first matching area wins. */
-export const CODE_AREAS: readonly CodeArea[] = [
+const CODE_AREA_LIST = [
   {
     id: 'core:builder',
     title: 'Builder and options',
@@ -173,7 +172,7 @@ export const CODE_AREAS: readonly CodeArea[] = [
   {
     id: 'browser:download',
     title: 'Downloads',
-    match: browser('(?:download-helper|image|svg)'),
+    match: browser('download(?:-helper)?'),
     optional: true,
     sdk: true,
   },
@@ -196,7 +195,12 @@ export const CODE_AREAS: readonly CodeArea[] = [
   {id: 'framework:angular', title: 'Angular runtime', match: npm('@angular/[^/]+|rxjs|tslib')},
   {id: 'app', title: 'Application code', match: /^packages\/perf\/\.cache\//},
   {id: 'other', title: 'Bundler runtime and unmapped bytes', match: /(?:)/},
-];
+] as const satisfies readonly CodeArea[];
+
+export type CodeAreaId = (typeof CODE_AREA_LIST)[number]['id'];
+
+/** Ordered: the first matching area wins. */
+export const CODE_AREAS: readonly CodeArea[] = CODE_AREA_LIST;
 
 const areaCache = new Map<string, CodeArea>();
 

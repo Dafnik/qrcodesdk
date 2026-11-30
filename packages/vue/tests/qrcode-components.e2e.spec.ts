@@ -2,7 +2,7 @@ import {captureDownloads, mockCanvasRendering} from '@repo/core-testing';
 import {renderToString} from '@vue/server-renderer';
 import {mount} from '@vue/test-utils';
 import {beforeEach, describe, expect, test, vi} from 'vitest';
-import {createSSRApp, defineComponent, h, nextTick, ref} from 'vue';
+import {createSSRApp, defineComponent, h, nextTick, reactive, ref} from 'vue';
 
 import type {QRCodeCanvasOptions, QRCodePNGImageOptions} from '@qrcodesdk/browser';
 import {canvasCenterImage} from '@qrcodesdk/browser';
@@ -211,6 +211,55 @@ describe('Vue QR code components', () => {
     expect(image.get('img').element.width).toBe(69);
     expect(canvas.findAll('canvas')).toHaveLength(1);
     expect(canvas.get('canvas').element).not.toBe(firstCanvas);
+  });
+
+  test('keeps rendered output for new but equal options', async () => {
+    const image = mount(QRCodePNG, {props: {payload: 'HELLO', options: {...imageOptions}}});
+    const canvas = mount(QRCodeCanvas, {props: {payload: 'HELLO', options: {...canvasOptions}}});
+    const svg = mount(QRCodeSVG, {props: {payload: 'HELLO', options: {...svgOptions}}});
+    const firstImage = image.get('img').element;
+    const firstCanvas = canvas.get('canvas').element;
+    const firstSVG = svg.get('svg').element;
+
+    await image.setProps({options: {...imageOptions, style: {...imageOptions.style}}});
+    await canvas.setProps({options: {style: {moduleSize: 2, quietZone: 1}}});
+    await svg.setProps({options: {style: {moduleSize: 2, quietZone: 1}}});
+
+    expect(image.get('img').element).toBe(firstImage);
+    expect(canvas.get('canvas').element).toBe(firstCanvas);
+    expect(svg.get('svg').element).toBe(firstSVG);
+  });
+
+  test('re-renders options mutated in place', async () => {
+    const options = reactive({style: {moduleSize: 2, quietZone: 1}});
+    const canvas = mount(QRCodeCanvas, {props: {payload: 'HELLO', options}});
+    const svg = mount(QRCodeSVG, {props: {payload: 'HELLO', options}});
+    expect(canvas.get('canvas').element.width).toBe(46);
+
+    options.style.moduleSize = 3;
+    await nextTick();
+
+    expect(canvas.get('canvas').element.width).toBe(69);
+    expect(svg.get('svg').attributes('width')).toBe('69');
+  });
+
+  test('removes the previous output when rendering fails', async () => {
+    const errors: unknown[] = [];
+    const global = {config: {errorHandler: (error: unknown) => void errors.push(error)}};
+    const image = mount(QRCodePNG, {props: {payload: 'HELLO', options: imageOptions}, global});
+    const canvas = mount(QRCodeCanvas, {props: {payload: 'HELLO', options: canvasOptions}, global});
+    const svg = mount(QRCodeSVG, {props: {payload: 'HELLO', options: svgOptions}, global});
+
+    await image.setProps({payload: 'a'.repeat(3000)});
+    await canvas.setProps({payload: 'a'.repeat(3000)});
+    await svg.setProps({payload: 'a'.repeat(3000)});
+
+    expect(errors).toEqual(
+      Array.from({length: 3}, () => expect.objectContaining({code: 'PAYLOAD_TOO_LARGE'})),
+    );
+    expect(image.find('img').exists()).toBe(false);
+    expect(canvas.find('canvas').exists()).toBe(false);
+    expect(svg.find('svg').exists()).toBe(false);
   });
 
   test('stops browser rendering after unmount', async () => {

@@ -14,6 +14,7 @@ import {
 } from '@qrcodesdk/node';
 
 import packageJson from '../package.json' with {type: 'json'};
+import {isCancel} from '../src/prompts';
 import {type CliRuntime, type WritableTarget, runCli} from '../src/run-cli';
 
 const ANSI_PATTERN = new RegExp(`${String.fromCodePoint(27)}\\[[\\d;]+m`, 'g');
@@ -64,6 +65,30 @@ function createRuntime(): CliRuntime & {
     stdoutText: stdout.text,
     stderrText: stderr.text,
   };
+}
+
+type PromptAdapter = NonNullable<CliRuntime['prompts']>;
+
+function createInteractiveRuntime(answers: {
+  readonly text?: string;
+  readonly select?: Awaited<ReturnType<PromptAdapter['select']>>;
+}) {
+  const prompted: string[] = [];
+  const prompts: PromptAdapter = {
+    async text({message}) {
+      prompted.push(message);
+      if (answers.text === undefined) throw new Error(`Unexpected prompt: ${message}`);
+      return answers.text;
+    },
+    async select({message}) {
+      prompted.push(message);
+      if (answers.select === undefined) throw new Error(`Unexpected prompt: ${message}`);
+      return answers.select;
+    },
+    isCancel,
+    cancel() {},
+  };
+  return {...createRuntime(), interactive: true, prompts, prompted};
 }
 
 test('auto is selectable with optional optimization and concrete modes bypass it', async () => {
@@ -487,6 +512,52 @@ describe('runCli', () => {
     expect(runtime.stderrText()).toContain(`--${flag} is only supported with jpeg output.`);
   });
 
+  test.each([
+    {args: ['--output', 'code.png', '--aria-label', 'Scan me'], flag: 'aria-label', formats: 'svg'},
+    {args: ['--output', 'code.jpg', '--title', 'QR code'], flag: 'title', formats: 'svg'},
+    {args: ['--title', 'QR code'], flag: 'title', formats: 'svg'},
+    {args: ['--output', 'code.svg', '--layout', 'full'], flag: 'layout', formats: 'text'},
+    {args: ['--output', 'code.png', '--ansi', 'off'], flag: 'ansi', formats: 'text'},
+    {
+      args: ['--format', 'text', '--output', 'code.txt'],
+      flag: 'output',
+      formats: 'svg, png, webp, gif, or jpeg',
+    },
+  ])('rejects --$flag for output other than $formats', async ({args, flag, formats}) => {
+    const runtime = createRuntime();
+
+    await expect(runCli(['HELLO WORLD', ...args], runtime)).resolves.toBe(1);
+
+    expect(runtime.stderrText()).toContain(`--${flag} is only supported with ${formats} output.`);
+    expect(runtime.files).toEqual([]);
+    expect(runtime.stdoutText()).toBe('');
+  });
+
+  test('applies SVG accessibility options', async () => {
+    const runtime = createRuntime();
+
+    await expect(
+      runCli(
+        ['HELLO WORLD', '-o', 'code.svg', '--aria-label', 'Scan me', '--title', 'QR code'],
+        runtime,
+      ),
+    ).resolves.toBe(0);
+
+    expect(String(runtime.files[0]!.data)).toContain('aria-label="Scan me"');
+    expect(String(runtime.files[0]!.data)).toContain('<title>QR code</title>');
+  });
+
+  test.each([
+    {args: ['--payload'], message: "option '--payload <value>' argument missing"},
+    {args: ['HELLO', '-o'], message: "option '--output <path>' argument missing"},
+  ])('reports a missing option value for $args', async ({args, message}) => {
+    const runtime = createRuntime();
+
+    await expect(runCli(args, runtime)).resolves.toBe(1);
+
+    expect(runtime.stderrText()).toContain(message);
+  });
+
   test('rejects invalid range options', async () => {
     const runtime = createRuntime();
 
@@ -531,49 +602,75 @@ describe('runCli', () => {
   });
 
   test('prompts for missing payload in interactive mode', async () => {
-    const runtime = {
-      ...createRuntime(),
-      interactive: true,
-      prompts: {
-        async text() {
-          return 'HELLO WORLD';
-        },
-        async select() {
-          return 'svg' as const;
-        },
-        isCancel() {
-          return false;
-        },
-        cancel() {},
-      },
-    };
+    const runtime = createInteractiveRuntime({text: 'HELLO WORLD'});
 
     await expect(runCli([], runtime)).resolves.toBe(0);
 
+    expect(runtime.prompted).toEqual(['QR payload']);
     expect(runtime.stdoutText()).toContain('\u001b[38;2;0;0;0m');
   });
 
+  test('prompts for an ambiguous output format, then validates its flags', async () => {
+    const runtime = createInteractiveRuntime({select: 'png'});
+
+    await expect(
+      runCli(['HELLO WORLD', '--output', 'code.out', '--quality', '80'], runtime),
+    ).resolves.toBe(1);
+
+    expect(runtime.prompted).toEqual(['Output format']);
+    expect(runtime.stderrText()).toContain('--quality is only supported with jpeg output.');
+    expect(runtime.files).toEqual([]);
+  });
+
   test('rejects empty prompted output paths', async () => {
-    const runtime = {
-      ...createRuntime(),
-      interactive: true,
-      prompts: {
-        async text() {
-          return '';
-        },
-        async select() {
-          return 'svg' as const;
-        },
-        isCancel() {
-          return false;
-        },
-        cancel() {},
-      },
-    };
+    const runtime = createInteractiveRuntime({text: ''});
 
     await expect(runCli(['HELLO WORLD', '--format', 'svg'], runtime)).resolves.toBe(1);
 
     expect(runtime.stderrText()).toContain('Missing --output for svg output');
+  });
+
+  test.each([
+    {args: ['--ansi', 'yes'], message: 'Invalid ansi'},
+    {args: ['--layout', 'wide'], message: 'Invalid layout'},
+    {args: ['--symbol', 'bad'], message: 'Invalid symbol'},
+    {args: ['--mask', '9'], message: 'Invalid mask'},
+    {args: ['--mode', 'binary'], message: 'Invalid mode'},
+    {args: ['--version', '41'], message: 'Invalid version'},
+    {args: ['--quiet-zone', '-1'], message: 'Invalid quiet-zone'},
+    {args: ['--foreground', '#fff'], message: 'Invalid foreground'},
+    {args: ['--format', 'svg', '--quality', 'high'], message: 'Invalid quality'},
+    {args: ['--format', 'svg', '--quality', '80'], message: '--quality is only supported'},
+    {args: ['--format', 'svg', '--ansi', 'off'], message: '--ansi is only supported'},
+    {args: ['--ansi', 'background', '--layout', 'full'], message: '--layout cannot be combined'},
+    {args: ['--symbol', 'micro', '--eci'], message: '--eci is not supported'},
+  ])('rejects invalid flags $args before prompting', async ({args, message}) => {
+    const runtime = createInteractiveRuntime({text: 'HELLO WORLD', select: 'svg'});
+
+    await expect(runCli(args, runtime)).resolves.toBe(1);
+
+    expect(runtime.prompted).toEqual([]);
+    expect(runtime.stderrText()).toContain(message);
+  });
+
+  test('cancels a prompt', async () => {
+    const cancelled: string[] = [];
+    const runtime = createInteractiveRuntime({});
+    const prompts: PromptAdapter = {
+      ...runtime.prompts,
+      async text() {
+        return Symbol('cancel');
+      },
+      isCancel: (value): value is symbol => typeof value === 'symbol',
+      cancel(message) {
+        cancelled.push(message);
+      },
+    };
+
+    await expect(runCli([], {...runtime, prompts})).resolves.toBe(1);
+
+    expect(cancelled).toEqual(['Cancelled']);
+    expect(runtime.stderrText()).toContain('Cancelled.');
   });
 });
 

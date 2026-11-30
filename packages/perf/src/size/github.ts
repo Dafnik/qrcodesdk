@@ -2,6 +2,7 @@
 import {Buffer} from 'node:buffer';
 import {readFile, stat} from 'node:fs/promises';
 
+import {shortSha} from '../commit.ts';
 import {formatSizeComparison, parseSizeSummary} from './comparison.ts';
 
 type Github = {
@@ -31,6 +32,10 @@ export const COMMENT_MARKER = '<!-- qrcodesdk-size-report -->';
 const BASELINE_PATH = 'packages/perf/baseline/size.json';
 const MAX_REPORT_BYTES = 20 * 1024 * 1024;
 const SHA = /^[a-f0-9]{40}$/;
+// GitHub rejects comments longer than 65,536 characters. The limit leaves room for the heading,
+// links, and markers around the report body.
+const MAX_COMMENT_BODY_LENGTH = 58_000;
+const TRUNCATED_COMMENT_BODY_LENGTH = MAX_COMMENT_BODY_LENGTH - 1_000;
 
 async function list<T>(
   github: Github,
@@ -175,7 +180,7 @@ export async function prepareSizeComment(
   return {pr: pull.number, ...(artifacts.length === 1 ? {artifact: artifacts[0]!.id} : {})};
 }
 
-async function readReport(
+async function readSizeSummaryFile(
   file: string,
 ): Promise<{content: string; summary: ReturnType<typeof parseSizeSummary>}> {
   if ((await stat(file)).size > MAX_REPORT_BYTES) throw new Error('Size report exceeds 20 MiB');
@@ -197,19 +202,20 @@ export async function publishSizeReport(
   let body: string;
   try {
     // The baseline is read from the publisher's trusted checkout, never from the PR artifact.
-    const {summary: before} = await readReport(baselineFile);
-    const {summary: after} = await readReport(reportFile);
+    const {summary: before} = await readSizeSummaryFile(baselineFile);
+    const {summary: after} = await readSizeSummaryFile(reportFile);
     body = `Baseline source \`${before.commit}\`, measured ${before.generatedAt}.\n\n${formatSizeComparison(before, after)}`;
     if (run.conclusion !== 'success') {
       body = `The measurement run reported problems. These results may be incomplete.\n\n${body}`;
     }
-  } catch {
+  } catch (error) {
+    console.error('Could not compare the size report with the baseline:', error);
     body =
       'Size measurement could not complete. The build may have failed, or the report or committed baseline may be missing or invalid. See the run logs for details.';
   }
   const prefix = `### Size report\n\nPR \`${run.head_sha}\` compared with the committed daily main baseline.\n\n[Full JSON report and run logs](${runLink(repository, run)})\n\n`;
-  if (body.length > 58_000) {
-    body = `${body.slice(0, 57_000)}\n\nReport shortened to fit the PR comment. Full results are attached to the workflow run.`;
+  if (body.length > MAX_COMMENT_BODY_LENGTH) {
+    body = `${body.slice(0, TRUNCATED_COMMENT_BODY_LENGTH)}\n\nReport shortened to fit the PR comment. Full results are attached to the workflow run.`;
   }
   await comment(github, repository, pr, run, prefix + body);
 }
@@ -222,9 +228,8 @@ export async function commitSizeBaseline(
   sourceCommit: string,
 ): Promise<void> {
   if (!SHA.test(sourceCommit)) throw new Error('Invalid source commit');
-  const {content, summary} = await readReport(reportFile);
-  if (summary.commit !== sourceCommit.slice(0, 12))
-    throw new Error('Baseline source commit mismatch');
+  const {content, summary} = await readSizeSummaryFile(reportFile);
+  if (summary.commit !== shortSha(sourceCommit)) throw new Error('Baseline source commit mismatch');
   const {data: main} = await github.request<{sha: string}>(
     'GET /repos/{owner}/{repo}/commits/main',
     {

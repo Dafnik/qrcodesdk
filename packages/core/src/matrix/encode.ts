@@ -1,4 +1,4 @@
-import {QRCodeError} from '../error';
+import {payloadTooLarge} from '../options';
 import type {QRCodeVersion} from '../types';
 import {
   ECI_UTF8_ASSIGNMENT,
@@ -12,8 +12,9 @@ import type {QRCodeCodewords, QRCodeEncodedSegment} from './types';
 
 /**
  * Returns the code words (sans ECC bits) for given payload segments and options.
- * Requires the payload to be preprocessed by `validatePayload`. No length check is
- * performed, and everything has to be checked before calling this function.
+ * Requires the payload to be preprocessed by `validatePayload`. Callers select a version that
+ * holds the segments; as a safeguard, encoded data longer than the capacity throws
+ * `PAYLOAD_TOO_LARGE`.
  *
  * @param {QRCodeVersion} version - The version number of the QR code.
  * @param {readonly QRCodeEncodedSegment[]} segments - The payload segments to encode.
@@ -43,9 +44,7 @@ export function encode(
 
   const encodedDataBitLength = bitLength();
   if (encodedDataBitLength > capacity) {
-    throw new QRCodeError('PAYLOAD_TOO_LARGE', 'QRCode: Payload too large', {
-      details: {encodedDataBitLength, capacity},
-    });
+    throw payloadTooLarge({version, encodedDataBitLength, capacity});
   }
 
   // final bits. it is possible that adding terminator causes the buffer

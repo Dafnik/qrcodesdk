@@ -1,14 +1,12 @@
-import {QRCodeError} from '../error';
 import {applyMaskToMatrix} from '../matrix/apply-mask-to-matrix';
 import {calculateECC} from '../matrix/calculate-ecc';
 import {getGF256GeneratorPolynomial} from '../matrix/error-correction';
+import {ERROR_CORRECTION_LEVELS} from '../matrix/error-correction-level';
 import {generateQRCodeMatrix} from '../matrix/generate-qrcode-matrix';
-import {resolveKanjiLookup, throwMissingKanji} from '../matrix/kanji';
-import {resolveMode} from '../matrix/mode';
 import {toPublicArray} from '../matrix/public-array';
-import {createSingleSegment} from '../matrix/segments';
+import {resolveSymbolInput} from '../matrix/symbol-segment';
 import type {QRCodeEncodedSegment} from '../matrix/types';
-import {throwInvalid} from '../options';
+import {payloadTooLarge, throwInvalid} from '../options';
 import type {QRCodeMask, QRCodeMatrix, QRCodeMatrixOptions, QRCodePayload} from '../types';
 import {encodeMicro, getMicroSegmentBitLength, supportsMicroMode} from './encode';
 import {
@@ -18,16 +16,19 @@ import {
   fillMicroFormatInformation,
 } from './matrix';
 import {
+  MICRO_VERSION_NUMBERS,
   type QRCodeMicroLevel,
+  type QRCodeMicroMask,
   type QRCodeMicroVersionNumber,
   getMicroDataBits,
   getMicroErrorCorrectionCodewords,
   getMicroSymbolNumber,
+  getMicroVersionName,
 } from './tables';
 
 // Micro QR masks 0-3 are the standard QR masks 1, 4, 6, and 7 (ISO/IEC 18004:2015 Table 10).
 const STANDARD_MASKS = [1, 4, 6, 7] as const satisfies readonly QRCodeMask[];
-const VERSIONS = [1, 2, 3, 4] as const satisfies readonly QRCodeMicroVersionNumber[];
+const MICRO_MASKS = [0, 1, 2, 3] as const satisfies readonly QRCodeMicroMask[];
 
 /**
  * Generates the smallest Micro QR code that holds the payload, or the requested version. Falls back
@@ -37,35 +38,24 @@ export function generateMicroQRCodeMatrix(
   payload: QRCodePayload,
   options: QRCodeMatrixOptions,
   requestedVersion: QRCodeMicroVersionNumber | undefined,
-  requestedMask: number | undefined,
+  requestedMask: QRCodeMicroMask | undefined,
   fallback: boolean,
 ): QRCodeMatrix {
-  if (options.segmenter !== undefined) throwStandardOnly('segmenter', options.segmenter);
-  if (options.version !== undefined) throwStandardOnly('version', options.version);
-  if (options.mask !== undefined) throwStandardOnly('mask', options.mask);
-  if (options.eci) throwStandardOnly('eci', options.eci);
-
-  const {mode, errorCorrectionLevel = 'M', kanji} = options;
-  const level = ['L', 'M', 'Q', 'H'].indexOf(errorCorrectionLevel) as QRCodeMicroLevel;
-  if (level < 0) throwInvalid('errorCorrectionLevel', 'L, M, Q, or H', errorCorrectionLevel);
-
-  // Kanji mode needs the Shift JIS table, as for standard QR codes. M3 and M4 support it.
-  const kanjiLookup = resolveKanjiLookup(kanji);
-  if (mode === 'kanji' && !kanjiLookup) throwMissingKanji();
-  const segment = createSingleSegment(
-    resolveMode(payload, mode, kanjiLookup),
+  const {segment, level} = resolveSymbolInput(
     payload,
-    kanjiLookup,
+    options,
+    'Micro QR',
+    ERROR_CORRECTION_LEVELS,
+    'L, M, Q, or H',
   );
-  if (!segment) {
-    throw new QRCodeError('INVALID_PAYLOAD', 'QRCode: Invalid payload format', {
-      details: {payload, mode},
-    });
-  }
 
   let supportsLevel = false;
-  for (const version of requestedVersion ? [requestedVersion] : VERSIONS) {
-    const symbolNumber = getMicroSymbolNumber(version, level, requestedVersion !== undefined);
+  for (const version of requestedVersion ? [requestedVersion] : MICRO_VERSION_NUMBERS) {
+    const symbolNumber = getMicroSymbolNumber(
+      version,
+      level as QRCodeMicroLevel,
+      requestedVersion !== undefined,
+    );
     if (symbolNumber < 0) continue;
     supportsLevel = true;
     const dataBits = getMicroDataBits(version, symbolNumber);
@@ -77,20 +67,19 @@ export function generateMicroQRCodeMatrix(
     }
   }
 
+  const {mode, errorCorrectionLevel, kanji} = options;
   if (fallback) return generateQRCodeMatrix(payload, {mode, errorCorrectionLevel, kanji});
   if (!supportsLevel) {
     throwInvalid(
       'errorCorrectionLevel',
       requestedVersion
-        ? `a level supported by Micro QR version M${String(requestedVersion)}`
+        ? `a level supported by Micro QR version ${getMicroVersionName(requestedVersion)}`
         : 'L, M, or Q for Micro QR codes',
-      errorCorrectionLevel,
+      errorCorrectionLevel ?? 'M',
     );
   }
-  throw new QRCodeError(
-    'PAYLOAD_TOO_LARGE',
-    'QRCode: Payload too large',
-    requestedVersion ? {details: {version: `M${String(requestedVersion)}`}} : {},
+  throw payloadTooLarge(
+    requestedVersion ? {version: getMicroVersionName(requestedVersion)} : undefined,
   );
 }
 
@@ -99,7 +88,7 @@ function assembleMicroQRCodeMatrix(
   symbolNumber: number,
   segment: QRCodeEncodedSegment,
   dataBits: number,
-  requestedMask: number | undefined,
+  requestedMask: QRCodeMicroMask | undefined,
 ): QRCodeMatrix {
   const dataCodewords = encodeMicro(version, segment, dataBits);
   const codewords = dataCodewords.concat(
@@ -109,16 +98,16 @@ function assembleMicroQRCodeMatrix(
     ),
   );
 
-  const {size, modules: base, roles, publicRoles} = createMicroBaseMatrix(version);
+  const {width: size, modules: base, roles, publicRoles} = createMicroBaseMatrix(version);
   const unmasked = fillMicroData(base.slice(), roles, size, codewords, dataBits);
   let bestModules = unmasked;
-  let bestMask = requestedMask ?? 0;
+  let bestMask: QRCodeMicroMask = requestedMask ?? 0;
   if (requestedMask !== undefined) {
-    applyMaskToMatrix(bestModules, roles, size, STANDARD_MASKS[requestedMask]!);
+    applyMaskToMatrix(bestModules, roles, size, STANDARD_MASKS[requestedMask]);
   } else {
     let bestScore = -1;
-    for (let mask = 0; mask < 4; mask++) {
-      const candidate = applyMaskToMatrix(unmasked.slice(), roles, size, STANDARD_MASKS[mask]!);
+    for (const mask of MICRO_MASKS) {
+      const candidate = applyMaskToMatrix(unmasked.slice(), roles, size, STANDARD_MASKS[mask]);
       const score = evaluateMicroMatrix(candidate, size);
       if (score > bestScore) {
         bestScore = score;
@@ -130,8 +119,4 @@ function assembleMicroQRCodeMatrix(
   fillMicroFormatInformation(bestModules, size, symbolNumber, bestMask);
 
   return {width: size, height: size, modules: toPublicArray(bestModules), roles: publicRoles};
-}
-
-function throwStandardOnly(field: string, value: unknown): never {
-  throwInvalid(field, 'unset for Micro QR codes', value);
 }

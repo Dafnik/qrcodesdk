@@ -1,5 +1,6 @@
 import {prepareShapePath} from '../shape-path';
 import type {QRCodeShape, QRCodeShapePath, QRCodeShapePiece} from '../types';
+import {toShapePiece} from './brand';
 
 // Width and height of each piece's box in modules.
 const PIECE_SIZES: Record<keyof QRCodeShape, number> = {
@@ -20,11 +21,7 @@ export function customShape<Key extends keyof QRCodeShape>(paths: {
 }): Pick<QRCodeShape, Key> {
   const shape = {} as {[Piece in Key]: QRCodeShapePiece};
   for (const key of Object.keys(paths) as Key[]) {
-    shape[key] = prepareShapePath(
-      `customShape.${key}`,
-      paths[key],
-      PIECE_SIZES[key],
-    ) as unknown as QRCodeShapePiece;
+    shape[key] = toShapePiece(prepareShapePath(`customShape.${key}`, paths[key], PIECE_SIZES[key]));
   }
   return shape;
 }

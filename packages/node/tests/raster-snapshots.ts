@@ -1,4 +1,5 @@
 import {QR_CODE_RENDER_FIXTURES, encodeFixturePNG} from '@repo/core-testing';
+import {expectFileSnapshot} from '@repo/core-testing/snapshots';
 import {join} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {describe, test} from 'vitest';
@@ -6,7 +7,8 @@ import {describe, test} from 'vitest';
 import {type QRCodeRenderer, qrcode} from '@qrcodesdk/core';
 
 import {type QRCodeRasterRendererOptions, rasterCenterImage} from '../src';
-import {type RasterFormat, expectRasterToMatchFileSnapshot} from './raster-helpers';
+
+export type RasterFormat = 'PNG' | 'WebP' | 'GIF' | 'JPEG';
 
 /**
  * Compares every render fixture drawn by one raster renderer with its tracked file snapshot. The
@@ -22,8 +24,7 @@ export function describeRasterSnapshots(
   describe(`${format} renderer snapshots`, () => {
     test.each(QR_CODE_RENDER_FIXTURES)(`matches $id ${format} snapshot`, (fixture) => {
       const {centerImage} = fixture;
-      expectRasterToMatchFileSnapshot(
-        format,
+      expectFileSnapshot(
         qrcode(fixture.payload)
           .options(fixture.matrix)
           .render(

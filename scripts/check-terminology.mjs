@@ -1,19 +1,11 @@
-import {readFile, readdir} from 'node:fs/promises';
-import {extname, relative, resolve} from 'node:path';
+// @ts-check
+import {execFileSync} from 'node:child_process';
+import {existsSync} from 'node:fs';
+import {readFile} from 'node:fs/promises';
+import {extname, resolve} from 'node:path';
+import process from 'node:process';
 
 const workspaceRoot = resolve(import.meta.dirname, '..');
-const skippedDirectories = new Set([
-  '.astro',
-  '.astro-cache',
-  '.git',
-  '.nx',
-  '.svelte-kit',
-  '.angular',
-  '.turbo',
-  'coverage',
-  'dist',
-  'node_modules',
-]);
 const textExtensions = new Set([
   '.astro',
   '.css',
@@ -33,6 +25,7 @@ const textExtensions = new Set([
 ]);
 const skippedFiles = new Set(['pnpm-lock.yaml', 'scripts/check-terminology.mjs']);
 
+/** @type {[description: string, pattern: RegExp][]} */
 const rules = [
   ['legacy payload type', /\bQRCode(?:InputData|EncodedData)\b/g],
   [
@@ -61,9 +54,11 @@ const rules = [
 
 const violations = [];
 
-for (const path of await listFiles(workspaceRoot)) {
-  const relativePath = relative(workspaceRoot, path);
-  if (skippedFiles.has(relativePath) || !textExtensions.has(extname(path))) continue;
+for (const relativePath of listFiles()) {
+  if (skippedFiles.has(relativePath) || !textExtensions.has(extname(relativePath))) continue;
+  const path = resolve(workspaceRoot, relativePath);
+  // Tracked files deleted in the working tree are still listed.
+  if (!existsSync(path)) continue;
 
   const source = await readFile(path, 'utf8');
   for (const [description, pattern] of rules) {
@@ -82,17 +77,12 @@ if (violations.length > 0) {
   console.log('Terminology check passed.');
 }
 
-async function listFiles(directory) {
-  const entries = await readdir(directory, {withFileTypes: true});
-  const paths = [];
-
-  for (const entry of entries) {
-    if (entry.isDirectory() && skippedDirectories.has(entry.name)) continue;
-
-    const path = resolve(directory, entry.name);
-    if (entry.isDirectory()) paths.push(...(await listFiles(path)));
-    else if (entry.isFile()) paths.push(path);
-  }
-
-  return paths;
+/** Tracked and untracked files that Git does not ignore, relative to the workspace root. */
+function listFiles() {
+  const output = execFileSync(
+    'git',
+    ['ls-files', '-z', '--cached', '--others', '--exclude-standard', '--deduplicate'],
+    {cwd: workspaceRoot, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024},
+  );
+  return output.split('\0').filter(Boolean);
 }

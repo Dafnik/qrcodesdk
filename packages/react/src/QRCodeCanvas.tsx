@@ -3,21 +3,24 @@ import {qrcode} from '@qrcodesdk/core';
 import {useEffect, useMemo, useRef} from 'react';
 
 import type {QRCodeBaseProps} from './types';
-import {splitOptions} from './split-options';
+import {useQRCodeOptions} from './use-qrcode-options';
 
 export type QRCodeCanvasProps = QRCodeBaseProps<QRCodeCanvasOptions>;
 
 export function QRCodeCanvas({payload, options, ...wrapperProps}: QRCodeCanvasProps) {
   const containerRef = useRef<HTMLDivElement>(null);
-  const [matrixOptions, rendererOptions] = useMemo(() => splitOptions(options), [options]);
+  const [matrixOptions, rendererOptions] = useQRCodeOptions(options);
+  const builder = useMemo(() => qrcode(payload).options(matrixOptions), [payload, matrixOptions]);
   const canvasRenderer = useMemo(() => QRCodeCanvasRenderer(rendererOptions), [rendererOptions]);
 
   useEffect(() => {
     const container = containerRef.current;
     if (!container) return;
 
-    container.replaceChildren(qrcode(payload).options(matrixOptions).render(canvasRenderer));
-  }, [canvasRenderer, payload, matrixOptions]);
+    // Cleared first, so a failed render does not leave the previous QR code in place.
+    container.replaceChildren();
+    container.append(builder.render(canvasRenderer));
+  }, [builder, canvasRenderer]);
 
   return <div {...wrapperProps} ref={containerRef} />;
 }

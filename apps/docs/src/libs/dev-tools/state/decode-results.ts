@@ -16,11 +16,15 @@ type DecoderCounts = Readonly<Record<DecoderId, Counts>>;
 
 const EMPTY_COUNTS: Counts = {pass: 0, fail: 0, 'known-fail': 0};
 
-function emptyDecoderCounts(): Record<DecoderId, Record<DecodeStatus, number>> {
-  return Object.fromEntries(DECODERS.map(({id}) => [id, {...EMPTY_COUNTS}])) as Record<
-    DecoderId,
-    Record<DecodeStatus, number>
-  >;
+type MutableDecoderCounts = Record<DecoderId, Record<DecodeStatus, number>>;
+
+/** Copies the counts of every decoder, so the copy can be published or updated. */
+function copyDecoderCounts(counts: (decoder: DecoderId) => Counts): MutableDecoderCounts {
+  return Object.fromEntries(DECODERS.map(({id}) => [id, {...counts(id)}])) as MutableDecoderCounts;
+}
+
+function emptyDecoderCounts(): MutableDecoderCounts {
+  return copyDecoderCounts(() => EMPTY_COUNTS);
 }
 
 /**
@@ -230,11 +234,7 @@ export class DecodeResults {
     this.flushScheduled = true;
     requestAnimationFrame(() => {
       this.flushScheduled = false;
-      this._counts.set(
-        Object.fromEntries(
-          DECODERS.map(({id}) => [id, {...this.counts[id]}]),
-        ) as unknown as DecoderCounts,
-      );
+      this._counts.set(copyDecoderCounts((decoder) => this.counts[decoder]));
       this._version.update((version) => version + 1);
       const bulk = this._bulk();
       if (bulk && bulk.done !== this.bulkDone) this._bulk.set({...bulk, done: this.bulkDone});

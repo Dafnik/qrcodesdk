@@ -19,6 +19,12 @@ import type {
   QRCodeVisualStyle,
 } from '@qrcodesdk/core';
 
+import {
+  ERROR_CORRECTION_LEVELS,
+  QR_CODE_MASKS,
+  QR_CODE_MODES,
+  QR_CODE_VERSIONS,
+} from '../../../utils/qrcode-values.ts';
 import type {KnownDecodeIssues} from '../rendering/decode';
 import {type DevFixture, PLAIN_STYLE} from './fixture-catalog';
 
@@ -37,9 +43,10 @@ export const COMBINATION_SETS: readonly {
   {id: 'rmqr', label: 'rMQR', source: 'getAllRMQRCodeCombinations'},
 ];
 
-export const ERROR_CORRECTION_LEVELS: readonly QRCodeErrorCorrectionLevel[] = ['L', 'M', 'Q', 'H'];
-export const MASKS: readonly QRCodeMask[] = [0, 1, 2, 3, 4, 5, 6, 7];
-export const MODES: readonly QRCodeMode[] = ['numeric', 'alphanumeric', 'octet', 'kanji'];
+export {ERROR_CORRECTION_LEVELS};
+export const MASKS: readonly QRCodeMask[] = QR_CODE_MASKS;
+/** The explicit encoding modes; combinations never use automatic mode selection. */
+export const MODES: readonly QRCodeMode[] = QR_CODE_MODES.filter((mode) => mode !== 'auto');
 
 export type CombinationFilter = {
   readonly enabled: boolean;
@@ -56,8 +63,8 @@ export type CombinationFilter = {
 export const DEFAULT_COMBINATION_FILTER: CombinationFilter = {
   enabled: false,
   sets: ['standard'],
-  versionFrom: 1,
-  versionTo: 40,
+  versionFrom: QR_CODE_VERSIONS[0]!,
+  versionTo: QR_CODE_VERSIONS.at(-1)!,
   errorCorrectionLevels: [...ERROR_CORRECTION_LEVELS],
   masks: [...MASKS],
   modes: [...MODES],

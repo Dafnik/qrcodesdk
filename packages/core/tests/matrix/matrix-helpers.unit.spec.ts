@@ -16,7 +16,8 @@ describe('matrix construction and mutation helpers', () => {
     const base = createBaseMatrix(version);
     const expectedSize = 17 + 4 * version;
 
-    expect(base.size).toBe(expectedSize);
+    expect(base.width).toBe(expectedSize);
+    expect(base.height).toBe(expectedSize);
     expect(base.modules).toHaveLength(expectedSize * expectedSize);
     expect(base.roles).toHaveLength(expectedSize * expectedSize);
     expect(base.modules.every((value) => value === 0 || value === 1)).toBe(true);
@@ -39,7 +40,7 @@ describe('matrix construction and mutation helpers', () => {
   });
 
   test('uses the public role numbers for internal roles', () => {
-    const {size, roles} = createBaseMatrix(7);
+    const {width: size, roles} = createBaseMatrix(7);
     const role = (x: number, y: number) => roles[y * size + x];
 
     expect(Object.isFrozen(QR_CODE_MODULE_ROLES)).toBe(true);
@@ -74,7 +75,7 @@ describe('matrix construction and mutation helpers', () => {
   });
 
   test('assigns a role to every function-pattern module, light or dark', () => {
-    const {size, roles} = createBaseMatrix(7);
+    const {width: size, roles} = createBaseMatrix(7);
     const role = (x: number, y: number) => roles[y * size + x];
 
     expect([role(0, 0), role(1, 1), role(3, 3), role(7, 7), role(8, 0)]).toEqual([1, 1, 2, 3, 7]);
@@ -100,7 +101,7 @@ describe('matrix construction and mutation helpers', () => {
   });
 
   test('writes mirrored format information for the selected ECC level and mask', () => {
-    const {size, modules} = createBaseMatrix(1);
+    const {width: size, modules} = createBaseMatrix(1);
     const copy = fillFormatInformationInMatrix(modules.slice(), size, ECC_LEVEL_Q, 5);
 
     expect(formatBitsMatch(copy, size, ECC_LEVEL_Q, 5)).toBe(true);
@@ -119,7 +120,7 @@ describe('matrix construction and mutation helpers', () => {
 
   test.each(QR_CODE_MASKS)('applies mask %s to exactly its data pattern modules', (mask) => {
     for (const version of [1, 7, 10, 11, 12, 40] as const) {
-      const {size, modules: base, roles} = createBaseMatrix(version);
+      const {width: size, modules: base, roles} = createBaseMatrix(version);
       const modules = applyMaskToMatrix(base.slice(), roles, size, mask);
       const expected = base.slice();
 

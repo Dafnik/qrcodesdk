@@ -2,6 +2,7 @@ import {throwInvalid} from './options';
 import type {QRCodeColor, QRCodeMatrix, QRCodeTextStyle} from './types';
 
 const COLOR_PATTERN = /^#[0-9a-f]{6}(?:[0-9a-f]{2})?$/i;
+/** A color as 8-bit red, green, blue, and alpha channels. */
 export type QRCodeRGBA = readonly [red: number, green: number, blue: number, alpha: number];
 
 /** Validates a text style. An unset quiet zone depends on the matrix; see `resolveQuietZone`. */
@@ -13,8 +14,7 @@ export function resolveQRCodeTextStyle(
   if (!Number.isSafeInteger(moduleSize) || moduleSize <= 0) {
     throwInvalid('style.moduleSize', 'a positive safe integer', moduleSize);
   }
-  // `undefined < 0` is false, so an unset quiet zone passes.
-  if (!Number.isSafeInteger(quietZone ?? 0) || quietZone! < 0) {
+  if (quietZone !== undefined && !(Number.isSafeInteger(quietZone) && quietZone >= 0)) {
     throwInvalid('style.quietZone', 'a non-negative safe integer', quietZone);
   }
   return {moduleSize, quietZone};
@@ -45,6 +45,7 @@ export function calculateQRCodeOutputSize(
   return {width, height};
 }
 
+/** Reads the channels of a color that `resolveColor` validated. */
 export function parseQRCodeColor(color: QRCodeColor): QRCodeRGBA {
   const value = (index: number) => Number.parseInt(color.slice(index, index + 2), 16);
   return [value(1), value(3), value(5), color.length === 9 ? value(7) : 255];
