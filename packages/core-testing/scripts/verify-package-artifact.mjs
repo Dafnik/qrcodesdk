@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {execFile as execFileCallback} from 'node:child_process';
-import {mkdtemp, readFile, rm} from 'node:fs/promises';
+import {cp, mkdtemp, readFile, rm} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import path from 'node:path';
 import process from 'node:process';
@@ -53,8 +53,8 @@ const manifest = await readManifest();
 const onlyFor = (name) => ({skip: manifest.name === name ? false : `only applies to ${name}`});
 
 /** Imports the built module of a subpath export of the tested package. */
-function importExport(subpath) {
-  return import(pathToFileURL(path.join(packageDirectory, manifest.exports[subpath])).href);
+function importExport(subpath, directory = packageDirectory) {
+  return import(pathToFileURL(path.join(directory, manifest.exports[subpath])).href);
 }
 
 /** Resolves the built file of a subpath export of the tested package. */
@@ -225,6 +225,25 @@ test(
     );
   },
 );
+
+test('alternative symbols work across copies of core', onlyFor('@qrcodesdk/core'), async (t) => {
+  const directory = await mkdtemp(path.join(tmpdir(), 'qrcodesdk-core-copy-'));
+  t.after(() => rm(directory, {recursive: true, force: true}));
+  await cp(path.join(packageDirectory, 'dist'), path.join(directory, 'dist'), {recursive: true});
+
+  const {qrcode} = await importExport('./matrix');
+  const {microQR} = await importExport('./micro', directory);
+  const {rMQR} = await importExport('./rmqr', directory);
+
+  const micro = qrcode('123')
+    .options({symbol: microQR({version: 'M2'})})
+    .matrix();
+  const rectangular = qrcode('123')
+    .options({symbol: rMQR({version: 'R7x43'})})
+    .matrix();
+  assert.deepEqual([micro.width, micro.height], [13, 13]);
+  assert.deepEqual([rectangular.width, rectangular.height], [43, 7]);
+});
 
 test('React publishes a client entry', onlyFor('@qrcodesdk/react'), async () => {
   const entry = await readFile(exportFile('.'), 'utf8');

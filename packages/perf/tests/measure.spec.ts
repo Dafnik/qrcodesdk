@@ -26,6 +26,20 @@ describe('attributeBytes', () => {
     const map = {sources: ['k.ts'], mappings: encode([[[0, 0, 0, 0]]])};
     expect(attributeBytes('漢', map, (source) => source).get('k.ts')).toBe(3);
   });
+
+  test('attributes a separately mapped declaration keyword with its declaration', () => {
+    const map = {
+      sources: ['removed.ts', 'retained.ts'],
+      mappings: encode([
+        [
+          [0, 0, 0, 0],
+          [4, 1, 0, 6],
+        ],
+      ]),
+    };
+    const bytes = attributeBytes('var modes={};', map, (source) => source);
+    expect(Object.fromEntries(bytes)).toEqual({'retained.ts': 13});
+  });
 });
 
 describe('normalizeSource', () => {

@@ -55,8 +55,8 @@ const warnings = report.scenarios.flatMap((scenario) =>
 const overBudget = report.scenarios.filter((scenario) => baselineDelta(scenario)?.over);
 
 const CARD_IDS = ['matrix', 'svg', 'canvas', 'style-all', 'image-all', 'browser-root'];
-// A renamed or removed scenario fails the build instead of silently dropping its card.
-const missingCards = source ? CARD_IDS.filter((id) => !byId.has(id)) : [];
+// The committed baseline is complete. A local report may contain only the selected scenarios.
+const missingCards = source && !source.isLocal ? CARD_IDS.filter((id) => !byId.has(id)) : [];
 if (missingCards.length > 0) {
   throw new Error(`The size report has no scenarios for the cards: ${missingCards.join(', ')}.`);
 }

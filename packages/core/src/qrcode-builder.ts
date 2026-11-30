@@ -100,7 +100,7 @@ export class QRCodeBuilder<
   }
 
   matrix(this: QRCodeBuilder<HasPayload, R>): QRCodeMatrix {
-    // Symbols such as `microQR()` register their own generator, so they stay tree-shakeable.
+    // Symbols such as `microQR()` carry their own generator, so they stay tree-shakeable.
     return (this.cachedMatrix ??= Object.freeze(
       (resolveSymbolGenerator(this._options.symbol) ?? generateQRCodeMatrix)(
         this._payload,

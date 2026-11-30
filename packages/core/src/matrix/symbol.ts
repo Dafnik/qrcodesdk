@@ -2,29 +2,23 @@ import {throwInvalid} from '../options';
 import type {QRCodeSymbol} from '../types';
 import type {QRCodeMatrixGenerator} from './types';
 
-const generators = new WeakMap<object, QRCodeMatrixGenerator>();
-
 /**
- * Registers the generator of an alternative symbol type, such as Micro QR. The builder calls it
- * instead of the standard generator, so other symbols stay tree-shakeable.
+ * Wraps an alternative generator as an opaque symbol option. The symbol carries its generator
+ * across installations of core, and unused generators stay tree-shakeable.
  */
 export function createSymbol(generate: QRCodeMatrixGenerator): QRCodeSymbol {
-  const symbol = Object.freeze({}) as QRCodeSymbol;
-  generators.set(symbol, generate);
-  return symbol;
+  return generate as unknown as QRCodeSymbol;
 }
 
-/** Returns the generator of a `symbol` option and rejects values not created by `createSymbol`. */
+/** Returns the callable generator of a `symbol` option. */
 export function resolveSymbolGenerator(symbol: unknown): QRCodeMatrixGenerator | undefined {
   if (symbol === undefined) return undefined;
-  const generate =
-    typeof symbol === 'object' && symbol !== null ? generators.get(symbol) : undefined;
-  if (!generate) {
+  if (typeof symbol !== 'function') {
     throwInvalid(
       'symbol',
       'a symbol from microQR() in @qrcodesdk/core/micro or rMQR() in @qrcodesdk/core/rmqr',
       symbol,
     );
   }
-  return generate;
+  return symbol as QRCodeMatrixGenerator;
 }

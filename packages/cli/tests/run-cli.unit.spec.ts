@@ -644,6 +644,10 @@ describe('runCli', () => {
     {args: ['--format', 'svg', '--ansi', 'off'], message: '--ansi is only supported'},
     {args: ['--ansi', 'background', '--layout', 'full'], message: '--layout cannot be combined'},
     {args: ['--symbol', 'micro', '--eci'], message: '--eci is not supported'},
+    {
+      args: ['--symbol', 'rmqr', '--error-correction', 'L', '--format', 'svg'],
+      message: 'Expected M or H for rMQR codes',
+    },
   ])('rejects invalid flags $args before prompting', async ({args, message}) => {
     const runtime = createInteractiveRuntime({text: 'HELLO WORLD', select: 'svg'});
 

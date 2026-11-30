@@ -465,6 +465,9 @@ async function resolveMatrixOptions(rawOptions: RawCliOptions): Promise<QRCodeMa
   if (rawOptions.mask !== undefined) {
     throw new CliError('--mask is not supported with --symbol rmqr.');
   }
+  if (errorCorrectionLevel === 'L' || errorCorrectionLevel === 'Q') {
+    throw new CliError('Invalid error-correction. Expected M or H for rMQR codes.');
+  }
   const {rMQR} = await import('@qrcodesdk/core/rmqr');
   return {
     mode,
