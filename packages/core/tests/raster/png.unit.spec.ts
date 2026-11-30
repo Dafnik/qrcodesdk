@@ -240,6 +240,38 @@ describe('PNG codec', () => {
     );
   });
 
+  test('accepts image data split across chunks with an empty chunk', () => {
+    const valid = Buffer.from(
+      encodePNG({width: 1, height: 1, data: Buffer.from([12, 34, 56, 255])}, nodeDeflate(9)),
+    );
+    const data = valid.subarray(41, 41 + valid.readUInt32BE(33));
+    const source = Buffer.concat([
+      valid.subarray(0, 33),
+      chunk('IDAT', data.subarray(0, 2)),
+      chunk('IDAT', Buffer.alloc(0)),
+      chunk('IDAT', data.subarray(2)),
+      valid.subarray(-12),
+    ]);
+
+    expect([...decodePNG(source).data]).toEqual([12, 34, 56, 255]);
+  });
+
+  test('enforces the total chunk budget before inflation', () => {
+    const valid = Buffer.from(
+      encodePNG({width: 1, height: 1, data: Buffer.alloc(4)}, nodeDeflate(9)),
+    );
+    const text = chunk('tEXt', Buffer.from('Comment\0ignored'));
+    const source = Buffer.concat([
+      valid.subarray(0, 33),
+      ...Array<Buffer>(4094).fill(text),
+      valid.subarray(33),
+    ]);
+    const inflate = vi.fn(nodeInflate);
+
+    expect(() => decodeWith(source, inflate)).toThrow('PNG has too many chunks');
+    expect(inflate).not.toHaveBeenCalled();
+  });
+
   test('rejects malformed input', () => {
     const valid = createPNG({
       width: 4,

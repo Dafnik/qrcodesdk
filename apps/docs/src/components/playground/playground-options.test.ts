@@ -21,6 +21,7 @@ import {
   updateQrOptions,
 } from './playground-options.ts';
 import {hasQRCodeError} from './qrcode-error-checker.ts';
+import {readQrOptionsFromSearchParams} from './query-sync.ts';
 
 const preparedImage: PlaygroundPreparedImage = {
   dataUrl: 'data:image/png;base64,cHJlcGFyZWQ=' as QRCodeDataImageURL,
@@ -30,6 +31,18 @@ const preparedImage: PlaygroundPreparedImage = {
   padding: 0.5,
   clearBackground: false,
 };
+
+test('checks raster preview dimensions before accessing the browser canvas', () => {
+  const params = new URLSearchParams({'module-size': '100'});
+  for (const output of ['canvas', 'png', 'webp', 'gif', 'jpeg']) {
+    params.set('output', output);
+    const options = readQrOptionsFromSearchParams(params);
+    assert.match(String(hasQRCodeError(options)), /exceeds the browser preview limit/);
+  }
+
+  params.set('output', 'svg');
+  assert.equal(hasQRCodeError(readQrOptionsFromSearchParams(params)), undefined);
+});
 
 describe('playground prepared image options', () => {
   afterEach(() => {

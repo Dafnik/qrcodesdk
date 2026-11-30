@@ -6,11 +6,13 @@ on:
       - '@qrcodesdk/core@**'
 
 permissions:
-  id-token: write # Required for OIDC
-  contents: write # Required for GitHub release action
+  contents: read
 
 jobs:
   core:
+    permissions:
+      contents: write # Required for GitHub release action
+      id-token: write # Required for npm provenance
     uses: ./.github/workflows/release.yml
     with:
       lib: core

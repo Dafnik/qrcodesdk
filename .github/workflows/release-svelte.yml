@@ -11,8 +11,8 @@ permissions:
 jobs:
   svelte:
     permissions:
-      contents: write
-      id-token: write
+      contents: write # Required for GitHub release action
+      id-token: write # Required for npm provenance
     uses: ./.github/workflows/release.yml
     with:
       lib: svelte

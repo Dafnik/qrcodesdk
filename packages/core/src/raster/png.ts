@@ -14,6 +14,8 @@ export type DecodedImage = {
 
 export const MAX_PNG_PIXELS = 16_777_216;
 
+// Cap parser work and retained IDAT views independently of input bytes and decoded pixels.
+const MAX_PNG_CHUNKS = 4_096;
 const SIGNATURE = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
 const BIT_DEPTHS_BY_COLOR_TYPE: Readonly<Partial<Record<number, readonly number[]>>> = {
   0: [1, 2, 4, 8, 16],
@@ -100,7 +102,8 @@ export function decodePNG(source: Uint8Array, inflate: Inflate): DecodedImage {
   let palette: Uint8Array | undefined;
   let transparency: Uint8Array | undefined;
   const compressed: Uint8Array[] = [];
-  for (let offset = 8, type = ''; type !== 'IEND';) {
+  for (let offset = 8, type = '', count = 0; type !== 'IEND'; count++) {
+    if (count === MAX_PNG_CHUNKS) throw new Error('PNG has too many chunks');
     const end = offset + 8 + readUint32(source, offset);
     type = String.fromCharCode(...readBytes(source, offset + 4, offset + 8));
     const data = source.subarray(offset + 8, end);
@@ -134,7 +137,7 @@ export function decodePNG(source: Uint8Array, inflate: Inflate): DecodedImage {
     } else if (type === 'tRNS') {
       transparency = data;
     } else if (type === 'IDAT') {
-      compressed.push(data);
+      if (data.length > 0) compressed.push(data);
     } else if (!(type.charCodeAt(0) & 0x20) && type !== 'IEND') {
       throw new Error(`Unsupported critical chunk ${type}`);
     }
