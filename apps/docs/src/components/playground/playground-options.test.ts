@@ -33,7 +33,7 @@ const preparedImage: PlaygroundPreparedImage = {
 };
 
 test('checks raster preview dimensions before accessing the browser canvas', () => {
-  const params = new URLSearchParams({'module-size': '100'});
+  const params = new URLSearchParams({'module-size': '200'});
   for (const output of ['canvas', 'png', 'webp', 'gif', 'jpeg']) {
     params.set('output', output);
     const options = readQrOptionsFromSearchParams(params);
