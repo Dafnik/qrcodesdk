@@ -601,6 +601,11 @@ jobs:
       - name: Install Maestro
         run: pnpm turbo run native:tools --filter=native-example
 
+      # Build before the emulator boots. Building while it runs starves it, and its launcher then
+      # stops responding.
+      - name: Build Android app
+        run: pnpm turbo run native:build:android --filter=native-example
+
       - name: Enable emulator acceleration
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
@@ -612,7 +617,6 @@ jobs:
         env:
           CI: '1'
           MAESTRO_DRIVER_STARTUP_TIMEOUT: '120000'
-          ORG_GRADLE_PROJECT_reactNativeArchitectures: x86_64
         with:
           api-level: 35
           target: google_apis
@@ -620,7 +624,7 @@ jobs:
           profile: pixel_6
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -no-metrics
-          script: pnpm turbo run test:native:android --filter=native-example
+          script: pnpm turbo run test:native:android --filter=native-example -- --prebuilt
 
       - name: Upload native screenshots and test reports
         if: always()

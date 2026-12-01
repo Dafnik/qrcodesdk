@@ -37,51 +37,68 @@ const screenshot = (caption, name) => [
   `- takeScreenshot: ${name}`,
 ];
 
-// Android shows "<app> isn't responding" when a system app stalls on a slow emulator. Waiting
-// keeps that app running and returns to this app.
-const dismissSystemDialogs = [
-  '- runFlow:',
-  '    when:',
-  `      visible: ${JSON.stringify(".*isn't responding")}`,
+// Android shows "<app> isn't responding" when a system app stalls on a slow emulator. While that
+// dialog is open, Maestro cannot see the app, so the current step fails. Each case therefore
+// retries from its first step after tapping Wait, which keeps the stalled app running and returns
+// to this app. Only retries look for the dialog: an unmatched check waits several seconds, which
+// would slow down every passing run.
+const retryAfterSystemDialogs = (steps) => [
+  `- evalScript: \${output.retrying = false}`,
+  '- retry:',
+  '    maxRetries: 2',
   '    commands:',
-  '      - tapOn: Wait',
+  ...[
+    '- runFlow:',
+    '    when:',
+    `      true: \${output.retrying}`,
+    '    commands:',
+    '      - runFlow:',
+    '          when:',
+    `            visible: ${JSON.stringify(".*isn't responding")}`,
+    '          commands:',
+    '            - tapOn: Wait',
+    `- evalScript: \${output.retrying = true}`,
+    ...steps,
+  ].map((line) => `      ${line}`),
 ];
 
 /** Generate the Maestro flow from the same fixture list the app renders. */
-export function createFlow(platform, {clearState = true, dismissAndroidDialogs = true} = {}) {
-  const dismissDialogs =
-    platform === 'android' && dismissAndroidDialogs ? dismissSystemDialogs : [];
+export function createFlow(platform, {clearState = true} = {}) {
+  const runCase = platform === 'android' ? retryAfterSystemDialogs : (steps) => steps;
   const lines = [
     'appId: dev.qrcodesdk.nativeexample',
     '---',
     '- launchApp:',
     `    clearState: ${clearState}`,
   ];
+  // Every case starts by selecting its fixture, which resets the preview, so a retry can repeat it.
   for (const fixture of fixtures) {
     lines.push(
-      ...dismissDialogs,
-      ...scrollTo(`select-${fixture.id}`, 'UP'),
-      `- tapOn: {id: ${JSON.stringify(`select-${fixture.id}`)}}`,
-      ...screenshot(fixture.label, fixture.id),
+      ...runCase([
+        ...scrollTo(`select-${fixture.id}`, 'UP'),
+        `- tapOn: {id: ${JSON.stringify(`select-${fixture.id}`)}}`,
+        ...screenshot(fixture.label, fixture.id),
+        ...(isImage(fixture)
+          ? [
+              ...scrollTo('export-image', 'DOWN'),
+              '- tapOn: {id: export-image}',
+              // The preview replaces the live component with the exported data URL.
+              ...scrollTo('exported-image', 'UP'),
+              ...screenshot(`${fixture.label} exported`, `${fixture.id}-export`),
+            ]
+          : []),
+      ]),
     );
-    if (isImage(fixture)) {
-      lines.push(
-        ...scrollTo('export-image', 'DOWN'),
-        '- tapOn: {id: export-image}',
-        // The preview replaces the live component with the exported data URL.
-        ...scrollTo('exported-image', 'UP'),
-        ...screenshot(`${fixture.label} exported`, `${fixture.id}-export`),
-      );
-    }
   }
   lines.push(
-    ...dismissDialogs,
-    ...scrollTo(`select-${updatedFixture.id}`, 'UP'),
-    `- tapOn: {id: ${JSON.stringify(`select-${updatedFixture.id}`)}}`,
-    ...scrollTo('update-payload', 'DOWN'),
-    '- tapOn: {id: update-payload}',
-    ...scrollTo(`select-${updatedFixture.id}`, 'UP'),
-    ...screenshot(`${updatedFixture.label} updated`, `${updatedFixture.id}-updated`),
+    ...runCase([
+      ...scrollTo(`select-${updatedFixture.id}`, 'UP'),
+      `- tapOn: {id: ${JSON.stringify(`select-${updatedFixture.id}`)}}`,
+      ...scrollTo('update-payload', 'DOWN'),
+      '- tapOn: {id: update-payload}',
+      ...scrollTo(`select-${updatedFixture.id}`, 'UP'),
+      ...screenshot(`${updatedFixture.label} updated`, `${updatedFixture.id}-updated`),
+    ]),
   );
   return lines.join('\n') + '\n';
 }
