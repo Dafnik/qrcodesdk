@@ -24,13 +24,23 @@ export const DOCUMENTATION_SIDEBAR = [
     label: 'Packages',
     items: [
       {label: 'Core', slug: 'packages/core'},
-      {label: 'Browser', slug: 'packages/browser'},
-      {label: 'Node.js', slug: 'packages/node'},
-      {label: 'React & Next.js', slug: 'packages/react'},
-      {label: 'React Native', slug: 'packages/react-native'},
-      {label: 'Vue', slug: 'packages/vue'},
-      {label: 'Svelte', slug: 'packages/svelte'},
-      {label: 'Angular', slug: 'packages/angular'},
+      {
+        label: 'Platforms',
+        items: [
+          {label: 'Browser', slug: 'packages/browser'},
+          {label: 'Node.js', slug: 'packages/node'},
+        ],
+      },
+      {
+        label: 'Frameworks',
+        items: [
+          {label: 'Angular', slug: 'packages/angular'},
+          {label: 'React & Next.js', slug: 'packages/react'},
+          {label: 'React Native', slug: 'packages/react-native'},
+          {label: 'Svelte', slug: 'packages/svelte'},
+          {label: 'Vue', slug: 'packages/vue'},
+        ],
+      },
       {label: 'CLI', slug: 'packages/cli'},
     ],
   },

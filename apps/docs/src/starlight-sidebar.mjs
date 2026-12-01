@@ -14,34 +14,49 @@ export const STARLIGHT_SIDEBAR = [
         items: getPackageChangelogsSidebarLinks('core'),
       },
       {
-        label: '@qrcodesdk/browser',
-        collapsed: true,
-        items: getPackageChangelogsSidebarLinks('browser'),
+        label: 'Platforms',
+        items: [
+          {
+            label: '@qrcodesdk/browser',
+            collapsed: true,
+            items: getPackageChangelogsSidebarLinks('browser'),
+          },
+          {
+            label: '@qrcodesdk/node',
+            collapsed: true,
+            items: getPackageChangelogsSidebarLinks('node'),
+          },
+        ],
       },
       {
-        label: '@qrcodesdk/node',
-        collapsed: true,
-        items: getPackageChangelogsSidebarLinks('node'),
-      },
-      {
-        label: '@qrcodesdk/react',
-        collapsed: true,
-        items: getPackageChangelogsSidebarLinks('react'),
-      },
-      {
-        label: '@qrcodesdk/vue',
-        collapsed: true,
-        items: getPackageChangelogsSidebarLinks('vue'),
-      },
-      {
-        label: '@qrcodesdk/svelte',
-        collapsed: true,
-        items: getPackageChangelogsSidebarLinks('svelte'),
-      },
-      {
-        label: '@qrcodesdk/angular',
-        collapsed: true,
-        items: getPackageChangelogsSidebarLinks('angular'),
+        label: 'Frameworks',
+        items: [
+          {
+            label: '@qrcodesdk/angular',
+            collapsed: true,
+            items: getPackageChangelogsSidebarLinks('angular'),
+          },
+          {
+            label: '@qrcodesdk/react',
+            collapsed: true,
+            items: getPackageChangelogsSidebarLinks('react'),
+          },
+          {
+            label: '@qrcodesdk/react-native',
+            collapsed: true,
+            items: getPackageChangelogsSidebarLinks('react-native'),
+          },
+          {
+            label: '@qrcodesdk/svelte',
+            collapsed: true,
+            items: getPackageChangelogsSidebarLinks('svelte'),
+          },
+          {
+            label: '@qrcodesdk/vue',
+            collapsed: true,
+            items: getPackageChangelogsSidebarLinks('vue'),
+          },
+        ],
       },
       {
         label: '@qrcodesdk/cli',

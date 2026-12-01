@@ -42,23 +42,28 @@ export const collections = {
       },
       {
         provider: 'changeset',
-        base: 'changelog/react',
-        changelog: '../../packages/react/CHANGELOG.md',
-      },
-      {
-        provider: 'changeset',
         base: 'changelog/angular',
         changelog: '../../packages/angular/CHANGELOG.md',
       },
       {
         provider: 'changeset',
-        base: 'changelog/vue',
-        changelog: '../../packages/vue/CHANGELOG.md',
+        base: 'changelog/react',
+        changelog: '../../packages/react/CHANGELOG.md',
+      },
+      {
+        provider: 'changeset',
+        base: 'changelog/react-native',
+        changelog: '../../packages/react-native/CHANGELOG.md',
       },
       {
         provider: 'changeset',
         base: 'changelog/svelte',
         changelog: '../../packages/svelte/CHANGELOG.md',
+      },
+      {
+        provider: 'changeset',
+        base: 'changelog/vue',
+        changelog: '../../packages/vue/CHANGELOG.md',
       },
       {
         provider: 'changeset',
