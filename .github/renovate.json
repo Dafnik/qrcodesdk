@@ -13,7 +13,11 @@
     ":semanticCommitTypeAll(chore)",
     "schedule:monthly"
   ],
-  "ignorePaths": ["**/libs/**", "packages/browser/runtime/fixtures/**"],
+  "ignorePaths": [
+    "**/libs/**",
+    "packages/browser/runtime/fixtures/**",
+    "packages/react-native/runtime/fixtures/**"
+  ],
   "labels": ["dependencies"],
   "lockFileMaintenance": {
     "automerge": true,
