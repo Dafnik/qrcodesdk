@@ -7,7 +7,8 @@
   let {...props}: QRCodeWebPProps = $props();
   let image = $state<QRCodeDownloadHandle>();
 
-  export function download(filename?: string) {
+  // Svelte 5.0 cannot compile type annotations on function parameters.
+  export function download(filename = '') {
     image?.download(filename);
   }
 </script>

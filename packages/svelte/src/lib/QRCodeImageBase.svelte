@@ -31,7 +31,8 @@
     container.append(builder.render(imageRenderer));
   });
 
-  export function download(filename?: string) {
+  // Svelte 5.0 cannot compile type annotations on function parameters.
+  export function download(filename = '') {
     if (typeof document === 'undefined') return;
 
     builder.render(QRCodeDownloadImageRenderer({renderer: imageRenderer, filename}));
