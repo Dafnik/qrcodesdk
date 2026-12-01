@@ -14,6 +14,7 @@
     "test:native:ios": "node scripts/test-native.mjs ios",
     "test:native:android": "node scripts/test-native.mjs android",
     "native:tools": "node scripts/install-maestro.mjs",
+    "native:build:android": "node scripts/build-android.mjs",
     "native:cache:ios": "node scripts/prepare-ios-cache.mjs",
     "generate:center-logo": "node scripts/generate-center-logo.mjs"
   },

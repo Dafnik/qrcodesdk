@@ -46,3 +46,4 @@ iphonesimulator
 maxsize
 plutil
 lipo
+gradlew

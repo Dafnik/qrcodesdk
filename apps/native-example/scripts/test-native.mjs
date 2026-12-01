@@ -5,6 +5,7 @@ import process from 'node:process';
 import {fileURLToPath} from 'node:url';
 
 import {bootIOS} from './boot-ios.mjs';
+import {androidAPK, buildAndroid} from './build-android.mjs';
 import {createFlow} from './fixtures.mjs';
 import {minute, read, run, runAsync} from './process.mjs';
 import {ccache, maestro} from './tools.mjs';
@@ -17,6 +18,8 @@ const artifacts = path.join(root, 'artifacts', platform);
 const expo = path.join(root, 'node_modules/.bin/expo');
 const buildTimeout = 45 * minute;
 const skipBuild = process.argv.includes('--skip-build');
+// Install the APK from the native:build:android task instead of building it here.
+const prebuilt = process.argv.includes('--prebuilt');
 const hostedRunner = process.env.RUNNER_ENVIRONMENT === 'github-hosted';
 
 // The generic simulator build does not need a booted device or the Simulator window.
@@ -102,21 +105,18 @@ if (platform === 'ios') {
       'Start one Android emulator, or select a running emulator with QRCODESDK_NATIVE_DEVICE.',
     );
   // A slow emulator can report the launcher or another system app as not responding. Its dialog
-  // would cover the app, so hide system error dialogs.
+  // would cover the app, so hide system error dialogs. The flow also dismisses any that still appear.
   run('adb', ['-s', device, 'shell', 'settings', 'put', 'global', 'hide_error_dialogs', '1']);
   if (!skipBuild) {
-    run(expo, ['run:android', '--device', device, '--variant', 'release', '--no-bundler'], {
-      cwd: root,
-      timeout: buildTimeout,
-    });
+    if (!prebuilt) await buildAndroid();
+    if (!existsSync(androidAPK))
+      throw new Error('Build the APK first with the native:build:android task.');
+    run('adb', ['-s', device, 'install', '-r', androidAPK]);
   }
 }
 const flow = path.join(artifacts, 'flow.yaml');
 const freshIOSInstall = platform === 'ios' && hostedRunner && !skipBuild;
-await writeFile(
-  flow,
-  createFlow(platform, {clearState: !freshIOSInstall, dismissAndroidDialogs: !hostedRunner}),
-);
+await writeFile(flow, createFlow(platform, {clearState: !freshIOSInstall}));
 run(
   maestro,
   [

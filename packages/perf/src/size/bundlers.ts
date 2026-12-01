@@ -1,6 +1,6 @@
 import {Buffer} from 'node:buffer';
 import {existsSync, readFileSync} from 'node:fs';
-import {mkdir, readFile, rm, writeFile} from 'node:fs/promises';
+import {mkdir, readFile, realpath, rm, writeFile} from 'node:fs/promises';
 import {createRequire} from 'node:module';
 import path from 'node:path';
 
@@ -210,8 +210,11 @@ async function writeOutputs(
 
 /* -------------------------------------------------------------------------------------------- */
 
-async function buildWithEsbuild({appDir}: BuildRequest): Promise<BuildOutput> {
+async function buildWithEsbuild({appDir: requestedAppDir}: BuildRequest): Promise<BuildOutput> {
   const esbuild = await import('esbuild');
+  // esbuild keys its metafile relative to the real working directory, but reports output paths as
+  // given. Resolve symlinks, such as macOS /var -> /private/var, so both name a chunk the same way.
+  const appDir = await realpath(requestedAppDir);
   const outDir = path.join(appDir, 'dist-esbuild');
   const result = await esbuild.build({
     absWorkingDir: appDir,

@@ -4,6 +4,11 @@
     "android": {"cache": false, "dependsOn": ["^build"], "interactive": true, "persistent": true},
     "generate:center-logo": {"cache": false},
     "ios": {"cache": false, "dependsOn": ["^build"], "interactive": true, "persistent": true},
+    "native:build:android": {
+      "cache": false,
+      "dependsOn": ["^build"],
+      "passThroughEnv": ["CI", "JAVA_HOME", "GRADLE_USER_HOME", "ANDROID_HOME", "ANDROID_SDK_ROOT"]
+    },
     "native:cache:ios": {
       "cache": false,
       "passThroughEnv": ["CCACHE_DIR", "CCACHE_MAXSIZE", "GITHUB_OUTPUT", "DEVELOPER_DIR"]
@@ -22,7 +27,6 @@
         "ANDROID_SDK_ROOT",
         "ANDROID_SERIAL",
         "MAESTRO_DRIVER_STARTUP_TIMEOUT",
-        "ORG_GRADLE_PROJECT_reactNativeArchitectures",
         "QRCODESDK_NATIVE_DEVICE",
         "RUNNER_ENVIRONMENT"
       ]

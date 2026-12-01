@@ -77,9 +77,10 @@ returned by `toDataURL()`. That screenshot must decode to the same payload, so t
 are checked as well as their MIME type. Tests need no Expo account, cloud build service, signing
 credentials, Metro server, or network image assets.
 
-On Android, the task hides system error dialogs on the emulator. The local flow also taps **Wait** on
-any "isn't responding" dialog, because a stalled system app such as the launcher can otherwise
-cover the app on a slow emulator.
+On Android, the task hides system error dialogs on the emulator. A stalled system app such as the
+launcher can still show an "isn't responding" dialog on a slow emulator, which hides the app from
+Maestro. Each case in the Android flow therefore retries up to twice. A retry first taps **Wait** on
+such a dialog, then repeats the case from selecting its fixture.
 
 Every command has a deadline: 45 minutes for native builds, 20 minutes for the Maestro flow, and
 10 minutes or less for other steps. A hung simulator, emulator, or build fails the task.
@@ -106,6 +107,18 @@ run. `CCACHE_DIR` and
 To rerun the flow against an already installed app without rebuilding, append `-- --skip-build`.
 Reinstall after app or library changes before using this option. CI always builds the app.
 
+The Android task builds the release APK with Gradle, then installs it with `adb`. To build it
+without an emulator, for example before booting one, run the build task first. Then append
+`-- --prebuilt` to install that APK instead of building again:
+
+```sh
+pnpm turbo run native:build:android --filter=native-example
+pnpm turbo run test:native:android --filter=native-example -- --prebuilt
+```
+
+The APK contains only the host's emulator ABI, `arm64-v8a` on Apple silicon or `x86_64` on Intel and
+Linux.
+
 Screenshots, decoded payloads, Maestro diagnostics, the generated flow, and a JUnit report are written under
 `apps/native-example/artifacts/ios` or `artifacts/android`. Each run clears that platform's old
 artifacts so stale screenshots cannot pass a new run. Failed native builds also fail the task.
@@ -129,7 +142,8 @@ API 35 emulator on Linux for pull requests and pushes to `main` and `develop`. B
 of the existing `required` gate. They upload screenshots and reports even when tests fail, with
 seven-day retention. Native tasks disable Turbo caching so a cached result never skips a device run.
 
-The Android job builds only the emulator's `x86_64` ABI. On the fresh macOS runner, Maestro uses
+The Android job builds only the emulator's `x86_64` ABI, before booting the emulator, so the build
+does not slow the emulator down. On the fresh macOS runner, Maestro uses
 the app installed by the test task without clearing its state again. CI streams iOS build and
 simulator logs and enables Expo build profiling.
 

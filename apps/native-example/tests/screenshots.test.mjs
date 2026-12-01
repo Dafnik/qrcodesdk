@@ -111,20 +111,29 @@ test('the flow captures every fixture, image export, and an updated payload', ()
   }
 });
 
-test('only the local Android flow probes for system not-responding dialogs', () => {
+test('only the Android flow retries cases after dismissing system not-responding dialogs', () => {
   const android = createFlow('android');
-  assert.equal(
-    [...android.matchAll(/visible: "\.\*isn't responding"/g)].length,
-    fixtures.length + 1,
-  );
-  const androidCI = createFlow('android', {dismissAndroidDialogs: false});
-  assert.doesNotMatch(androidCI, /isn't responding/);
-  assert.doesNotMatch(createFlow('ios'), /isn't responding/);
+  const cases = fixtures.length + 1;
+  assert.equal([...android.matchAll(/^- retry:\n {4}maxRetries: 2$/gm)].length, cases);
+  assert.equal([...android.matchAll(/visible: "\.\*isn't responding"/g)].length, cases);
+  // Only a retry looks for the dialog, so passing runs never wait for an unmatched element.
+  assert.equal([...android.matchAll(/when:\n {12}true: \$\{output\.retrying\}/g)].length, cases);
+  // Each case restarts from selecting its fixture, which resets the preview.
+  for (const fixture of [...fixtures, updatedFixture]) {
+    assert.match(
+      android,
+      new RegExp(
+        String.raw`- evalScript: \$\{output\.retrying = true\}\n {6}- scrollUntilVisible:\n {10}element: \{id: "select-${fixture.id}"\}`,
+      ),
+    );
+  }
+  const ios = createFlow('ios');
+  assert.doesNotMatch(ios, /isn't responding|retry/);
   const iosCI = createFlow('ios', {clearState: false});
   assert.match(iosCI, /clearState: false/);
-  for (const flow of [android, androidCI, iosCI]) {
+  for (const flow of [android, ios, iosCI]) {
     assert.deepEqual(
-      [...flow.matchAll(/^- takeScreenshot: (.+)$/gm)].map((match) => match[1]),
+      [...flow.matchAll(/^ *- takeScreenshot: (.+)$/gm)].map((match) => match[1]),
       screenshotCases.map((fixture) => fixture.screenshot),
     );
   }
