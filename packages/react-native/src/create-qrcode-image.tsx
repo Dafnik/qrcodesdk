@@ -20,14 +20,14 @@ import {Image, View} from 'react-native';
 import {accessibilityProps} from './accessibility';
 import {encodeBase64} from './base64';
 import {type QRCodeRasterCenterImage, rasterCenterImages} from './center-image';
-import {splitOptions} from './split-options';
-import type {QRCodeImageAccessibilityOptions, QRCodeImageHandle, QRCodeImageProps} from './types';
+import type {QRCodeAccessibilityOptions, QRCodeImageHandle, QRCodeImageProps} from './types';
+import {useQRCodeOptions} from './use-qrcode-options';
 
 /** Options shared by the PNG, WebP, GIF, and JPEG components. */
 export type QRCodeImageOptions = {
   readonly matrix?: QRCodeMatrixOptions;
   readonly style?: QRCodeVisualStyle;
-  readonly accessibility?: QRCodeImageAccessibilityOptions;
+  readonly accessibility?: QRCodeAccessibilityOptions;
   readonly centerImage?: QRCodeRasterCenterImage;
 };
 
@@ -48,7 +48,7 @@ export function createQRCodeImageComponent<TOptions extends QRCodeImageOptions>(
     {payload, options, onLoad, ...viewProps},
     ref,
   ) {
-    const [matrixOptions, rendererOptions] = useMemo(() => splitOptions(options), [options]);
+    const [matrixOptions, rendererOptions] = useQRCodeOptions(options);
     const render = useMemo(() => {
       const draw = createRGBARenderer(
         rendererOptions?.style,
@@ -64,10 +64,9 @@ export function createQRCodeImageComponent<TOptions extends QRCodeImageOptions>(
         };
       };
     }, [rendererOptions]);
-    const image = useMemo(
-      () => qrcode(payload).options(matrixOptions).render(render),
-      [payload, matrixOptions, render],
-    );
+    // The builder keeps its matrix, so renderer option changes do not re-encode the QR code.
+    const builder = useMemo(() => qrcode(payload).options(matrixOptions), [payload, matrixOptions]);
+    const image = useMemo(() => builder.render(render), [builder, render]);
 
     useImperativeHandle(ref, () => ({toDataURL: () => image.uri}), [image]);
 

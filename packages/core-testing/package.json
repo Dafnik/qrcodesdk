@@ -8,6 +8,7 @@
     ".": "./dist/index.mjs",
     "./decoder": "./dist/decoder/index.mjs",
     "./decoder/node": "./dist/decoder/node.mjs",
+    "./snapshots": "./dist/snapshots.mjs",
     "./package.json": "./package.json"
   },
   "files": [
@@ -16,11 +17,11 @@
   "scripts": {
     "build": "tsdown",
     "watch": "tsdown --watch",
-    "test": "vitest --watch false --exclude 'tests/svg/*roundtrip.e2e.spec.ts' --exclude 'tests/micro/*roundtrip.e2e.spec.ts' --exclude 'tests/rmqr/*roundtrip.e2e.spec.ts'",
+    "test": "vitest --watch false --exclude '**/*.roundtrip.spec.ts'",
     "test:coverage:raw": "vitest --coverage --mode coverage --watch false",
-    "test:roundtrips": "vitest --watch false tests/svg/*roundtrip.e2e.spec.ts tests/micro/*roundtrip.e2e.spec.ts tests/rmqr/*roundtrip.e2e.spec.ts",
+    "test:roundtrips": "vitest --watch false .roundtrip.spec.ts",
     "check-types": "tsc --noEmit && tsc -p tsconfig.spec.json",
-    "lint": "eslint scripts src tests --max-warnings 0",
+    "lint": "eslint runtime scripts src tests --max-warnings 0",
     "clean": "rm -rf .turbo dist",
     "generate:fixture-logos": "node scripts/generate-fixture-logos.mjs",
     "generate:rmqr-fixtures": "node scripts/generate-rmqr-fixtures.mjs",

@@ -7,7 +7,12 @@
  * option resolver or the Kanji registry, which need the identity of the published core objects.
  */
 export {applyMaskToMatrix} from '../../../../../packages/core/src/matrix/apply-mask-to-matrix.ts';
-export {augmentBCH} from '../../../../../packages/core/src/matrix/augment-bch.ts';
+export {
+  BCH_15_5,
+  FORMAT_INFORMATION_MASK,
+  MICRO_FORMAT_INFORMATION_MASK,
+  augmentBCH,
+} from '../../../../../packages/core/src/matrix/augment-bch.ts';
 export {augmentECCs} from '../../../../../packages/core/src/matrix/augment-eccs.ts';
 export {calculateECC} from '../../../../../packages/core/src/matrix/calculate-ecc.ts';
 export {createBaseMatrix} from '../../../../../packages/core/src/matrix/create-base-matrix.ts';

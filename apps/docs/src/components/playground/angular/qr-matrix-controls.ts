@@ -8,27 +8,34 @@ import {HlmAlertImports} from '@spartan-ng/helm/alert';
 import {HlmFieldImports} from '@spartan-ng/helm/field';
 import {HlmInputImports} from '@spartan-ng/helm/input';
 import {HlmSelectImports} from '@spartan-ng/helm/select';
-import {HlmSwitchImports} from '@spartan-ng/helm/switch';
 import {HlmTextareaImports} from '@spartan-ng/helm/textarea';
 
 import type {QRCodeErrorCorrectionLevel} from '@qrcodesdk/core';
-import type {QRCodeMicroMask, QRCodeMicroVersion} from '@qrcodesdk/core/micro';
 import type {QRCodeRMQRHeight, QRCodeRMQRVersion} from '@qrcodesdk/core/rmqr';
 
 import {
-  type PlaygroundOptions,
+  DEFAULT_ERROR_CORRECTION_LEVEL,
+  ERROR_CORRECTION_LEVELS,
+  MICRO_MASKS,
+  MICRO_VERSIONS,
+  QR_CODE_MASKS,
+  QR_CODE_MODES,
+  QR_CODE_VERSIONS,
+  RMQR_ERROR_CORRECTION_LEVELS,
+  RMQR_HEIGHTS,
+  RMQR_VERSIONS,
+} from '../../../utils/qrcode-values.ts';
+import {
   type PlaygroundSymbol,
+  defaultSymbolQuietZone,
   isUnreliableMicroFinderRing,
-  playgroundOptions,
   playgroundSymbol,
   playgroundSymbolPatch,
   unreliableRMQRPatterns,
-  updateQrOptions,
-} from '../playground-options.ts';
+} from '../playground-matrix.ts';
+import {type PlaygroundOptions, playgroundOptions, updateQrOptions} from '../playground-options.ts';
+import {QrSwitchField} from './qr-switch-field.ts';
 import {titleCase} from './title-case.ts';
-
-/** The level core applies when none is set. Picking it clears the option. */
-const DEFAULT_ERROR_CORRECTION_LEVEL = 'M' satisfies QRCodeErrorCorrectionLevel;
 
 /** Shared inputs for controls that edit either the playground store or a passed-in copy. */
 @Directive()
@@ -83,11 +90,9 @@ abstract class QrOptionsControls {
             <hlm-select-content *hlmSelectPortal>
               <hlm-select-group>
                 <hlm-select-label>Modes</hlm-select-label>
-                <hlm-select-item value="auto">Auto</hlm-select-item>
-                <hlm-select-item value="numeric">Numeric</hlm-select-item>
-                <hlm-select-item value="alphanumeric">Alphanumeric</hlm-select-item>
-                <hlm-select-item value="octet">Octet</hlm-select-item>
-                <hlm-select-item value="kanji">Kanji</hlm-select-item>
+                @for (mode of MODES; track mode) {
+                  <hlm-select-item [value]="mode">{{ titleCase(mode) }}</hlm-select-item>
+                }
               </hlm-select-group>
             </hlm-select-content>
           </hlm-select>
@@ -132,7 +137,7 @@ abstract class QrOptionsControls {
           <input
             [id]="idPrefix() + 'quiet-zone'"
             [ngModel]="currentOptions().quietZone"
-            [placeholder]="defaultQuietZone()"
+            [placeholder]="defaultQuietZone() ?? symbolQuietZone()"
             (ngModelChange)="updateQrOptions({quietZone: $event})"
             hlmInput
             type="number"
@@ -144,13 +149,17 @@ abstract class QrOptionsControls {
 })
 export class QrMatrixControls extends QrOptionsControls {
   readonly defaultModuleSize = input(8);
-  readonly defaultQuietZone = input(4);
+  /** Defaults to the quiet zone that core uses for the selected symbol. */
+  readonly defaultQuietZone = input<number>();
 
   protected readonly titleCase = titleCase;
+  protected readonly MODES = QR_CODE_MODES;
   protected readonly DEFAULT_ERROR_CORRECTION_LEVEL = DEFAULT_ERROR_CORRECTION_LEVEL;
-  /** rMQR codes support only the levels M and H. */
+  protected readonly symbolQuietZone = computed(() =>
+    defaultSymbolQuietZone(playgroundSymbol(this.currentOptions())),
+  );
   protected readonly errorCorrectionLevels = computed((): readonly QRCodeErrorCorrectionLevel[] =>
-    this.currentOptions().rmqr ? ['M', 'H'] : ['L', 'M', 'Q', 'H'],
+    this.currentOptions().rmqr ? RMQR_ERROR_CORRECTION_LEVELS : ERROR_CORRECTION_LEVELS,
   );
   protected readonly errorCorrectionLabel = (level: QRCodeErrorCorrectionLevel): string =>
     level === DEFAULT_ERROR_CORRECTION_LEVEL ? `${level} (Default)` : level;
@@ -164,7 +173,7 @@ export class QrMatrixControls extends QrOptionsControls {
 
 @Component({
   selector: 'qr-encoding-controls',
-  imports: [FormsModule, HlmAlertImports, HlmFieldImports, HlmSelectImports, HlmSwitchImports],
+  imports: [FormsModule, HlmAlertImports, HlmFieldImports, HlmSelectImports, QrSwitchField],
   providers: [{provide: NANOSTORES, useClass: NanostoresService}],
   template: `
     <div class="grid gap-4">
@@ -283,24 +292,14 @@ export class QrMatrixControls extends QrOptionsControls {
         </div>
 
         @if (allowMicroFallback()) {
-          <label
-            class="border-input rounded-md border p-4"
-            [for]="idPrefix() + 'micro-fallback'"
-            hlmField>
-            <div class="flex items-center justify-between gap-4">
-              <div class="grid gap-1">
-                <span hlmFieldLabel>Fall back to a standard QR code</span>
-                <p hlmFieldDescription>
-                  Generate a standard QR code when no Micro QR code holds the payload at the error
-                  correction level.
-                </p>
-              </div>
-              <hlm-switch
-                [checked]="currentOptions().microFallback ?? false"
-                [inputId]="idPrefix() + 'micro-fallback'"
-                (checkedChange)="updateQrOptions({microFallback: $event})" />
-            </div>
-          </label>
+          <qr-switch-field
+            [checked]="currentOptions().microFallback ?? false"
+            [inputId]="idPrefix() + 'micro-fallback'"
+            (checkedChange)="updateQrOptions({microFallback: $event})"
+            label="Fall back to a standard QR code">
+            Generate a standard QR code when no Micro QR code holds the payload at the error
+            correction level.
+          </qr-switch-field>
         }
 
         @if (hasUnreliableFinderRing()) {
@@ -355,97 +354,48 @@ export class QrMatrixControls extends QrOptionsControls {
           </div>
         </div>
 
-        <label
-          class="border-input rounded-md border p-4"
-          [for]="idPrefix() + 'optimize-segments'"
-          hlmField>
-          <div class="flex items-center justify-between gap-4">
-            <div class="grid gap-1">
-              <span hlmFieldLabel>Optimize mixed-mode segments</span>
-              <p hlmFieldDescription>
-                Auto mode can combine encoding modes to fit more data. Uses additional processing
-                time. Explicit modes bypass this option.
-              </p>
-            </div>
-            <hlm-switch
-              [checked]="currentOptions().optimizeSegments ?? false"
-              [inputId]="idPrefix() + 'optimize-segments'"
-              (checkedChange)="updateQrOptions({optimizeSegments: $event})" />
-          </div>
-        </label>
+        <qr-switch-field
+          [checked]="currentOptions().optimizeSegments ?? false"
+          [inputId]="idPrefix() + 'optimize-segments'"
+          (checkedChange)="updateQrOptions({optimizeSegments: $event})"
+          label="Optimize mixed-mode segments">
+          Auto mode can combine encoding modes to fit more data. Uses additional processing time.
+          Explicit modes bypass this option.
+        </qr-switch-field>
 
-        <label class="border-input rounded-md border p-4" [for]="idPrefix() + 'eci'" hlmField>
-          <div class="flex items-center justify-between gap-4">
-            <div class="grid gap-1">
-              <span hlmFieldLabel>UTF-8 ECI</span>
-              <p hlmFieldDescription>
-                Emit assignment 26 before the first octet segment to explicitly declare UTF-8.
-              </p>
-            </div>
-            <hlm-switch
-              [checked]="currentOptions().eci ?? false"
-              [inputId]="idPrefix() + 'eci'"
-              (checkedChange)="updateQrOptions({eci: $event})" />
-          </div>
-        </label>
+        <qr-switch-field
+          [checked]="currentOptions().eci ?? false"
+          [inputId]="idPrefix() + 'eci'"
+          (checkedChange)="updateQrOptions({eci: $event})"
+          label="UTF-8 ECI">
+          Emit assignment 26 before the first octet segment to explicitly declare UTF-8.
+        </qr-switch-field>
       }
 
-      <label class="border-input rounded-md border p-4" [for]="idPrefix() + 'kanji'" hlmField>
-        <div class="flex items-center justify-between gap-4">
-          <div class="grid gap-1">
-            <span hlmFieldLabel>Kanji mode</span>
-            <p hlmFieldDescription>
-              Auto mode and optimized segments encode Japanese text in 13 bits per character instead
-              of UTF-8 bytes. Adds a Shift JIS table of about 13 kB gzipped. The Kanji mode always
-              loads the table.
-            </p>
-          </div>
-          <hlm-switch
-            [checked]="currentOptions().kanji ?? false"
-            [inputId]="idPrefix() + 'kanji'"
-            (checkedChange)="updateQrOptions({kanji: $event})" />
-        </div>
-      </label>
+      <qr-switch-field
+        [checked]="currentOptions().kanji ?? false"
+        [inputId]="idPrefix() + 'kanji'"
+        (checkedChange)="updateQrOptions({kanji: $event})"
+        label="Kanji mode">
+        Auto mode and optimized segments encode Japanese text in 13 bits per character instead of
+        UTF-8 bytes. Adds a Shift JIS table of about 13 kB gzipped. The Kanji mode always loads the
+        table.
+      </qr-switch-field>
     </div>
   `,
 })
 export class QrEncodingControls extends QrOptionsControls {
   readonly allowSymbols = input(true);
   readonly allowMicroFallback = input(true);
-  readonly standardQuietZone = input(4);
+  /** The default quiet zone of standard QR codes, which the CLI sets to its own default. */
+  readonly standardQuietZone = input(defaultSymbolQuietZone('standard'));
 
-  protected readonly VERSION_OPTIONS = Array.from({length: 40}, (_, index) => index + 1);
-  protected readonly MASK_OPTIONS = Array.from({length: 8}, (_, index) => index);
-  protected readonly MICRO_VERSION_OPTIONS = [
-    'M1',
-    'M2',
-    'M3',
-    'M4',
-  ] as const satisfies readonly QRCodeMicroVersion[];
-  protected readonly MICRO_MASK_OPTIONS = [
-    0, 1, 2, 3,
-  ] as const satisfies readonly QRCodeMicroMask[];
-
-  protected readonly RMQR_HEIGHT_OPTIONS = [
-    'R7',
-    'R9',
-    'R11',
-    'R13',
-    'R15',
-    'R17',
-  ] as const satisfies readonly QRCodeRMQRHeight[];
-  protected readonly RMQR_VERSION_OPTIONS = (
-    [
-      [7, [43, 59, 77, 99, 139]],
-      [9, [43, 59, 77, 99, 139]],
-      [11, [27, 43, 59, 77, 99, 139]],
-      [13, [27, 43, 59, 77, 99, 139]],
-      [15, [43, 59, 77, 99, 139]],
-      [17, [43, 59, 77, 99, 139]],
-    ] as const
-  ).flatMap(([height, widths]) =>
-    widths.map((width) => `R${String(height)}x${String(width)}` as QRCodeRMQRVersion),
-  );
+  protected readonly VERSION_OPTIONS = QR_CODE_VERSIONS;
+  protected readonly MASK_OPTIONS = QR_CODE_MASKS;
+  protected readonly MICRO_VERSION_OPTIONS = MICRO_VERSIONS;
+  protected readonly MICRO_MASK_OPTIONS = MICRO_MASKS;
+  protected readonly RMQR_HEIGHT_OPTIONS = RMQR_HEIGHTS;
+  protected readonly RMQR_VERSION_OPTIONS = RMQR_VERSIONS;
 
   protected readonly symbol = computed(() =>
     this.allowSymbols() ? playgroundSymbol(this.currentOptions()) : 'standard',

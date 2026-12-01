@@ -23,6 +23,7 @@ produce output without any error.
 | Unreadable after setting `version` or `mask` | [Output does not scan after setting matrix options](#output-does-not-scan-after-setting-matrix-options) |
 | No center image, no error                    | [The center image is missing](#the-center-image-is-missing)                                             |
 | `RENDER_FAILED` with a `SecurityError`       | [The canvas is tainted](#the-canvas-is-tainted)                                                         |
+| `QR code image rendering failed`             | [An Image element fails to render](#an-image-element-fails-to-render)                                   |
 | `image.decode()` rejects                     | [The center image fails to load](#the-center-image-fails-to-load)                                       |
 | Clicking download does nothing               | [A download does nothing](#a-download-does-nothing)                                                     |
 | Terminal output is huge or wraps             | [Terminal text is too large](#terminal-text-is-too-large)                                               |
@@ -61,7 +62,7 @@ React, Vue, Svelte, and Angular components report errors through the framework. 
 
 ## The payload does not fit
 
-**Error:** `PAYLOAD_TOO_LARGE`
+**Error:** `PAYLOAD_TOO_LARGE`, with the message `QR code payload is too large`
 
 **Cause:** The payload is larger than every version from 1 to 40 can hold, or larger than the
 version you pinned. Version 40 holds at most 2,953 bytes at error correction level `L`, and 1,273
@@ -79,7 +80,8 @@ Even when a large payload fits, its modules are small and harder to scan. Prefer
 
 ## The payload is rejected
 
-**Error:** `INVALID_PAYLOAD`
+**Error:** `INVALID_PAYLOAD`, with the message `QR code payload is invalid`, often followed by the
+reason after a colon
 
 | Cause                                                                                                  | Fix                                                                                                            |
 | ------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------- |
@@ -197,6 +199,9 @@ Two copies also break `instanceof QRCodeError`, because each copy defines its ow
 `SecurityError` as `cause`. With the Canvas renderer, your later `toBlob()`, `toDataURL()`, or
 `getImageData()` call throws instead.
 
+The message is `QR code image rendering requires an origin-clean canvas. Use same-origin or
+CORS-enabled center images.`
+
 **Cause:** A cross-origin center image tainted the Canvas.
 
 **Fix:** Serve the image from your own origin, or serve it with an `Access-Control-Allow-Origin`
@@ -208,6 +213,18 @@ image.crossOrigin = 'anonymous';
 image.src = 'https://cdn.example.com/logo.png';
 await image.decode();
 ```
+
+## An Image element fails to render
+
+**Error:** `RENDER_FAILED` from a PNG, WebP, GIF, or JPEG Image element renderer, with the message
+`QR code image rendering failed`. `cause` holds the browser's error.
+
+**Cause:** The browser could not draw or encode the image for a reason other than a tainted Canvas.
+For example, it ran out of memory or cannot encode an image of that size.
+
+**Fix:** Log `error.cause` to see the browser's error. Reduce `moduleSize` or the payload length for
+large output. The [errors reference](/reference/errors/#render_failed) lists the size limits of each
+browser encoder.
 
 ## The center image fails to load
 
@@ -349,10 +366,10 @@ On any failure, `qrc` prints `Error: <message>` to standard error and exits with
 | `Missing QR payload` in a pipeline or CI job         | Pass the payload as an argument; `qrc` does not read standard input                |
 | `ENOENT` when writing a file                         | Create the parent directory first, for example with `mkdir -p`                     |
 | `Unable to infer output format from --output`        | Use a `.svg`, `.png`, `.webp`, `.gif`, `.jpg`, or `.jpeg` path, or pass `--format` |
-| `--quality is only supported with jpeg output`       | Remove `--quality` and `--matte`, or write JPEG                                    |
+| `--<flag> is only supported with <formats> output`   | Remove the flag, or write a format that accepts it                                 |
 | `--layout cannot be combined with --ansi background` | Remove `--layout`; background mode has a fixed layout                              |
 | A tiny PNG, WebP, GIF, or JPEG file                  | Pass `--module-size 8 --quiet-zone 4`; the CLI defaults to `1` and `2`             |
-| `QRCode: Payload too large`                          | See [The payload does not fit](#the-payload-does-not-fit)                          |
+| `QR code payload is too large`                       | See [The payload does not fit](#the-payload-does-not-fit)                          |
 
 See the [CLI automation contract](/packages/cli/#interactive-and-automated-use) for exit statuses and
 file behavior.

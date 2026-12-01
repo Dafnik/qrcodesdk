@@ -18,10 +18,14 @@ export const MODES_MAP: Record<QRCodeEncodingMode, QRCodeSupportedModeIndicator>
   kanji: MODE_KANJI,
 };
 
-// Alphanumeric character table (JIS X 0510:2004 Table 5).
+// Alphanumeric character table (JIS X 0510:2004 Table 5): each character's value is its index.
 export const ALPHANUMERIC_CHARACTERS = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ $%*+-./:';
+// Alphanumeric values by ASCII code, -1 for characters outside the table.
+const ALPHANUMERIC_VALUES = /* @__PURE__ */ createAlphanumericValues();
 const NUMERIC_REGEXP = /^\d*$/;
-const ALPHANUMERIC_REGEXP = /^[A-Z0-9 $%*+\-./:]*$/;
+const ALPHANUMERIC_REGEXP = /* @__PURE__ */ new RegExp(
+  `^[${ALPHANUMERIC_CHARACTERS.replace(/[-\\\]^]/g, '\\$&')}]*$`,
+);
 
 type PackBits = (value: number, bitCount: number) => void;
 /**
@@ -88,9 +92,9 @@ export function encodePayload(
     }
   } else {
     for (let index = 0; index < payload.length; index += 2) {
-      const first = ALPHANUMERIC_CHARACTERS.indexOf(payload[index]!);
+      const first = ALPHANUMERIC_VALUES[payload.charCodeAt(index)]!;
       if (index + 1 < payload.length) {
-        pack(first * 45 + ALPHANUMERIC_CHARACTERS.indexOf(payload[index + 1]!), 11);
+        pack(first * 45 + ALPHANUMERIC_VALUES[payload.charCodeAt(index + 1)]!, 11);
       } else {
         pack(first, 6);
       }
@@ -135,6 +139,19 @@ export function isNumericPayload(payload: string): boolean {
 
 export function isAlphanumericPayload(payload: string): boolean {
   return ALPHANUMERIC_REGEXP.test(payload);
+}
+
+/** Whether a UTF-16 code unit or code point is in the alphanumeric character table. */
+export function isAlphanumericCode(code: number): boolean {
+  return code < 128 && ALPHANUMERIC_VALUES[code]! >= 0;
+}
+
+function createAlphanumericValues(): Int8Array {
+  const values = new Int8Array(128).fill(-1);
+  for (let value = 0; value < ALPHANUMERIC_CHARACTERS.length; value++) {
+    values[ALPHANUMERIC_CHARACTERS.charCodeAt(value)] = value;
+  }
+  return values;
 }
 
 /** Returns the 13-bit Kanji mode values of a payload, or `undefined` if one character lacks one. */

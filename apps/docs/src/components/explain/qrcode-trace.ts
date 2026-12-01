@@ -1,6 +1,7 @@
 import type {QRCodeEncodingMode, QRCodeMask, QRCodeMatrix, QRCodeVersion} from '@qrcodesdk/core';
 import type {QRCodeMicroMask} from '@qrcodesdk/core/micro';
 
+import {MICRO_VERSIONS} from '../../utils/qrcode-values.ts';
 import {
   ECI_UTF8_ASSIGNMENT,
   ECI_UTF8_BIT_LENGTH,
@@ -32,7 +33,6 @@ import {
 } from './qrcode-core-source.ts';
 import {
   MICRO_STANDARD_MASKS,
-  MICRO_VERSIONS,
   type QRCodeMicroSymbolFormat,
   type QRCodeStandardSymbolFormat,
   createCodewordBitMapper,

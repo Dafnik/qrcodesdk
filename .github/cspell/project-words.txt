@@ -20,7 +20,6 @@ Streamable
 organisation
 IHDR
 ɵcreateCenterImageStore
-ɵparseShapePath
 IDAT
 IEND
 PLTE

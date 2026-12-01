@@ -57,6 +57,7 @@ describe('SVG path data', () => {
       color: '#000000' as const,
       tiles: [],
       rects: [0, 0, 1, 1, 1.5, 2.5, 0.25, 0.75, 1000, 2, 1000, 1000, -2.5, -3, 2, 2],
+      fractional: true,
     };
     const expected =
       'm0 0h1v1h-1zm1.5 2.5h0.25v0.75h-0.25zm998.5 -0.5h1000v1000h-1000zm-1002.5 -5h2v2h-2z';
@@ -121,6 +122,7 @@ describe('SVG path data', () => {
     const data = toQRCodePathData({
       color: '#000000',
       rects: [],
+      fractional: false,
       tiles: [
         [
           customShape({module: `m${offset} ${offset}h.1v.1h-.1z`})

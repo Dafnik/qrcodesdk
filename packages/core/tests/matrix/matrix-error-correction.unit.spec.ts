@@ -1,14 +1,14 @@
 import {describe, expect, test} from 'vitest';
 
-import {augmentBCH} from '../../src/matrix/augment-bch';
+import {BCH_15_5, BCH_18_6, augmentBCH} from '../../src/matrix/augment-bch';
 import {augmentECCs} from '../../src/matrix/augment-eccs';
 import {calculateECC} from '../../src/matrix/calculate-ecc';
 import {getGF256GeneratorPolynomials} from './helpers';
 
 describe('error correction helpers', () => {
   test('augments BCH format and version codes', () => {
-    expect(augmentBCH(0b01000, 5, 0x537, 10)).toBe(0b10001111010110);
-    expect(augmentBCH(7, 6, 0x1f25, 12)).toBe(0b0111110010010100);
+    expect(augmentBCH(0b01000, BCH_15_5)).toBe(0b10001111010110);
+    expect(augmentBCH(7, BCH_18_6)).toBe(0b0111110010010100);
   });
 
   test('calculates Reed-Solomon ECC words', () => {

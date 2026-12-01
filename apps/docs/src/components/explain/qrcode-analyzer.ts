@@ -3,18 +3,24 @@ import {
   type QRCodeErrorCorrectionLevel,
   type QRCodeMask,
   type QRCodeMatrix,
-  type QRCodeMatrixOptions,
   type QRCodeSegment,
   type QRCodeSegmenter,
   type QRCodeStandardMatrixOptions,
-  QRCodeTextRenderer,
   type QRCodeTextStyle,
   type QRCodeVersion,
   qrcode,
 } from '@qrcodesdk/core';
-import {type QRCodeMicroMask, type QRCodeMicroVersion, microQR} from '@qrcodesdk/core/micro';
+import {ɵresolveQRCodeTextStyle, ɵresolveQuietZone} from '@qrcodesdk/core/internal';
+import type {QRCodeMicroMask, QRCodeMicroVersion} from '@qrcodesdk/core/micro';
 import {automaticSegmenter} from '@qrcodesdk/core/segmenter';
 
+import {DEFAULT_ERROR_CORRECTION_LEVEL} from '../../utils/qrcode-values.ts';
+import {
+  type PlaygroundMatrix,
+  type PlaygroundMatrixInput,
+  createPlaygroundMatrixOptions,
+  resolvePlaygroundMatrix,
+} from '../playground/playground-matrix.ts';
 import {MODES_MAP, MODE_ECI} from './qrcode-core-source.ts';
 import {
   type QRCodeSymbolFormat,
@@ -30,17 +36,19 @@ export type QRCodeExplainModuleValue = 0 | 1;
 
 export type QRCodeExplainRole = 'functional' | 'encoded' | 'remainder';
 
-export interface QRCodeExplainOptions extends QRCodeStandardMatrixOptions, QRCodeTextStyle {
+/**
+ * Matrix and style options. Micro QR codes ignore the standard `version`, `mask`, `eci`,
+ * `segmenter`, and `optimizeSegments` options, as in the playground. rMQR codes are not explained.
+ */
+export interface QRCodeExplainOptions
+  extends
+    QRCodeStandardMatrixOptions,
+    QRCodeTextStyle,
+    Pick<
+      PlaygroundMatrixInput,
+      'optimizeSegments' | 'micro' | 'microVersion' | 'microMask' | 'microFallback'
+    > {
   payload: string;
-  optimizeSegments?: boolean;
-  /**
-   * Generates a Micro QR code with `microQR()`. The standard `version`, `mask`, `eci`,
-   * `segmenter`, and `optimizeSegments` options are ignored then, as in the playground.
-   */
-  micro?: boolean;
-  microVersion?: QRCodeMicroVersion;
-  microMask?: QRCodeMicroMask;
-  microFallback?: boolean;
 }
 
 export interface QRCodeExplainModule {
@@ -50,7 +58,6 @@ export interface QRCodeExplainModule {
   readonly value: QRCodeExplainModuleValue;
   readonly sourceValue?: QRCodeExplainModuleValue;
   readonly role: QRCodeExplainRole;
-  readonly groupId: string;
   readonly placementBitIndex?: number;
   /** Position of the codeword in placement order. */
   readonly codewordIndex?: number;
@@ -59,8 +66,7 @@ export interface QRCodeExplainModule {
 }
 
 export interface QRCodeExplainGroup {
-  readonly id: string;
-  readonly role: QRCodeExplainRole | 'quiet-zone';
+  readonly role: QRCodeExplainRole;
   readonly label: string;
   readonly description: string;
   readonly modules: readonly QRCodeExplainModule[];
@@ -70,7 +76,7 @@ export interface QRCodeExplanation {
   readonly matrix: QRCodeMatrix;
   readonly modules: readonly QRCodeExplainModule[];
   readonly moduleGrid: readonly (readonly QRCodeExplainModule[])[];
-  readonly groups: ReadonlyMap<string, QRCodeExplainGroup>;
+  readonly groups: ReadonlyMap<QRCodeExplainRole, QRCodeExplainGroup>;
   readonly symbol: 'standard' | 'micro';
   readonly version: QRCodeVersion | QRCodeMicroVersion;
   readonly mode: QRCodeEncodingMode | 'mixed';
@@ -92,6 +98,7 @@ export const QR_CODE_EXPLAIN_ROLE_ORDER = [
   'remainder',
 ] as const satisfies readonly QRCodeExplainRole[];
 
+/** Labels and descriptions of the module roles and of the quiet zone around the symbol. */
 export const QR_CODE_EXPLAIN_ROLE_DETAILS = {
   functional: {
     label: 'Functional modules',
@@ -106,7 +113,12 @@ export const QR_CODE_EXPLAIN_ROLE_DETAILS = {
     label: 'Remainder bits',
     description: 'Unused zero modules that complete the matrix placement path.',
   },
-} as const satisfies Record<QRCodeExplainRole, {label: string; description: string}>;
+  'quiet-zone': {
+    label: 'Quiet zone',
+    description:
+      'A clear light border that helps scanners isolate the QR code from its surroundings.',
+  },
+} as const satisfies Record<QRCodeExplainRole | 'quiet-zone', {label: string; description: string}>;
 
 const MODE_NAMES = Object.fromEntries(
   Object.entries(MODES_MAP).map(([name, indicator]) => [indicator, name]),
@@ -119,16 +131,23 @@ type SegmenterCall = {
 };
 
 export function explainQRCode(options: QRCodeExplainOptions): QRCodeExplanation {
-  const segmentation = resolveSegmentation(options);
+  const settings = resolvePlaygroundMatrix(options);
+  const segmentation = resolveSegmentation(options, settings);
   const segmenterCalls: SegmenterCall[] = [];
+  const segmenter = segmentation === 'automatic' ? automaticSegmenter : options.segmenter;
   const matrix = qrcode(options.payload)
-    .options(createMatrixOptions(options, segmentation, segmenterCalls))
+    .options(
+      createPlaygroundMatrixOptions(
+        settings,
+        options.kanji,
+        segmenter && captureSegmenterCalls(segmenter, segmenterCalls),
+      ),
+    )
     .matrix();
   const format = readSymbolFormat(matrix);
-  // The text renderer validates the shared dimensions without drawing anything.
-  QRCodeTextRenderer({style: {moduleSize: options.moduleSize, quietZone: options.quietZone}});
-  const moduleSize = options.moduleSize ?? 5;
-  const quietZone = options.quietZone ?? 4;
+  // Renderers validate and default the module size and quiet zone the same way.
+  const {moduleSize, quietZone: requestedQuietZone} = ɵresolveQRCodeTextStyle(options);
+  const quietZone = ɵresolveQuietZone(requestedQuietZone, matrix);
 
   const {width: size} = matrix;
   const placements = createPlacements(matrix, format.family === 'micro');
@@ -160,7 +179,7 @@ export function explainQRCode(options: QRCodeExplainOptions): QRCodeExplanation 
       const placementBitIndex = placementByIndex[index]!;
       let module: QRCodeExplainModule;
       if (placementBitIndex < 0) {
-        module = {key, row, column, value, role: 'functional', groupId: 'functional'};
+        module = {key, row, column, value, role: 'functional'};
         modulesByRole.functional.push(module);
       } else if (placementBitIndex >= codewordBitCount) {
         module = {
@@ -169,7 +188,6 @@ export function explainQRCode(options: QRCodeExplainOptions): QRCodeExplanation 
           column,
           value,
           role: 'remainder',
-          groupId: 'remainder',
           placementBitIndex,
         };
         modulesByRole.remainder.push(module);
@@ -181,7 +199,6 @@ export function explainQRCode(options: QRCodeExplainOptions): QRCodeExplanation 
           column,
           value,
           role: 'encoded',
-          groupId: 'encoded',
           sourceValue: unmasked[index] as QRCodeExplainModuleValue,
           placementBitIndex,
           codewordIndex: codewordBit >> 3,
@@ -210,45 +227,20 @@ export function explainQRCode(options: QRCodeExplainOptions): QRCodeExplanation 
     moduleSize,
     quietZone,
     viewSize: size + 2 * quietZone,
-    traceRequest: createTraceRequest(options, segmentation),
+    traceRequest: createTraceRequest(options, settings, segmentation),
   };
 }
 
-function resolveSegmentation(options: QRCodeExplainOptions): QRCodeTraceSegmentation {
-  // An explicit mode bypasses any segmenter, and Micro QR codes always hold one segment.
-  if (options.micro || (options.mode !== undefined && options.mode !== 'auto')) return 'single';
-  if (options.optimizeSegments) return 'automatic';
-  return options.segmenter ? 'custom' : 'single';
-}
-
-function createMatrixOptions(
+function resolveSegmentation(
   options: QRCodeExplainOptions,
-  segmentation: QRCodeTraceSegmentation,
-  segmenterCalls: SegmenterCall[],
-): QRCodeMatrixOptions {
-  const {mode, errorCorrectionLevel, kanji} = options;
-  if (options.micro) {
-    return {
-      symbol: microQR({
-        version: options.microVersion,
-        mask: options.microMask,
-        fallback: options.microFallback,
-      }),
-      mode,
-      kanji,
-      errorCorrectionLevel,
-    };
+  settings: PlaygroundMatrix,
+): QRCodeTraceSegmentation {
+  // An explicit mode bypasses any segmenter, and Micro QR codes always hold one segment.
+  if (settings.symbol !== 'standard' || (options.mode !== undefined && options.mode !== 'auto')) {
+    return 'single';
   }
-  const segmenter = segmentation === 'automatic' ? automaticSegmenter : options.segmenter;
-  return {
-    mode,
-    version: options.version,
-    errorCorrectionLevel,
-    mask: options.mask,
-    eci: options.eci,
-    kanji,
-    segmenter: segmenter && captureSegmenterCalls(segmenter, segmenterCalls),
-  };
+  if (settings.optimizeSegments) return 'automatic';
+  return options.segmenter ? 'custom' : 'single';
 }
 
 /**
@@ -313,43 +305,31 @@ function resolveMode(
 
 function createTraceRequest(
   options: QRCodeExplainOptions,
+  settings: PlaygroundMatrix,
   segmentation: QRCodeTraceSegmentation,
 ): QRCodeTraceRequest {
-  const micro = options.micro === true;
+  if (settings.symbol === 'rmqr') throw new Error('QRCode explain: rMQR codes are not supported');
   return {
     payload: options.payload,
-    symbol: micro ? 'micro' : 'standard',
+    symbol: settings.symbol,
     mode: options.mode ?? 'auto',
-    errorCorrectionLevel: options.errorCorrectionLevel ?? 'M',
-    version: micro ? options.microVersion : options.version,
-    mask: micro ? options.microMask : options.mask,
-    fallback: micro && options.microFallback === true,
+    errorCorrectionLevel: options.errorCorrectionLevel ?? DEFAULT_ERROR_CORRECTION_LEVEL,
+    version: settings.version,
+    mask: settings.mask,
+    fallback: settings.symbol === 'micro' && settings.fallback,
     segmentation,
-    eci: !micro && options.eci === true,
+    eci: settings.symbol === 'standard' && settings.eci,
     kanji: options.kanji !== undefined,
   };
 }
 
 function createGroups(
   modulesByRole: Readonly<Record<QRCodeExplainRole, readonly QRCodeExplainModule[]>>,
-): ReadonlyMap<string, QRCodeExplainGroup> {
-  const groups = new Map<string, QRCodeExplainGroup>();
-  for (const role of QR_CODE_EXPLAIN_ROLE_ORDER) {
-    const details = QR_CODE_EXPLAIN_ROLE_DETAILS[role];
-    groups.set(role, {
-      ...details,
-      id: role,
+): ReadonlyMap<QRCodeExplainRole, QRCodeExplainGroup> {
+  return new Map(
+    QR_CODE_EXPLAIN_ROLE_ORDER.map((role) => [
       role,
-      modules: modulesByRole[role],
-    });
-  }
-  groups.set('quiet-zone', {
-    id: 'quiet-zone',
-    role: 'quiet-zone',
-    label: 'Quiet zone',
-    description:
-      'A clear light border that helps scanners isolate the QR code from its surroundings.',
-    modules: [],
-  });
-  return groups;
+      {...QR_CODE_EXPLAIN_ROLE_DETAILS[role], role, modules: modulesByRole[role]},
+    ]),
+  );
 }

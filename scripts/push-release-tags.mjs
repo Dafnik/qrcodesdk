@@ -1,18 +1,20 @@
+// @ts-check
 import {execFile as execFileCallback} from 'node:child_process';
 import {existsSync} from 'node:fs';
-import {readFile, readdir} from 'node:fs/promises';
 import path from 'node:path';
 import process from 'node:process';
 import {setTimeout as sleep} from 'node:timers/promises';
 import {promisify} from 'node:util';
 
+import {SDK_SCOPE as SCOPE, readSdkPackageDirectories} from './sdk-packages.mjs';
+
 const execFile = promisify(execFileCallback);
 
 const REMOTE = 'origin';
 const MAIN_BRANCH = 'main';
-const SCOPE = '@qrcodesdk/';
 const POLL_INTERVAL_MS = 15_000;
 const TIMEOUT_MS = 20 * 60_000;
+/** @type {readonly DependencyField[]} */
 const DEPENDENCY_FIELDS = ['dependencies', 'peerDependencies', 'optionalDependencies'];
 
 const dryRun = process.argv.includes('--dry-run');
@@ -21,11 +23,35 @@ if (unknownArguments.length > 0) {
   fail(`Unknown arguments: ${unknownArguments.join(' ')}\nUsage: pnpm release:push [--dry-run]`);
 }
 
+/**
+ * @typedef {{
+ *   tag: string;
+ *   name: string;
+ *   version: string;
+ *   directory: string;
+ *   workflow: string;
+ *   commit: string;
+ *   parents: Map<string, string>;
+ * }} Release
+ * @typedef {{state: 'waiting' | 'pushed' | 'ready'; pushedAt?: number; runUrl?: string}} ReleaseStatus
+ * @typedef {{headBranch: string; headSha: string; status: string; conclusion: string; url: string}} WorkflowRun
+ * @typedef {'dependencies' | 'peerDependencies' | 'optionalDependencies'} DependencyField
+ * @typedef {{version: string} & Partial<Record<DependencyField, Record<string, string>>>} Manifest
+ */
+
+/**
+ * @param {string} command
+ * @param {readonly string[]} args
+ */
 async function run(command, args) {
   const {stdout} = await execFile(command, args, {maxBuffer: 16 * 1024 * 1024});
   return stdout.trim();
 }
 
+/**
+ * @param {string} command
+ * @param {readonly string[]} args
+ */
 async function succeeds(command, args) {
   try {
     await execFile(command, args);
@@ -35,37 +61,40 @@ async function succeeds(command, args) {
   }
 }
 
+/**
+ * @param {string} message
+ * @returns {never}
+ */
 function fail(message) {
   console.error(`\n✖ ${message}`);
   process.exit(1);
 }
 
+/** @param {string} message */
 function log(message) {
   const time = new Date().toLocaleTimeString('en-GB', {hour12: false});
   console.log(`[${time}] ${message}`);
 }
 
+/** @param {string} tag */
 function parseTag(tag) {
   const match = /^(@qrcodesdk\/[^@]+)@(\d+\.\d+\.\d+.*)$/u.exec(tag);
-  return match ? {name: match[1], version: match[2]} : undefined;
+  return match?.[1] && match[2] ? {name: match[1], version: match[2]} : undefined;
 }
 
-async function readPackageDirectories() {
-  const directories = new Map();
-  for (const entry of await readdir('packages', {withFileTypes: true})) {
-    if (!entry.isDirectory()) continue;
-    const manifestPath = path.join('packages', entry.name, 'package.json');
-    if (!existsSync(manifestPath)) continue;
-    const {name} = JSON.parse(await readFile(manifestPath, 'utf8'));
-    if (name?.startsWith(SCOPE)) directories.set(name, path.posix.join('packages', entry.name));
-  }
-  return directories;
-}
-
+/**
+ * @param {string} ref
+ * @param {string} directory
+ * @returns {Promise<Manifest>}
+ */
 async function readManifestAt(ref, directory) {
   return JSON.parse(await run('git', ['show', `${ref}:${directory}/package.json`]));
 }
 
+/**
+ * @param {string} name
+ * @param {string} version
+ */
 async function isOnNpm(name, version) {
   const response = await fetch(
     `https://registry.npmjs.org/${name.replace('/', '%2f')}/${encodeURIComponent(version)}`,
@@ -73,10 +102,13 @@ async function isOnNpm(name, version) {
   );
   if (response.status === 404) return false;
   if (!response.ok) throw new Error(`npm registry responded with ${response.status} for ${name}`);
-  return (await response.json()).version === version;
+  const published = /** @type {{version?: string}} */ (await response.json());
+  return published.version === version;
 }
 
+/** @param {Release} release */
 async function findWorkflowRun(release) {
+  /** @type {WorkflowRun[]} */
   const runs = JSON.parse(
     await run('gh', [
       'run',
@@ -100,7 +132,7 @@ const remoteTags = new Set(
   (await run('git', ['ls-remote', '--tags', REMOTE, `refs/tags/${SCOPE}*`]))
     .split('\n')
     .filter(Boolean)
-    .map((line) => line.split('\t')[1].replace(/^refs\/tags\//u, ''))
+    .map((line) => (line.split('\t')[1] ?? '').replace(/^refs\/tags\//u, ''))
     .filter((ref) => !ref.endsWith('^{}')),
 );
 const pendingTags = localTags.filter((tag) => !remoteTags.has(tag));
@@ -110,9 +142,9 @@ if (pendingTags.length === 0) {
   process.exit(0);
 }
 
-const packageDirectories = await readPackageDirectories();
+const packageDirectories = await readSdkPackageDirectories();
 
-/** @type {Map<string, {tag: string, name: string, version: string, directory: string, workflow: string, commit: string, parents: Map<string, string>}>} */
+/** @type {Map<string, Release>} */
 const releases = new Map();
 for (const tag of pendingTags) {
   const parsed = parseTag(tag);
@@ -120,7 +152,7 @@ for (const tag of pendingTags) {
   const {name, version} = parsed;
   if (releases.has(name)) {
     fail(
-      `Multiple pending tags for ${name}: ${releases.get(name).tag}, ${tag}. Push them manually.`,
+      `Multiple pending tags for ${name}: ${releases.get(name)?.tag}, ${tag}. Push them manually.`,
     );
   }
 
@@ -137,6 +169,7 @@ for (const tag of pendingTags) {
     fail(`Tag ${tag} points at a commit where ${name} has version ${manifest.version}.`);
   }
 
+  /** @type {Map<string, string>} */
   const parents = new Map();
   for (const field of DEPENDENCY_FIELDS) {
     for (const [dependency, specifier] of Object.entries(manifest[field] ?? {})) {
@@ -190,11 +223,14 @@ for (const release of releases.values()) {
   }
 }
 
+/** @param {Release} release */
 const batchParents = (release) =>
   [...release.parents.keys()].filter((parent) => releases.has(parent));
 
 // Group releases into waves for the overview and detect dependency cycles.
+/** @type {Release[][]} */
 const waves = [];
+/** @type {Set<string>} */
 const placed = new Set();
 while (placed.size < releases.size) {
   const wave = [...releases.values()].filter(
@@ -224,13 +260,27 @@ if (!(await succeeds('gh', ['auth', 'status']))) {
   fail('The GitHub CLI (gh) must be installed and logged in to watch the release workflows.');
 }
 
-/** @type {Map<string, {state: 'waiting' | 'pushed' | 'ready', pushedAt?: number, runUrl?: string}>} */
+/** @type {Map<string, ReleaseStatus>} */
 const status = new Map([...releases.keys()].map((name) => [name, {state: 'waiting'}]));
+
+/** @param {string} name */
+function statusOf(name) {
+  const current = status.get(name);
+  if (!current) throw new Error(`No release status for ${name}`);
+  return current;
+}
+
+/** @param {unknown} error */
+function errorMessage(error) {
+  if (!(error instanceof Error)) return String(error);
+  const {stderr} = /** @type {Error & {stderr?: string}} */ (error);
+  return stderr?.trim() || error.message;
+}
 
 function printSummary() {
   console.log('\nSummary:');
   for (const release of releases.values()) {
-    const {state, runUrl} = status.get(release.name);
+    const {state, runUrl} = statusOf(release.name);
     const label = {ready: 'published', pushed: 'pushed, not yet published', waiting: 'not pushed'}[
       state
     ];
@@ -238,6 +288,10 @@ function printSummary() {
   }
 }
 
+/**
+ * @param {string} message
+ * @returns {never}
+ */
 function abort(message) {
   printSummary();
   fail(message);
@@ -247,8 +301,8 @@ console.log('');
 while ([...status.values()].some(({state}) => state !== 'ready')) {
   const readyToPush = [...releases.values()].filter(
     (release) =>
-      status.get(release.name).state === 'waiting' &&
-      batchParents(release).every((parent) => status.get(parent).state === 'ready'),
+      statusOf(release.name).state === 'waiting' &&
+      batchParents(release).every((parent) => statusOf(parent).state === 'ready'),
   );
   // GitHub does not create push events when more than three tags are pushed at once.
   for (const release of readyToPush) {
@@ -256,15 +310,15 @@ while ([...status.values()].some(({state}) => state !== 'ready')) {
     try {
       await run('git', ['-c', 'push.followTags=false', 'push', REMOTE, `refs/tags/${release.tag}`]);
     } catch (error) {
-      abort(`Pushing ${release.tag} failed: ${error.stderr?.trim() || error.message}`);
+      abort(`Pushing ${release.tag} failed: ${errorMessage(error)}`);
     }
-    Object.assign(status.get(release.name), {state: 'pushed', pushedAt: Date.now()});
+    Object.assign(statusOf(release.name), {state: 'pushed', pushedAt: Date.now()});
   }
 
   await sleep(POLL_INTERVAL_MS);
 
   for (const release of releases.values()) {
-    const current = status.get(release.name);
+    const current = statusOf(release.name);
     if (current.state !== 'pushed') continue;
 
     try {
@@ -285,10 +339,11 @@ while ([...status.values()].some(({state}) => state !== 'ready')) {
         );
       }
     } catch (error) {
-      log(`${release.tag}: status check failed, retrying (${error.message})`);
+      const message = error instanceof Error ? error.message : String(error);
+      log(`${release.tag}: status check failed, retrying (${message})`);
     }
 
-    if (Date.now() - current.pushedAt > TIMEOUT_MS) {
+    if (current.pushedAt !== undefined && Date.now() - current.pushedAt > TIMEOUT_MS) {
       abort(
         `${release.name}@${release.version} did not appear on npm within ${TIMEOUT_MS / 60_000} minutes.`,
       );

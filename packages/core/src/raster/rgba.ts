@@ -1,7 +1,9 @@
 import {createQRCodeStyler} from '../drawing/styler';
+import type {QRCodeDrawingLayer} from '../drawing/types';
 import {QRCodeError} from '../error';
-import type {QRCodeColor, QRCodeMatrix, QRCodeVisualStyle} from '../types';
-import {type Color, blendPixel} from './blend';
+import {type QRCodeRGBA, parseQRCodeColor} from '../styling';
+import type {QRCodeMatrix, QRCodeVisualStyle} from '../types';
+import {blendPixel} from './blend';
 import type {RasterCenterImageRenderer} from './center-image';
 import {type Coverage, rasterizeShapePath} from './shape';
 import type {RGBAImage} from './types';
@@ -9,7 +11,15 @@ import type {RGBAImage} from './types';
 /** RGBA pixels drawn by a raster renderer, backed by a writable byte array. */
 export type RenderedRGBAImage = RGBAImage & {readonly data: Uint8Array};
 
-type PackedColor = Color & {packed: number};
+/** Pixels as one packed word each, which share the buffer of the rendered bytes. */
+type Canvas = {readonly pixels: Int32Array; readonly width: number; readonly height: number};
+
+/** How one layer's color is written: its packed word where opaque, or blended. */
+type Paint = {
+  readonly opaque: boolean;
+  readonly packed: number;
+  readonly blend: (destination: number, coverage: number) => number;
+};
 
 // 8192 x 8192 pixels. Pixels and coverage need 8 bytes per pixel, so larger output risks exhausting
 // memory instead of failing with an error.
@@ -34,85 +44,29 @@ export function createRGBARenderer(
         {details: {field: 'dimensions', value: [width, height]}},
       );
     }
-    const pixels = new Int32Array(width * height);
-    const image: RenderedRGBAImage = {width, height, data: new Uint8Array(pixels.buffer)};
+    const canvas: Canvas = {pixels: new Int32Array(width * height), width, height};
+    const image: RenderedRGBAImage = {width, height, data: new Uint8Array(canvas.pixels.buffer)};
     // The image starts transparent, so the background is copied rather than blended.
-    pixels.fill(parseColor(drawing.background).packed);
+    canvas.pixels.fill(packColor(parseQRCodeColor(drawing.background)));
 
     // Coverage from 0 upward, which the composite step clears again.
     let coverage: Float32Array | undefined;
     for (const layer of drawing.layers) {
-      const color = parseColor(layer.color);
-      const blend = createBlender(color);
-      const opaque = color.alpha === 255;
-      const {packed} = color;
-      const {rects, tiles} = layer;
-      // Fill each color layer once, including where adjacent pieces share a partially covered pixel.
-      if (tiles.length === 0 && rects.every((value) => Number.isInteger(value * scale))) {
-        for (let index = 0; index < rects.length; index += 4) {
-          const x = rects[index]! * scale;
-          const y = rects[index + 1]! * scale;
-          const startX = Math.max(0, x);
-          const endX = Math.min(width, x + rects[index + 2]! * scale);
-          const endY = Math.min(height, y + rects[index + 3]! * scale);
-          for (let row = Math.max(0, y); row < endY; row++) {
-            for (let pixel = row * width + startX, end = row * width + endX; pixel < end; pixel++) {
-              pixels[pixel] = opaque ? packed : blend(pixels[pixel]!, 1);
-            }
-          }
-        }
+      const color = parseQRCodeColor(layer.color);
+      const paint: Paint = {
+        opaque: color[3] === 255,
+        packed: packColor(color),
+        blend: createBlender(color),
+      };
+      // Whole pixels are filled directly. Each color layer is composited once, including where
+      // adjacent pieces share a partially covered pixel.
+      if (layer.tiles.length === 0 && !layer.fractional) {
+        fillRects(canvas, layer.rects, scale, paint);
         continue;
       }
-      coverage ??= new Float32Array(pixels.length);
-      // Rows that the layer covers, to composite.
-      let top = height;
-      let bottom = 0;
-      for (let index = 0; index < rects.length; index += 4) {
-        const y = rects[index + 1]! * scale;
-        const rectHeight = rects[index + 3]! * scale;
-        top = Math.min(top, Math.max(0, Math.floor(y)));
-        bottom = Math.max(bottom, Math.min(height, Math.ceil(y + rectHeight)));
-        coverRect(
-          coverage,
-          width,
-          height,
-          rects[index]! * scale,
-          y,
-          rects[index + 2]! * scale,
-          rectHeight,
-        );
-      }
-      for (const [path, positions] of tiles) {
-        let tile: Coverage | undefined;
-        let lastX = Number.NaN;
-        let lastY = Number.NaN;
-        for (let index = 0; index < positions.length; index += 2) {
-          const pixelX = positions[index]! * scale;
-          const pixelY = positions[index + 1]! * scale;
-          const originX = Math.floor(pixelX);
-          const originY = Math.floor(pixelY);
-          const offsetX = pixelX - originX;
-          const offsetY = pixelY - originY;
-          if (offsetX !== lastX || offsetY !== lastY) {
-            lastX = offsetX;
-            lastY = offsetY;
-            const key = `${path.data}:${offsetX},${offsetY}`;
-            tile = coverages.get(key);
-            if (!tile)
-              coverages.set(key, (tile = rasterizeShapePath(path.data, scale, offsetX, offsetY)));
-          }
-          top = Math.min(top, Math.max(0, originY + tile!.y));
-          bottom = Math.max(bottom, Math.min(height, originY + tile!.y + tile!.height));
-          blitCoverage(width, height, coverage, tile!, originX, originY);
-        }
-      }
-      for (let index = top * width; index < bottom * width; index++) {
-        const value = coverage[index]!;
-        if (value === 0) continue;
-        coverage[index] = 0;
-        if (value >= 1 && opaque) pixels[index] = packed;
-        else pixels[index] = blend(pixels[index]!, Math.min(1, value));
-      }
+      coverage ??= new Float32Array(canvas.pixels.length);
+      const [top, bottom] = accumulateCoverage(canvas, coverage, layer, scale, coverages);
+      composite(canvas, coverage, top, bottom, paint);
     }
 
     centerImage?.draw(image, drawing);
@@ -120,24 +74,109 @@ export function createRGBARenderer(
   };
 }
 
-function parseColor(color: QRCodeColor): PackedColor {
-  const channel = (index: number) => Number.parseInt(color.slice(index, index + 2), 16);
-  const bytes = new Uint8Array([
-    channel(1),
-    channel(3),
-    channel(5),
-    color.length === 9 ? channel(7) : 255,
-  ]);
-  const [red, green, blue, alpha] = bytes as unknown as [number, number, number, number];
-  // Reading the bytes back as one word keeps the packed value independent of endianness.
-  return {red, green, blue, alpha, packed: new Int32Array(bytes.buffer)[0]!};
+/** Reads the color's bytes back as one word, which keeps it independent of endianness. */
+function packColor(color: QRCodeRGBA): number {
+  return new Int32Array(Uint8Array.from(color).buffer)[0]!;
+}
+
+/** Fills rectangles that cover whole pixels. */
+function fillRects(
+  {pixels, width, height}: Canvas,
+  rects: readonly number[],
+  scale: number,
+  {opaque, packed, blend}: Paint,
+): void {
+  for (let index = 0; index < rects.length; index += 4) {
+    const x = rects[index]! * scale;
+    const y = rects[index + 1]! * scale;
+    const startX = Math.max(0, x);
+    const endX = Math.min(width, x + rects[index + 2]! * scale);
+    const endY = Math.min(height, y + rects[index + 3]! * scale);
+    for (let row = Math.max(0, y); row < endY; row++) {
+      for (let pixel = row * width + startX, end = row * width + endX; pixel < end; pixel++) {
+        pixels[pixel] = opaque ? packed : blend(pixels[pixel]!, 1);
+      }
+    }
+  }
+}
+
+/**
+ * Adds the layer's rectangles and shaped tiles to the coverage, and returns the range of rows it
+ * covers.
+ */
+function accumulateCoverage(
+  {width, height}: Canvas,
+  coverage: Float32Array,
+  {rects, tiles}: QRCodeDrawingLayer,
+  scale: number,
+  coverages: Map<string, Coverage>,
+): [top: number, bottom: number] {
+  let top = height;
+  let bottom = 0;
+  for (let index = 0; index < rects.length; index += 4) {
+    const y = rects[index + 1]! * scale;
+    const rectHeight = rects[index + 3]! * scale;
+    top = Math.min(top, Math.max(0, Math.floor(y)));
+    bottom = Math.max(bottom, Math.min(height, Math.ceil(y + rectHeight)));
+    coverRect(
+      coverage,
+      width,
+      height,
+      rects[index]! * scale,
+      y,
+      rects[index + 2]! * scale,
+      rectHeight,
+    );
+  }
+  for (const [path, positions] of tiles) {
+    let tile: Coverage | undefined;
+    let lastX = Number.NaN;
+    let lastY = Number.NaN;
+    for (let index = 0; index < positions.length; index += 2) {
+      const pixelX = positions[index]! * scale;
+      const pixelY = positions[index + 1]! * scale;
+      const originX = Math.floor(pixelX);
+      const originY = Math.floor(pixelY);
+      const offsetX = pixelX - originX;
+      const offsetY = pixelY - originY;
+      if (offsetX !== lastX || offsetY !== lastY) {
+        lastX = offsetX;
+        lastY = offsetY;
+        const key = `${path.data}:${offsetX},${offsetY}`;
+        tile = coverages.get(key);
+        if (!tile)
+          coverages.set(key, (tile = rasterizeShapePath(path.data, scale, offsetX, offsetY)));
+      }
+      top = Math.min(top, Math.max(0, originY + tile!.y));
+      bottom = Math.max(bottom, Math.min(height, originY + tile!.y + tile!.height));
+      blitCoverage(width, height, coverage, tile!, originX, originY);
+    }
+  }
+  return [top, bottom];
+}
+
+/** Paints the covered pixels of rows `top` to `bottom` and clears their coverage. */
+function composite(
+  {pixels, width}: Canvas,
+  coverage: Float32Array,
+  top: number,
+  bottom: number,
+  {opaque, packed, blend}: Paint,
+): void {
+  for (let index = top * width; index < bottom * width; index++) {
+    const value = coverage[index]!;
+    if (value === 0) continue;
+    coverage[index] = 0;
+    if (value >= 1 && opaque) pixels[index] = packed;
+    else pixels[index] = blend(pixels[index]!, Math.min(1, value));
+  }
 }
 
 /**
  * Returns a function that blends the color over one packed pixel. Most pixels share few
  * destination colors, so the result for the last destination is kept for each multiple of 1/16.
  */
-function createBlender(color: Color): (destination: number, coverage: number) => number {
+function createBlender(color: QRCodeRGBA): Paint['blend'] {
   const pixel = new Int32Array(1);
   const image: RenderedRGBAImage = {width: 1, height: 1, data: new Uint8Array(pixel.buffer)};
   const destinations = new Float64Array(17).fill(Number.NaN);

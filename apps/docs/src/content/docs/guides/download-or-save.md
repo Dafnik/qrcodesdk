@@ -67,7 +67,7 @@ qrcode('https://qrcodesdk.dev').render(
 For a raster file, wrap an Image renderer with `QRCodeDownloadImageRenderer()`:
 
 ```ts
-import {QRCodeDownloadImageRenderer} from '@qrcodesdk/browser/image';
+import {QRCodeDownloadImageRenderer} from '@qrcodesdk/browser/download';
 import {QRCodePNGImageRenderer} from '@qrcodesdk/browser/png';
 import {qrcode} from '@qrcodesdk/core';
 

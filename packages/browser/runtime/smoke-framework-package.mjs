@@ -1,7 +1,6 @@
 import assert from 'node:assert/strict';
-import {spawn} from 'node:child_process';
 import {createReadStream} from 'node:fs';
-import {copyFile, cp, mkdtemp, readdir, rm, stat} from 'node:fs/promises';
+import {copyFile, cp, mkdtemp, rm, stat} from 'node:fs/promises';
 import {createServer} from 'node:http';
 import {tmpdir} from 'node:os';
 import path from 'node:path';
@@ -9,24 +8,24 @@ import process from 'node:process';
 import {fileURLToPath} from 'node:url';
 import {chromium} from 'playwright';
 
+import {
+  findTarballs,
+  logSuccess,
+  readFixtureVersions,
+  run,
+} from '../../core-testing/runtime/smoke-helpers.mjs';
+
 const framework = process.env['QRCODESDK_FRAMEWORK'];
 const frameworkVersion = process.env['QRCODESDK_FRAMEWORK_VERSION'];
 const packageDirectory = process.env['QRCODESDK_PACKAGES'];
-const supportedVersions = {
-  angular: new Set(['20', '21', '22']),
-  next: new Set(['15', '16']),
-  react: new Set(['18', '19']),
-  svelte: new Set(['5.0', '5.56']),
-  vue: new Set(['3.3', '3.5']),
-};
+const runtimeDirectory = path.dirname(fileURLToPath(import.meta.url));
+const fixturesDirectory = path.join(runtimeDirectory, 'fixtures');
+// Every `<framework>-<version>` fixture directory is a supported version.
+const supportedVersions = await readFixtureVersions(fixturesDirectory);
 
-function logSuccess(message) {
-  globalThis.console.log(`  ✓ ${message}`);
-}
-
-assert.ok(framework && supportedVersions[framework], `Unsupported framework: ${framework}`);
+assert.ok(framework && supportedVersions.has(framework), `Unsupported framework: ${framework}`);
 assert.ok(
-  frameworkVersion && supportedVersions[framework].has(frameworkVersion),
+  frameworkVersion && supportedVersions.get(framework).has(frameworkVersion),
   `Unsupported ${framework} version: ${frameworkVersion}`,
 );
 assert.ok(packageDirectory, 'QRCODESDK_PACKAGES must point to the packed package directory');
@@ -43,12 +42,7 @@ globalThis.console.log(
   `Testing installed @qrcodesdk/${packageName} package with ${frameworkName} ${frameworkVersion}`,
 );
 
-const repositoryDirectory = path.resolve(
-  path.dirname(fileURLToPath(import.meta.url)),
-  '..',
-  '..',
-  '..',
-);
+const repositoryDirectory = path.resolve(runtimeDirectory, '..', '..', '..');
 const temporaryDirectory = await mkdtemp(
   path.join(tmpdir(), `qrcodesdk-${framework}-${frameworkVersion}-`),
 );
@@ -60,7 +54,6 @@ try {
   const tarballs = await findTarballs(packageDirectory, ['core', 'browser', packageName]);
   logSuccess('found exactly one packed tarball for each required QRCodeSDK package');
 
-  const fixturesDirectory = path.join(path.dirname(fileURLToPath(import.meta.url)), 'fixtures');
   const templateDirectory =
     framework === 'next'
       ? path.join(repositoryDirectory, 'packages', 'react', 'runtime', 'next-app')
@@ -88,8 +81,10 @@ try {
     }
   }
 
+  const npmEnvironment = {npm_config_yes: 'true'};
   await run('npm', ['ci', '--ignore-scripts', '--strict-peer-deps', '--no-audit', '--no-fund'], {
     cwd: consumerDirectory,
+    env: npmEnvironment,
   });
   // Keep using the fixture lockfile when adding the local tarballs.
   await run(
@@ -103,12 +98,12 @@ try {
       '--no-fund',
       ...tarballs,
     ],
-    {cwd: consumerDirectory},
+    {cwd: consumerDirectory, env: npmEnvironment},
   );
 
   logSuccess(`created a ${frameworkName} consumer and installed the packed packages`);
 
-  await run('npm', ['run', 'build'], {cwd: consumerDirectory});
+  await run('npm', ['run', 'build'], {cwd: consumerDirectory, env: npmEnvironment});
   logSuccess('framework consumer builds successfully');
 
   const outputDirectory =
@@ -286,54 +281,6 @@ try {
 } finally {
   await Promise.allSettled([browser?.close(), closeServer(server)]);
   await rm(temporaryDirectory, {recursive: true, force: true});
-}
-
-async function findTarballs(directory, packageNames) {
-  const entries = await readdir(directory);
-
-  return packageNames.map((packageName) => {
-    const prefix = `qrcodesdk-${packageName}-`;
-    const matches = entries.filter(
-      (entry) =>
-        entry.startsWith(prefix) &&
-        /^\d/u.test(entry.slice(prefix.length)) &&
-        entry.endsWith('.tgz'),
-    );
-
-    assert.equal(
-      matches.length,
-      1,
-      `Expected exactly one ${packageName} tarball in ${directory}, found ${matches.length}`,
-    );
-
-    return path.join(directory, matches[0]);
-  });
-}
-
-function run(command, arguments_, options) {
-  return new Promise((resolve, reject) => {
-    const child = spawn(command, arguments_, {
-      ...options,
-      env: {...process.env, CI: 'true', npm_config_yes: 'true'},
-      stdio: 'inherit',
-    });
-
-    child.on('error', reject);
-    child.on('exit', (code, signal) => {
-      if (code === 0) {
-        resolve();
-        return;
-      }
-
-      reject(
-        new Error(
-          `${command} ${arguments_.join(' ')} failed with ${
-            signal ? `signal ${signal}` : `exit code ${code}`
-          }`,
-        ),
-      );
-    });
-  });
 }
 
 async function serve(directory) {

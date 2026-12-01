@@ -1,5 +1,4 @@
-import {QRCodeError} from '../error';
-import {throwInvalid} from '../options';
+import {invalidPayload, payloadTooLarge, throwInvalid} from '../options';
 import type {
   QRCodePayload,
   QRCodeSegment,
@@ -8,10 +7,10 @@ import type {
   QRCodeVersion,
 } from '../types';
 import {ECC_LEVELS_MAP} from './error-correction';
+import {ERROR_CORRECTION_LEVELS, resolveErrorCorrectionLevel} from './error-correction-level';
 import {getNumberOfAvailableBitsForData} from './get-number-of-available-bits-for-data';
 import {type QRCodeKanjiLookup, resolveKanjiLookup, throwMissingKanji} from './kanji';
-import {resolveMode} from './mode';
-import {createSingleSegment, getSegmentsBitLength} from './segments';
+import {encodeSingleSegment, getSegmentsBitLength} from './segments';
 import type {QRCodeErrorCorrectionLevelValue, QRCodeResolvedMatrixOptions} from './types';
 
 export function resolveQRCodeMatrixOptions(
@@ -22,6 +21,19 @@ export function resolveQRCodeMatrixOptions(
     throw invalidPayload({payload});
   }
   const {eci = false, mask, version: requestedVersion} = options;
+  if (
+    requestedVersion !== undefined &&
+    !(Number.isInteger(requestedVersion) && requestedVersion >= 1 && requestedVersion <= 40)
+  ) {
+    throwInvalid('version', 'an integer from 1 to 40', requestedVersion);
+  }
+  if (mask !== undefined && !(Number.isInteger(mask) && mask >= 0 && mask <= 7)) {
+    throwInvalid('mask', 'an integer from 0 to 7', mask);
+  }
+  const errorCorrectionLevel =
+    ECC_LEVELS_MAP[
+      ERROR_CORRECTION_LEVELS[resolveErrorCorrectionLevel(options.errorCorrectionLevel)]!
+    ];
   if (options.segmenter !== undefined && typeof options.segmenter !== 'function') {
     throwInvalid('segmenter', 'a function', options.segmenter);
   }
@@ -30,27 +42,16 @@ export function resolveQRCodeMatrixOptions(
 
   let forcedSegments: QRCodeResolvedMatrixOptions['segments'] | undefined;
   if (!options.segmenter || (options.mode !== undefined && options.mode !== 'auto')) {
-    const segment = createSingleSegment(
-      resolveMode(payload, options.mode, kanjiLookup),
-      payload,
-      kanjiLookup,
-    );
-    if (!segment) throw invalidPayload({payload, mode: options.mode});
-    forcedSegments = [segment];
+    forcedSegments = [encodeSingleSegment(payload, options.mode, kanjiLookup)];
   }
   const segmentsFor = (version: QRCodeVersion) =>
     createSegments(options.segmenter!, payload, version, eci, options.kanji, kanjiLookup);
-
-  const errorCorrectionLevel =
-    ECC_LEVELS_MAP[(options.errorCorrectionLevel ?? 'M') as keyof typeof ECC_LEVELS_MAP];
 
   let resolved: Pick<QRCodeResolvedMatrixOptions, 'segments' | 'version'> | undefined;
   if (requestedVersion !== undefined) {
     const segments = forcedSegments ?? segmentsFor(requestedVersion);
     if (!segmentsFitVersion(segments, requestedVersion, errorCorrectionLevel, eci)) {
-      throw new QRCodeError('PAYLOAD_TOO_LARGE', 'QRCode: Payload too large', {
-        details: {version: requestedVersion},
-      });
+      throw payloadTooLarge({version: requestedVersion});
     }
     resolved = {segments, version: requestedVersion};
   } else {
@@ -64,14 +65,10 @@ export function resolveQRCodeMatrixOptions(
         resolved = {segments, version};
       }
     }
-    if (!resolved) throw new QRCodeError('PAYLOAD_TOO_LARGE', 'QRCode: Payload too large');
+    if (!resolved) throw payloadTooLarge();
   }
 
   return {...resolved, errorCorrectionLevel, mask, eci};
-}
-
-function invalidPayload(details: Record<string, unknown>): QRCodeError {
-  return new QRCodeError('INVALID_PAYLOAD', 'QRCode: Invalid payload format', {details});
 }
 
 export function segmentsFitVersion(
@@ -112,13 +109,7 @@ function createSegments(
     }
     if (mode === 'kanji' && !kanjiLookup) throwMissingKanji();
     text += segmentText;
-    const encodedSegment = createSingleSegment(
-      resolveMode(segmentText, mode),
-      segmentText,
-      kanjiLookup,
-    );
-    if (!encodedSegment) throw invalidPayload({payload: segmentText, mode});
-    return encodedSegment;
+    return encodeSingleSegment(segmentText, mode, kanjiLookup);
   });
   if (text !== value) throw invalidPayload({payload});
   return encoded;

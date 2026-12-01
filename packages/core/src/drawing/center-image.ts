@@ -21,12 +21,12 @@ export type QRCodeCenterImagePlacement = {
 
 /**
  * Fits the image inside a square sized from the shorter side of the symbol. Clears the modules
- * touched by the fitted image and its padding.
+ * touched by the fitted image and its padding. The aspect ratio is the image width divided by its
+ * height, or a function that reads it whenever the image is placed.
  */
 export function createQRCodeCenterImagePlacement(
   layout?: QRCodeCenterImageLayout,
-  aspectRatio = 1,
-  readAspectRatio?: () => number,
+  aspectRatio: number | (() => number) = 1,
 ): QRCodeCenterImagePlacement {
   const size = layout?.size ?? 0.3;
   const padding = layout?.padding ?? 1;
@@ -37,13 +37,13 @@ export function createQRCodeCenterImagePlacement(
   if (!Number.isFinite(padding) || padding < 0) {
     throwInvalid('centerImage.padding', 'a non-negative finite number', padding);
   }
-  if (!Number.isFinite(aspectRatio) || aspectRatio <= 0) {
+  if (typeof aspectRatio !== 'function' && !(Number.isFinite(aspectRatio) && aspectRatio > 0)) {
     throwInvalid('centerImage.aspectRatio', 'a positive finite number', aspectRatio);
   }
   // Image box in matrix coordinates.
   const box = (moduleWidth: number, moduleHeight: number): QRCodeCenterImageBox => {
     const side = Math.min(moduleWidth, moduleHeight) * size;
-    const ratio = readAspectRatio?.() ?? aspectRatio;
+    const ratio = typeof aspectRatio === 'function' ? aspectRatio() : aspectRatio;
     const width = side * Math.min(1, ratio);
     const height = side / Math.max(1, ratio);
     return {x: (moduleWidth - width) / 2, y: (moduleHeight - height) / 2, width, height};

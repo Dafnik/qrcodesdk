@@ -3,7 +3,6 @@ import {afterEach, describe, test} from 'node:test';
 
 import {cliPlaygroundOptions, defaultCliOptions, resetCliOptions} from './cli-playground.ts';
 import {
-  createPlaygroundSVGOptions,
   defaultPlaygroundOptions,
   playgroundOpenSections,
   playgroundOptions,
@@ -19,6 +18,7 @@ import {
   pickRandomPreset,
   playgroundPresets,
 } from './playground-presets.ts';
+import {createPlaygroundSVGOptions} from './playground-renderer-options.ts';
 import {hasQRCodeError} from './qrcode-error-checker.ts';
 
 afterEach(() => {

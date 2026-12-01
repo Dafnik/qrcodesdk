@@ -3,34 +3,27 @@ import {type QRCodeSVGOptions, QRCodeSVGRenderer, qrcode} from '@qrcodesdk/core'
 import {forwardRef, useImperativeHandle, useMemo} from 'react';
 
 import type {QRCodeBaseProps, QRCodeDownloadHandle} from './types';
-import {splitOptions} from './split-options';
+import {useQRCodeOptions} from './use-qrcode-options';
 
 export type QRCodeSVGProps = QRCodeBaseProps<QRCodeSVGOptions>;
 
 export const QRCodeSVG = /* @__PURE__ */ forwardRef<QRCodeDownloadHandle, QRCodeSVGProps>(
   function QRCodeSVG({payload, options, ...wrapperProps}, ref) {
-    const [matrixOptions, rendererOptions] = useMemo(() => splitOptions(options), [options]);
+    const [matrixOptions, rendererOptions] = useQRCodeOptions(options);
+    const builder = useMemo(() => qrcode(payload).options(matrixOptions), [payload, matrixOptions]);
     const svgRenderer = useMemo(() => QRCodeSVGRenderer(rendererOptions), [rendererOptions]);
-    const svg = useMemo(
-      () => qrcode(payload).options(matrixOptions).render(svgRenderer),
-      [payload, matrixOptions, svgRenderer],
-    );
+    const svg = useMemo(() => builder.render(svgRenderer), [builder, svgRenderer]);
 
     useImperativeHandle(
       ref,
       () => ({
         download(filename?: string) {
-          qrcode(payload)
-            .options(matrixOptions)
-            .render(
-              QRCodeDownloadSVGRenderer({
-                renderer: svgRenderer,
-                filename,
-              }),
-            );
+          if (typeof document === 'undefined') return;
+
+          builder.render(QRCodeDownloadSVGRenderer({renderer: svgRenderer, filename}));
         },
       }),
-      [payload, matrixOptions, svgRenderer],
+      [builder, svgRenderer],
     );
 
     return <div {...wrapperProps} dangerouslySetInnerHTML={{__html: svg}} />;

@@ -1,5 +1,6 @@
 import type {QRCodeColor} from '@qrcodesdk/core';
 
+import {DEFAULT_BACKGROUND, DEFAULT_FOREGROUND} from '../../utils/qrcode-values.ts';
 import {updateCliOptions} from './cli-playground.ts';
 import {
   type PlaygroundOptions,
@@ -17,9 +18,6 @@ export interface PlaygroundPreset extends PlaygroundStyleState {
   foreground?: QRCodeColor;
   background?: QRCodeColor;
 }
-
-const DEFAULT_FOREGROUND: QRCodeColor = '#000000';
-const DEFAULT_BACKGROUND: QRCodeColor = '#FFFFFF';
 
 /**
  * Visual presets for the playground. App presets are inspired by the brand palettes but use darker

@@ -28,6 +28,8 @@ export type QRCodeDrawingLayer = {
   readonly color: QRCodeColor;
   /** Filled rectangles as flat x, y, width, height values. */
   readonly rects: readonly number[];
+  /** Whether any rectangle has a fractional position or size, so its edges need antialiasing. */
+  readonly fractional: boolean;
   /** Shaped pieces: one path and the flat x, y positions of its top-left corners. */
   readonly tiles: readonly (readonly [path: PreparedShapePath, positions: readonly number[]])[];
 };

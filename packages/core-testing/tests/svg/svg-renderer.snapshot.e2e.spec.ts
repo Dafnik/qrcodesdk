@@ -5,7 +5,7 @@ import {describe, test} from 'vitest';
 import {QRCodeSVGRenderer, qrcode, svgCenterImage} from '@qrcodesdk/core';
 
 import {QR_CODE_RENDER_FIXTURES, fixtureImageDataURL} from '../../src';
-import {expectSvgToMatchFileSnapshot} from './svg-helpers';
+import {expectFileSnapshot} from '../../src/snapshots';
 
 const SNAPSHOT_DIR = fileURLToPath(new URL('../__snapshots__/svg', import.meta.url));
 
@@ -13,7 +13,7 @@ const SNAPSHOT_DIR = fileURLToPath(new URL('../__snapshots__/svg', import.meta.u
 describe('QRCodeSVGRenderer snapshots', () => {
   test.each(QR_CODE_RENDER_FIXTURES)('matches $id SVG snapshot', (fixture) => {
     const {centerImage} = fixture;
-    expectSvgToMatchFileSnapshot(
+    expectFileSnapshot(
       qrcode(fixture.payload)
         .options(fixture.matrix)
         .render(

@@ -50,14 +50,14 @@ export const group: WorkloadGroup = {
       features: ['matrix'],
       setup: () => prepare(version),
       run: ({modules, base, codewords}) =>
-        fillDataInMatrix(modules, base.roles, base.size, codewords),
+        fillDataInMatrix(modules, base.roles, base.width, codewords),
     }),
     workload({
       id: `stages/apply-mask-v${version}`,
       title: `Version ${version}: apply mask`,
       features: ['matrix'],
       setup: () => prepare(version),
-      run: ({modules, base}) => applyMaskToMatrix(modules, base.roles, base.size, 0),
+      run: ({modules, base}) => applyMaskToMatrix(modules, base.roles, base.width, 0),
     }),
     workload({
       id: `stages/evaluate-mask-v${version}`,
@@ -65,17 +65,17 @@ export const group: WorkloadGroup = {
       features: ['matrix'],
       setup: () => {
         const state = prepare(version);
-        fillDataInMatrix(state.modules, state.base.roles, state.base.size, state.codewords);
-        applyMaskToMatrix(state.modules, state.base.roles, state.base.size, 0);
+        fillDataInMatrix(state.modules, state.base.roles, state.base.width, state.codewords);
+        applyMaskToMatrix(state.modules, state.base.roles, state.base.width, 0);
         fillFormatInformationInMatrix(
           state.modules,
-          state.base.size,
+          state.base.width,
           state.resolved.errorCorrectionLevel,
           0,
         );
         return state;
       },
-      run: ({modules, base}) => evaluateMatrix(modules, base.size),
+      run: ({modules, base}) => evaluateMatrix(modules, base.width),
     }),
     workload({
       id: `stages/fill-format-v${version}`,
@@ -83,7 +83,7 @@ export const group: WorkloadGroup = {
       features: ['matrix'],
       setup: () => prepare(version),
       run: ({modules, base, resolved}) =>
-        fillFormatInformationInMatrix(modules, base.size, resolved.errorCorrectionLevel, 0),
+        fillFormatInformationInMatrix(modules, base.width, resolved.errorCorrectionLevel, 0),
     }),
     workload({
       id: `stages/assemble-v${version}`,

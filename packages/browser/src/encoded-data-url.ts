@@ -1,7 +1,7 @@
-import type {ɵRGBAImage as RGBAImage} from '@qrcodesdk/core/internal/webp';
+import type {ɵRGBAImage as RGBAImage} from '@qrcodesdk/core/internal/raster';
 
 /** Encodes Canvas pixels with a bundled encoder, which behaves the same in every browser. */
-export function encodeCanvas(
+export function encodeCanvasDataURL(
   canvas: HTMLCanvasElement,
   mimeType: string,
   encode: (image: RGBAImage) => Uint8Array,

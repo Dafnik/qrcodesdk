@@ -90,7 +90,34 @@ describe.each(IMAGE_RENDERERS)('$format image renderer', (renderer) => {
 
     try {
       expect(() => createRenderer()(matrixFromRows([[1]]))).toThrow(
-        expect.objectContaining({code: 'RENDER_FAILED'}),
+        expect.objectContaining({
+          code: 'RENDER_FAILED',
+          message: expect.stringContaining('origin-clean'),
+        }),
+      );
+    } finally {
+      HTMLCanvasElement.prototype.toDataURL = toDataURL;
+      CanvasRenderingContext2D.prototype.getImageData = getImageData;
+    }
+  });
+
+  test('reports other canvas encoding failures without blaming the canvas origin', () => {
+    const toDataURL = HTMLCanvasElement.prototype.toDataURL;
+    const getImageData = CanvasRenderingContext2D.prototype.getImageData;
+    const cause = new RangeError('out of memory');
+    const fail = () => {
+      throw cause;
+    };
+    HTMLCanvasElement.prototype.toDataURL = fail;
+    CanvasRenderingContext2D.prototype.getImageData = fail;
+
+    try {
+      expect(() => createRenderer()(matrixFromRows([[1]]))).toThrow(
+        expect.objectContaining({
+          code: 'RENDER_FAILED',
+          message: 'QR code image rendering failed',
+          cause,
+        }),
       );
     } finally {
       HTMLCanvasElement.prototype.toDataURL = toDataURL;

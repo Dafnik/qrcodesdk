@@ -1,5 +1,4 @@
 import assert from 'node:assert/strict';
-import {readFileSync} from 'node:fs';
 import {describe, test} from 'vitest';
 
 import {type QRCodeMask, type QRCodeSegmenter, type QRCodeVersion, qrcode} from '@qrcodesdk/core';
@@ -8,6 +7,13 @@ import {QR_CODE_MODULE_ROLES} from '@qrcodesdk/core/matrix';
 import {type QRCodeMicroVersion, microQR} from '@qrcodesdk/core/micro';
 
 import {QR_CODE_EXPLAIN_ROLE_ORDER, explainQRCode} from './qrcode-analyzer.ts';
+import {
+  anatomyLegendItems,
+  anatomyTargetAt,
+  darkModulesPath,
+  quietZoneRects,
+  resolvedOptionLabels,
+} from './qrcode-anatomy.ts';
 
 describe('explainQRCode', () => {
   test('classifies every matrix module using QR placement rules', () => {
@@ -215,7 +221,7 @@ describe('explainQRCode', () => {
 
   test('reports a standard QR code when a Micro QR code falls back', () => {
     const payload = 'https://qrcodesdk.dev';
-    assert.throws(() => explainQRCode({payload, micro: true}), /Payload too large/);
+    assert.throws(() => explainQRCode({payload, micro: true}), /payload is too large/);
     const explanation = explainQRCode({payload, micro: true, microFallback: true});
     assert.equal(explanation.symbol, 'standard');
     assert.equal(explanation.microFallback, true);
@@ -223,25 +229,72 @@ describe('explainQRCode', () => {
     assert.equal(explanation.version, 2);
   });
 
+  test('defaults the quiet zone and module size like the renderers', () => {
+    const micro = explainQRCode({payload: '1', micro: true});
+    assert.equal(micro.symbol, 'micro');
+    assert.equal(micro.quietZone, 2);
+    assert.equal(micro.moduleSize, 5);
+    assert.equal(micro.viewSize, micro.matrix.width + 4);
+    assert.equal(explainQRCode({payload: '1'}).quietZone, 4);
+    // A Micro QR code that falls back to a standard one takes the standard quiet zone.
+    const fallback = explainQRCode({
+      payload: 'https://qrcodesdk.dev',
+      micro: true,
+      microFallback: true,
+    });
+    assert.equal(fallback.quietZone, 4);
+  });
+
   test('validates matrix and styling inputs through public APIs', () => {
-    assert.throws(() => explainQRCode({payload: 'ABC', mode: 'numeric'}), /Invalid payload format/);
+    assert.throws(() => explainQRCode({payload: 'ABC', mode: 'numeric'}), /payload is invalid/);
     assert.throws(() => explainQRCode({payload: '1', moduleSize: 0}), /moduleSize/);
     assert.throws(() => explainQRCode({payload: '1', quietZone: -1}), /quietZone/);
   });
 });
 
-test('the Angular explainer exposes modules for pointer inspection', () => {
-  const component = readFileSync(new URL('../angular/qrcode-explain.ts', import.meta.url), 'utf8');
+describe('QR code anatomy', () => {
+  const explanation = explainQRCode({payload: '1', micro: true, microVersion: 'M1'});
 
-  assert.match(component, /qr\.quietZone\b/);
-  assert.match(component, /module\.column \+ qr\.quietZone/);
-  assert.match(component, /module\.row \+ qr\.quietZone/);
-  assert.match(component, /\[attr\.data-group\]="module\.groupId"/);
-  assert.match(component, /\[attr\.data-role\]="module\.role"/);
-  assert.match(component, /\[attr\.data-row\]="module\.row"/);
-  assert.match(component, /\[attr\.data-column\]="module\.column"/);
-  assert.match(component, /closest<SVGElement>\('\[data-group\]'\)/);
-  assert.match(component, /element\.dataset\['group'\]/);
+  test('hit-tests modules and the quiet zone in view box units', () => {
+    const {quietZone, viewSize} = explanation;
+    assert.equal(anatomyTargetAt(explanation, 0.5, 0.5)?.role, 'quiet-zone');
+    assert.equal(anatomyTargetAt(explanation, viewSize - 0.5, quietZone + 3)?.role, 'quiet-zone');
+    const target = anatomyTargetAt(explanation, quietZone + 3.5, quietZone + 2.25);
+    assert.equal(target?.module, explanation.moduleGrid[2]![3]);
+    assert.equal(target?.id, target?.module?.role);
+    assert.equal(anatomyTargetAt(explanation, -0.1, 1), undefined);
+    assert.equal(anatomyTargetAt(explanation, viewSize, 1), undefined);
+
+    const withoutQuietZone = explainQRCode({payload: '1', micro: true, quietZone: 0});
+    assert.equal(anatomyTargetAt(withoutQuietZone, 0, 0)?.role, 'functional');
+  });
+
+  test('draws every dark module once in the base path', () => {
+    let area = 0;
+    for (const [, width] of darkModulesPath(explanation).matchAll(/h(\d+)v1/g)) {
+      area += Number(width);
+    }
+    assert.equal(area, explanation.modules.filter(({value}) => value === 1).length);
+  });
+
+  test('labels the resolved options and the legend once per role', () => {
+    assert.deepEqual(resolvedOptionLabels(explanation), [
+      'Micro QR',
+      'M1',
+      'numeric',
+      'Error detection only',
+      `Mask ${String(explanation.mask)}`,
+      '11×11 modules',
+    ]);
+    const legend = anatomyLegendItems(explanation);
+    assert.deepEqual(
+      legend.map(({role}) => role),
+      ['quiet-zone', 'functional', 'encoded'],
+    );
+    assert.equal(legend[0]!.label, 'Quiet zone');
+    assert.equal(legend[0]!.count, 15 ** 2 - 11 ** 2);
+    assert.equal(quietZoneRects(explanation).length, 4);
+  });
 });
 
 function byPlacement(

@@ -9,35 +9,52 @@ import {
   type QRCodeTextRendererOptions,
   qrcode,
 } from '@qrcodesdk/core';
-import {microQR} from '@qrcodesdk/core/micro';
-import {rMQR} from '@qrcodesdk/core/rmqr';
-import {automaticSegmenter} from '@qrcodesdk/core/segmenter';
 
 import {createPackageManagerCommands} from '../../utils/package-manager-commands.mjs';
 import {
+  DEFAULT_BACKGROUND,
+  DEFAULT_ERROR_CORRECTION_LEVEL,
+  DEFAULT_FOREGROUND,
+  colorsEqual,
+  isOneOf,
+  isQRCodeColor,
+} from '../../utils/qrcode-values.ts';
+import {
   applyWithPlaygroundKanji,
   assertPlaygroundKanjiAvailable,
-  playgroundKanjiTable,
   playgroundUsesKanji,
 } from './playground-kanji.ts';
-import {type PlaygroundOptions, playgroundOptions} from './playground-options.ts';
+import {
+  type PlaygroundMatrixInput,
+  playgroundMatrixOptions,
+  resolvePlaygroundMatrix,
+} from './playground-matrix.ts';
+import {playgroundOptions} from './playground-options.ts';
 
-export type CliLauncher = 'npm' | 'installed' | 'pnpm' | 'viteplus' | 'bun' | 'yarn';
+export const CLI_LAUNCHERS = ['npm', 'installed', 'pnpm', 'viteplus', 'bun', 'yarn'] as const;
+export const CLI_FORMATS = ['text', 'svg'] as const;
+export const CLI_LAYOUTS = ['compact', 'full'] as const;
+export const CLI_ANSI_MODES = ['off', 'blocks', 'background'] as const;
+export type CliLauncher = (typeof CLI_LAUNCHERS)[number];
+
+/** The CLI has no Micro QR fallback. */
 export interface CliPlaygroundOptions
   extends
     Omit<QRCodeStandardMatrixOptions, 'kanji'>,
-    Pick<PlaygroundOptions, 'micro' | 'microVersion' | 'microMask' | 'rmqr' | 'rmqrVersion'> {
-  optimizeSegments?: boolean;
+    Pick<
+      PlaygroundMatrixInput,
+      'micro' | 'microVersion' | 'microMask' | 'rmqr' | 'rmqrVersion' | 'optimizeSegments'
+    > {
   /** Adds `--kanji`, so auto mode and optimized segments can use Kanji mode. */
   kanji?: boolean;
   payload: string;
   launcher: CliLauncher;
-  format: 'text' | 'svg';
+  format: (typeof CLI_FORMATS)[number];
   outputPath: string;
   moduleSize: number;
   quietZone: number;
-  layout: 'compact' | 'full';
-  ansi: 'off' | 'blocks' | 'background';
+  layout: (typeof CLI_LAYOUTS)[number];
+  ansi: (typeof CLI_ANSI_MODES)[number];
   foreground?: QRCodeColor;
   background?: QRCodeColor;
   ariaLabel?: string;
@@ -135,26 +152,8 @@ export function quoteShellArgument(value: string): string {
 
 /** Map CLI settings to SVG renderer options without framework styling or center images. */
 export function createCliSVGOptions(options: CliPlaygroundOptions): QRCodeSVGOptions {
-  const commonMatrix = {
-    mode: options.mode,
-    kanji: playgroundUsesKanji(options) ? playgroundKanjiTable() : undefined,
-    errorCorrectionLevel: options.errorCorrectionLevel,
-  };
   return {
-    matrix: options.rmqr
-      ? {...commonMatrix, symbol: rMQR({version: options.rmqrVersion})}
-      : options.micro
-        ? {
-            ...commonMatrix,
-            symbol: microQR({version: options.microVersion, mask: options.microMask}),
-          }
-        : {
-            ...commonMatrix,
-            segmenter: options.optimizeSegments ? automaticSegmenter : undefined,
-            version: options.version,
-            mask: options.mask,
-            eci: options.eci ?? false,
-          },
+    matrix: playgroundMatrixOptions(options),
     style: {
       moduleSize: options.moduleSize,
       quietZone: options.quietZone,
@@ -196,24 +195,21 @@ export function generateCliCommand(options: CliPlaygroundOptions): string {
   const args = ['--payload', quoteShellArgument(options.payload)];
   if (options.format === 'svg')
     args.push('--format', 'svg', '--output', quoteShellArgument(options.outputPath));
-  if (options.mode !== undefined) args.push('--mode', options.mode);
-  if (options.rmqr) args.push('--symbol', 'rmqr');
-  else if (options.micro) args.push('--symbol', 'micro');
-  if (!options.micro && !options.rmqr && options.optimizeSegments) args.push('--optimize-segments');
+  const matrix = resolvePlaygroundMatrix(options);
+  if (matrix.mode !== undefined) args.push('--mode', matrix.mode);
+  if (matrix.symbol !== 'standard') args.push('--symbol', matrix.symbol);
+  if (matrix.symbol === 'standard' && matrix.optimizeSegments) args.push('--optimize-segments');
   // `--mode kanji` loads the Kanji table on its own.
-  if (options.kanji && options.mode !== 'kanji') args.push('--kanji');
-  if (options.errorCorrectionLevel !== undefined && options.errorCorrectionLevel !== 'M')
-    args.push('--error-correction', options.errorCorrectionLevel);
-  if (options.rmqr) {
-    if (options.rmqrVersion !== undefined) args.push('--version', options.rmqrVersion);
-  } else if (options.micro) {
-    if (options.microVersion !== undefined) args.push('--version', options.microVersion);
-    if (options.microMask !== undefined) args.push('--mask', String(options.microMask));
-  } else {
-    if (options.version !== undefined) args.push('--version', String(options.version));
-    if (options.mask !== undefined) args.push('--mask', String(options.mask));
-    if (options.eci) args.push('--eci');
-  }
+  if (options.kanji && matrix.mode !== 'kanji') args.push('--kanji');
+  if (
+    matrix.errorCorrectionLevel !== undefined &&
+    matrix.errorCorrectionLevel !== DEFAULT_ERROR_CORRECTION_LEVEL
+  )
+    args.push('--error-correction', matrix.errorCorrectionLevel);
+  if (matrix.version !== undefined) args.push('--version', String(matrix.version));
+  if (matrix.symbol !== 'rmqr' && matrix.mask !== undefined)
+    args.push('--mask', String(matrix.mask));
+  if (matrix.symbol === 'standard' && matrix.eci) args.push('--eci');
   if (options.moduleSize !== defaultCliOptions.moduleSize)
     args.push('--module-size', String(options.moduleSize));
   if (options.quietZone !== defaultCliOptions.quietZone)
@@ -225,15 +221,9 @@ export function generateCliCommand(options: CliPlaygroundOptions): string {
     if (options.ansi !== defaultCliOptions.ansi) args.push('--ansi', options.ansi);
   }
   if (options.format === 'svg' || options.ansi !== 'off') {
-    if (
-      options.foreground !== undefined &&
-      !['#000000', '#000000ff'].includes(options.foreground.toLowerCase())
-    )
+    if (options.foreground !== undefined && !colorsEqual(options.foreground, DEFAULT_FOREGROUND))
       args.push('--foreground', quoteShellArgument(options.foreground));
-    if (
-      options.background !== undefined &&
-      !['#ffffff', '#ffffffff'].includes(options.background.toLowerCase())
-    )
+    if (options.background !== undefined && !colorsEqual(options.background, DEFAULT_BACKGROUND))
       args.push('--background', quoteShellArgument(options.background));
   }
   if (options.format === 'svg') {
@@ -264,15 +254,14 @@ export type CliPreview =
 /** Validate and render a bounded browser preview, returning an error instead of stale output. */
 export function createCliPreview(options: CliPlaygroundOptions): CliPreview {
   try {
-    if (!['text', 'svg'].includes(options.format)) throw new Error('Choose text or SVG output.');
-    if (!['off', 'blocks', 'background'].includes(options.ansi))
-      throw new Error('Choose a supported ANSI mode.');
+    if (!isOneOf(CLI_FORMATS, options.format)) throw new Error('Choose text or SVG output.');
+    if (!isOneOf(CLI_ANSI_MODES, options.ansi)) throw new Error('Choose a supported ANSI mode.');
     if (!Number.isSafeInteger(options.moduleSize) || options.moduleSize < 1)
       throw new Error('Module size must be a positive integer.');
     if (!Number.isSafeInteger(options.quietZone) || options.quietZone < 0)
       throw new Error('Quiet zone must be a non-negative integer.');
     for (const color of [options.foreground, options.background]) {
-      if (color !== undefined && !/^#[0-9a-f]{6}(?:[0-9a-f]{2})?$/i.test(color))
+      if (color !== undefined && !isQRCodeColor(color))
         throw new Error('Colors must be RGB or RGBA hex values.');
     }
     if (options.format === 'svg' && !options.outputPath.trim())

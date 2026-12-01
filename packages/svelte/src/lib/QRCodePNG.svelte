@@ -7,7 +7,7 @@
   let {...props}: QRCodePNGProps = $props();
   let image = $state<QRCodeDownloadHandle>();
 
-  export function download(filename = '') {
+  export function download(filename?: string) {
     image?.download(filename);
   }
 </script>

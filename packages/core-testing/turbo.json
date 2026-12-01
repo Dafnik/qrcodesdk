@@ -6,7 +6,8 @@
         "$TURBO_EXTENDS$",
         "!scripts/verify-package-artifact.mjs",
         "!scripts/generate-rmqr-fixtures.mjs",
-        "!scripts/generate-fixture-logos.mjs"
+        "!scripts/generate-fixture-logos.mjs",
+        "!runtime/**"
       ]
     },
     "generate:fixture-logos": {
@@ -14,17 +15,6 @@
     },
     "generate:rmqr-fixtures": {
       "cache": false
-    },
-    "test": {
-      "env": ["UPDATE_SVG_SNAPSHOTS", "UPDATE_TEXT_SNAPSHOTS"]
-    },
-    "test:coverage:raw": {
-      "env": ["UPDATE_SVG_SNAPSHOTS", "UPDATE_TEXT_SNAPSHOTS"]
-    },
-    "test:snapshots": {
-      "cache": false,
-      "dependsOn": ["build"],
-      "env": ["UPDATE_SVG_SNAPSHOTS", "UPDATE_TEXT_SNAPSHOTS"]
     }
   }
 }

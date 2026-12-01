@@ -23,12 +23,8 @@ export function createRasterCenterImage(
   layout: QRCodeCenterImageLayout | undefined,
   inflate: Inflate,
 ): RasterCenterImageRenderer {
-  const {part, place} = createQRCodeCenterImagePlacement(
-    layout,
-    undefined,
-    () => image.width / image.height,
-  );
   const image = decodeImageSource(source, inflate);
+  const {part, place} = createQRCodeCenterImagePlacement(layout, image.width / image.height);
   return {
     part,
     draw(target, drawing) {
@@ -99,12 +95,12 @@ function compositeImage(
       blendPixel(
         target,
         targetY * target.width + targetX,
-        {
-          red: source.data[sourceIndex]!,
-          green: source.data[sourceIndex + 1]!,
-          blue: source.data[sourceIndex + 2]!,
-          alpha: source.data[sourceIndex + 3]!,
-        },
+        [
+          source.data[sourceIndex]!,
+          source.data[sourceIndex + 1]!,
+          source.data[sourceIndex + 2]!,
+          source.data[sourceIndex + 3]!,
+        ],
         1,
       );
     }

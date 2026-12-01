@@ -1,7 +1,4 @@
-import {existsSync, mkdirSync, readFileSync, writeFileSync} from 'node:fs';
-import {dirname} from 'node:path';
 import sharp from 'sharp';
-import {expect} from 'vitest';
 
 import {decodeQRCode} from '../../src/decoder/node';
 
@@ -32,21 +29,6 @@ export async function decodeSvgQRCode(svg: string): Promise<string> {
     .toBuffer({resolveWithObject: true});
   const {text} = await decodeQRCode(new Uint8ClampedArray(data), info.width, info.height);
   return text;
-}
-
-export function expectSvgToMatchFileSnapshot(svg: string, snapshotPath: string): void {
-  if (process.env.UPDATE_SVG_SNAPSHOTS === '1') {
-    mkdirSync(dirname(snapshotPath), {recursive: true});
-    writeFileSync(snapshotPath, svg);
-  }
-
-  if (!existsSync(snapshotPath)) {
-    throw new Error(
-      `SVG snapshot does not exist: ${snapshotPath}. Run with UPDATE_SVG_SNAPSHOTS=1 to create it.`,
-    );
-  }
-
-  expect(svg).toBe(readFileSync(snapshotPath, 'utf8'));
 }
 
 export function parseAttrs(rawAttrs: string): Record<string, string> {

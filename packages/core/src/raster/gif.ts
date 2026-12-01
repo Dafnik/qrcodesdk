@@ -1,5 +1,7 @@
-import {QRCodeError} from '../error';
-import {ByteBuffer} from './byte-buffer';
+import {throwInvalid} from '../options';
+import {BitWriter} from './bit-writer';
+import {ByteBuffer, pushASCII, pushUint16LE} from './byte-buffer';
+import {assertRasterDimensions} from './dimensions';
 import type {RGBAImage} from './types';
 
 export type GIFEncodeOptions = {
@@ -15,6 +17,18 @@ const MAX_COLORS = 256;
 const EXACT_COLORS = 16;
 const MAX_CODE = 4096;
 
+/** The GIF options of the GIF renderers and components. */
+export type GIFOutputOptions = {
+  /** Pixels with an alpha value below `threshold` become transparent. Defaults to 128. */
+  readonly transparency?: {readonly threshold?: number};
+};
+
+/** Validates the GIF options of a renderer once and returns its encoder. */
+export function createGIFEncoder(options?: GIFOutputOptions): (image: RGBAImage) => Uint8Array {
+  const transparencyThreshold = resolveGIFTransparencyThreshold(options?.transparency?.threshold);
+  return (image) => encodeGIF(image, {transparencyThreshold});
+}
+
 /**
  * Encodes RGBA pixels as a single-frame GIF89a image. Images with more than 256 colors are reduced
  * with median cut. Transparency is binary, so partially transparent pixels become opaque or
@@ -24,12 +38,7 @@ export function encodeGIF(
   {width, height, data}: RGBAImage,
   options?: GIFEncodeOptions,
 ): Uint8Array {
-  if (!isDimension(width) || !isDimension(height)) {
-    throw new QRCodeError(
-      'RENDER_FAILED',
-      `GIF output must be 1 to ${MAX_DIMENSION} pixels wide and high, received ${width} x ${height}`,
-    );
-  }
+  assertRasterDimensions('GIF', width, height, MAX_DIMENSION);
   const threshold = resolveGIFTransparencyThreshold(options?.transparencyThreshold);
   const pixelCount = width * height;
 
@@ -88,23 +97,11 @@ export function encodeGIF(
   }
 
   const output = new ByteBuffer();
-  // The signature `GIF89a`, then the screen size with a global color table of 8-bit colors. Values
-  // above 255 are pushed modulo 256, which leaves their low byte.
-  output.pushBytes([
-    0x47,
-    0x49,
-    0x46,
-    0x38,
-    0x39,
-    0x61,
-    width,
-    width >> 8,
-    height,
-    height >> 8,
-    0xf0 | (tableBits - 1),
-    0,
-    0,
-  ]);
+  // The signature, then the screen size with a global color table of 8-bit colors.
+  pushASCII(output, 'GIF89a');
+  pushUint16LE(output, width);
+  pushUint16LE(output, height);
+  output.pushBytes([0xf0 | (tableBits - 1), 0, 0]);
   for (let index = 0; index < 1 << tableBits; index++) {
     const color = palette[index] ?? 0;
     output.pushBytes([color >> 16, color >> 8, color]);
@@ -114,7 +111,10 @@ export function encodeGIF(
     output.pushBytes([0x21, 0xf9, 0x04, 0x01, 0, 0, transparentIndex, 0]);
   }
   // The image descriptor covers the whole screen.
-  output.pushBytes([0x2c, 0, 0, 0, 0, width, width >> 8, height, height >> 8, 0]);
+  output.pushBytes([0x2c, 0, 0, 0, 0]);
+  pushUint16LE(output, width);
+  pushUint16LE(output, height);
+  output.push(0);
   writeLZW(output, indices, Math.max(2, tableBits));
   output.push(0x3b);
   return output.toUint8Array();
@@ -124,17 +124,9 @@ export function encodeGIF(
 export function resolveGIFTransparencyThreshold(value: number | undefined): number {
   const threshold = value ?? 128;
   if (!Number.isSafeInteger(threshold) || threshold < 0 || threshold > 256) {
-    throw new QRCodeError(
-      'INVALID_OPTIONS',
-      `QR code transparency.threshold must be an integer from 0 to 256, received ${String(threshold)}`,
-      {details: {field: 'transparency.threshold', value: threshold}},
-    );
+    throwInvalid('transparency.threshold', 'an integer from 0 to 256', threshold);
   }
   return threshold;
-}
-
-function isDimension(value: number): boolean {
-  return Number.isSafeInteger(value) && value >= 1 && value <= MAX_DIMENSION;
 }
 
 function quantize(counts: Map<number, number>, limit: number): number[] {
@@ -224,7 +216,7 @@ function nearestColor(palette: readonly number[], color: number): number {
 
 /** Writes variable-width LZW image data in sub-blocks of up to 255 bytes. */
 function writeLZW(output: ByteBuffer, indices: Uint8Array, minimumCodeSize: number): void {
-  const stream = new ByteBuffer();
+  const stream = new BitWriter();
   const clearCode = 1 << minimumCodeSize;
   const endCode = clearCode + 1;
   // Maps `prefix code << minimumCodeSize | index` to the code of that string. Codes 0 to `endCode`
@@ -234,17 +226,7 @@ function writeLZW(output: ByteBuffer, indices: Uint8Array, minimumCodeSize: numb
   let keyCount = 0;
   let nextCode = endCode + 1;
   let codeSize = minimumCodeSize + 1;
-  let bits = 0;
-  let bitCount = 0;
-  const emit = (code: number) => {
-    bits |= code << bitCount;
-    bitCount += codeSize;
-    while (bitCount >= 8) {
-      stream.push(bits & 0xff);
-      bits >>>= 8;
-      bitCount -= 8;
-    }
-  };
+  const emit = (code: number) => stream.write(code, codeSize);
 
   emit(clearCode);
   let current = indices[0]!;
@@ -274,10 +256,9 @@ function writeLZW(output: ByteBuffer, indices: Uint8Array, minimumCodeSize: numb
   }
   emit(current);
   emit(endCode);
-  if (bitCount > 0) stream.push(bits & 0xff);
 
   output.push(minimumCodeSize);
-  const bytes = stream.toUint8Array();
+  const bytes = stream.finish();
   for (let offset = 0; offset < bytes.length; offset += 255) {
     const block = bytes.subarray(offset, offset + 255);
     output.push(block.length);

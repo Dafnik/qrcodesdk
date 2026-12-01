@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {execFile as execFileCallback} from 'node:child_process';
-import {mkdtemp, readFile, rm} from 'node:fs/promises';
+import {cp, mkdtemp, readFile, rm} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import path from 'node:path';
 import process from 'node:process';
@@ -8,6 +8,12 @@ import {test} from 'node:test';
 import {pathToFileURL} from 'node:url';
 import {promisify} from 'node:util';
 import {gunzipSync} from 'node:zlib';
+
+import {
+  SDK_SCOPE,
+  WORKSPACE_ROOT,
+  readSdkPackageDirectories,
+} from '../../../scripts/sdk-packages.mjs';
 
 const execFile = promisify(execFileCallback);
 const packageDirectory = process.cwd();
@@ -39,162 +45,268 @@ const sdkDependencyPolicy = {
   },
 };
 
-test('runtime subpaths share the root exports', async () => {
-  const packageJson = JSON.parse(
-    await readFile(path.join(packageDirectory, 'package.json'), 'utf8'),
-  );
-  const exportsBySubpath =
-    packageJson.name === '@qrcodesdk/core'
-      ? {
-          './matrix': ['qrcode', 'QRCodeBuilder', 'QR_CODE_MODULE_ROLES'],
-          './svg': ['QRCodeSVGRenderer', 'svgCenterImage'],
-          './text': ['QRCodeTextRenderer'],
-          './error': ['QRCodeError', 'QR_CODE_ERROR_CODES'],
-        }
-      : packageJson.name === '@qrcodesdk/browser'
-        ? {
-            './canvas': ['QRCodeCanvasRenderer', 'canvasCenterImage'],
-            './gif': ['QRCodeGIFImageRenderer'],
-            './image': ['QRCodeDownloadImageRenderer'],
-            './jpeg': ['QRCodeJPEGImageRenderer'],
-            './png': ['QRCodePNGImageRenderer'],
-            './svg': ['QRCodeDownloadSVGRenderer'],
-            './webp': ['QRCodeWebPImageRenderer'],
-          }
-        : {};
-  if (Object.keys(exportsBySubpath).length === 0) return;
-  const importTarget = (target) => import(pathToFileURL(path.join(packageDirectory, target)).href);
-  const root = await importTarget(packageJson.exports['.']);
-  for (const [subpath, names] of Object.entries(exportsBySubpath)) {
-    const module = await importTarget(packageJson.exports[subpath]);
-    for (const name of names) {
-      assert.ok(root[name], `${packageJson.name} must export ${name}`);
-      assert.equal(module[name], root[name], `${packageJson.name}${subpath} must share ${name}`);
-    }
-  }
-});
+async function readManifest(directory = packageDirectory) {
+  return JSON.parse(await readFile(path.join(directory, 'package.json'), 'utf8'));
+}
 
-test('core exports style factories, internal drawing helpers, and encoders', async () => {
-  const packageJson = JSON.parse(
-    await readFile(path.join(packageDirectory, 'package.json'), 'utf8'),
-  );
-  if (packageJson.name !== '@qrcodesdk/core') return;
+const manifest = await readManifest();
+const onlyFor = (name) => ({skip: manifest.name === name ? false : `only applies to ${name}`});
 
-  const importTarget = (target) => import(pathToFileURL(path.join(packageDirectory, target)).href);
-  const style = await importTarget(packageJson.exports['./style']);
-  const internal = await importTarget(packageJson.exports['./internal']);
-  for (const name of ['rounded', 'circle', 'customShape', 'diagonal', 'finder', 'alignment']) {
-    assert.equal(typeof style[name], 'function');
-  }
-  for (const name of [
-    'ɵarcPoint',
-    'ɵcreateCenterImageStore',
-    'ɵcreateQRCodeCenterImagePlacement',
-    'ɵcreateQRCodeStyler',
-    'ɵparseShapePath',
-    'ɵresolveArc',
-    'ɵtoQRCodePathData',
-  ]) {
-    assert.equal(typeof internal[name], 'function');
-  }
-  const gif = await importTarget(packageJson.exports['./internal/gif']);
-  const jpeg = await importTarget(packageJson.exports['./internal/jpeg']);
-  const webp = await importTarget(packageJson.exports['./internal/webp']);
-  assert.equal(typeof gif.ɵencodeGIF, 'function');
-  assert.equal(typeof gif.ɵresolveGIFTransparencyThreshold, 'function');
-  assert.equal(typeof jpeg.ɵencodeJPEG, 'function');
-  assert.equal(typeof jpeg.ɵresolveJPEGOptions, 'function');
-  assert.equal(typeof webp.ɵencodeWebP, 'function');
-  const raster = await importTarget(packageJson.exports['./internal/raster']);
-  const zlib = await importTarget(packageJson.exports['./internal/zlib']);
-  for (const name of ['ɵcreateRasterCenterImage', 'ɵcreateRGBARenderer', 'ɵencodePNG']) {
-    assert.equal(typeof raster[name], 'function');
-  }
-  assert.equal(typeof zlib.ɵzlibDeflate, 'function');
-  assert.equal(typeof zlib.ɵzlibInflate, 'function');
-});
+/** Imports the built module of a subpath export of the tested package. */
+function importExport(subpath, directory = packageDirectory) {
+  return import(pathToFileURL(path.join(directory, manifest.exports[subpath])).href);
+}
 
-test('core publishes the automatic segmenter independently of default generation', async () => {
-  const packageJson = JSON.parse(
-    await readFile(path.join(packageDirectory, 'package.json'), 'utf8'),
-  );
-  if (packageJson.name !== '@qrcodesdk/core') return;
+/** Resolves the built file of a subpath export of the tested package. */
+function exportFile(subpath) {
+  return path.resolve(packageDirectory, manifest.exports[subpath]);
+}
 
-  const importTarget = (target) => import(pathToFileURL(path.join(packageDirectory, target)).href);
-  const root = await importTarget(packageJson.exports['.']);
-  const {automaticSegmenter} = await importTarget(packageJson.exports['./segmenter']);
-  assert.equal(typeof automaticSegmenter, 'function');
-  assert.equal(root.automaticSegmenter, undefined);
-  const payload = 'ABCD12345678901234567890abcd';
-  assert.equal(root.qrcode(payload).mode('auto').matrix().width, 29);
-  assert.equal(root.qrcode(payload).mode('auto').segmenter(automaticSegmenter).matrix().width, 25);
-
-  const optimizer = path.resolve(packageDirectory, packageJson.exports['./segmenter']);
+/**
+ * Collects every module that the given built entries load through relative static imports.
+ * `inspect` runs once per module with its file name and source.
+ */
+async function collectImportGraph(entries, inspect = () => {}) {
   const visited = new Set();
   async function visit(file) {
     if (visited.has(file)) return;
     visited.add(file);
     const source = await readFile(file, 'utf8');
+    inspect(file, source);
     for (const match of source.matchAll(/(?:from\s*|import\s*)['"]([^'"]+\.mjs)['"]/g)) {
       if (match[1].startsWith('.')) await visit(path.resolve(path.dirname(file), match[1]));
     }
   }
-  for (const entry of ['.', './matrix']) {
-    await visit(path.resolve(packageDirectory, packageJson.exports[entry]));
-  }
-  assert.equal(visited.has(optimizer), false, 'default entries must not load the optimizer');
+  for (const entry of entries) await visit(entry);
+  return visited;
+}
+
+const sharedRootExports = {
+  '@qrcodesdk/core': {
+    './matrix': ['qrcode', 'QRCodeBuilder', 'QR_CODE_MODULE_ROLES'],
+    './svg': ['QRCodeSVGRenderer', 'svgCenterImage'],
+    './text': ['QRCodeTextRenderer'],
+    './error': ['QRCodeError', 'QR_CODE_ERROR_CODES'],
+  },
+  '@qrcodesdk/browser': {
+    './canvas': ['QRCodeCanvasRenderer', 'canvasCenterImage'],
+    './download': ['QRCodeDownloadImageRenderer', 'QRCodeDownloadSVGRenderer'],
+    './gif': ['QRCodeGIFImageRenderer'],
+    './jpeg': ['QRCodeJPEGImageRenderer'],
+    './png': ['QRCodePNGImageRenderer'],
+    './webp': ['QRCodeWebPImageRenderer'],
+  },
+};
+
+test(
+  'runtime subpaths share the root exports',
+  {skip: manifest.name in sharedRootExports ? false : 'no shared runtime subpaths'},
+  async () => {
+    const root = await importExport('.');
+    for (const [subpath, names] of Object.entries(sharedRootExports[manifest.name])) {
+      const module = await importExport(subpath);
+      for (const name of names) {
+        assert.ok(root[name], `${manifest.name} must export ${name}`);
+        assert.equal(module[name], root[name], `${manifest.name}${subpath} must share ${name}`);
+      }
+    }
+  },
+);
+
+test(
+  'core exports style factories, internal drawing helpers, and encoders',
+  onlyFor('@qrcodesdk/core'),
+  async () => {
+    const style = await importExport('./style');
+    const internal = await importExport('./internal');
+    for (const name of ['rounded', 'circle', 'customShape', 'diagonal', 'finder', 'alignment']) {
+      assert.equal(typeof style[name], 'function');
+    }
+    for (const name of [
+      'ɵcreateCenterImageStore',
+      'ɵcreateQRCodeCenterImagePlacement',
+      'ɵcreateQRCodeOptionsSplitter',
+      'ɵcreateQRCodeStyler',
+      'ɵtoQRCodePathData',
+    ]) {
+      assert.equal(typeof internal[name], 'function');
+    }
+    const gif = await importExport('./internal/gif');
+    const jpeg = await importExport('./internal/jpeg');
+    const webp = await importExport('./internal/webp');
+    for (const name of ['ɵcreateGIFEncoder', 'ɵencodeGIF']) {
+      assert.equal(typeof gif[name], 'function');
+    }
+    for (const name of ['ɵcreateJPEGEncoder', 'ɵencodeJPEG']) {
+      assert.equal(typeof jpeg[name], 'function');
+    }
+    assert.equal(typeof webp.ɵencodeWebP, 'function');
+    const raster = await importExport('./internal/raster');
+    const zlib = await importExport('./internal/zlib');
+    for (const name of ['ɵcreateRasterCenterImage', 'ɵcreateRGBARenderer', 'ɵencodePNG']) {
+      assert.equal(typeof raster[name], 'function');
+    }
+    assert.equal(typeof zlib.ɵzlibDeflate, 'function');
+    assert.equal(typeof zlib.ɵzlibInflate, 'function');
+  },
+);
+
+test(
+  'core publishes the automatic segmenter independently of default generation',
+  onlyFor('@qrcodesdk/core'),
+  async () => {
+    const root = await importExport('.');
+    const {automaticSegmenter} = await importExport('./segmenter');
+    assert.equal(typeof automaticSegmenter, 'function');
+    assert.equal(root.automaticSegmenter, undefined);
+    const payload = 'ABCD12345678901234567890abcd';
+    assert.equal(root.qrcode(payload).mode('auto').matrix().width, 29);
+    assert.equal(
+      root.qrcode(payload).mode('auto').segmenter(automaticSegmenter).matrix().width,
+      25,
+    );
+
+    const loaded = await collectImportGraph(['.', './matrix'].map(exportFile));
+    assert.equal(
+      loaded.has(exportFile('./segmenter')),
+      false,
+      'default entries must not load the optimizer',
+    );
+  },
+);
+
+test(
+  'core publishes the Kanji table independently of every other entry',
+  onlyFor('@qrcodesdk/core'),
+  async () => {
+    const root = await importExport('.');
+    const {automaticSegmenter} = await importExport('./segmenter');
+    const {kanji} = await importExport('./kanji');
+    assert.equal(root.kanji, undefined);
+    assert.equal(root.qrcode('点茗').mode('kanji').kanji(kanji).matrix().width, 21);
+    assert.equal(root.qrcode('東京タワー123').segmenter(automaticSegmenter).matrix().width, 25);
+    assert.equal(
+      root.qrcode('東京タワー123').segmenter(automaticSegmenter).kanji(kanji).matrix().width,
+      21,
+    );
+
+    // The first characters of the generated table identify the chunk that contains it.
+    const tableSource = await readFile(path.join(packageDirectory, 'src/kanji/table.ts'), 'utf8');
+    const tablePrefix = /'(.{32})/u.exec(tableSource)[1];
+    const entries = Object.entries(manifest.exports)
+      .filter(([entry, target]) => entry !== './kanji' && target.endsWith('.mjs'))
+      .map(([entry]) => exportFile(entry));
+    await collectImportGraph(entries, (file, source) => {
+      assert.equal(source.includes(tablePrefix), false, `${file} must not contain the Kanji table`);
+    });
+  },
+);
+
+test(
+  'core publishes rMQR codes independently of default generation',
+  onlyFor('@qrcodesdk/core'),
+  async () => {
+    const root = await importExport('.');
+    const {rMQR} = await importExport('./rmqr');
+    assert.equal(root.rMQR, undefined);
+    const matrix = root
+      .qrcode('rMQR')
+      .options({symbol: rMQR({version: 'R7'})})
+      .matrix();
+    assert.deepEqual([matrix.width, matrix.height], [43, 7]);
+
+    const loaded = await collectImportGraph(
+      ['.', './matrix', './micro', './svg', './style'].map(exportFile),
+    );
+    assert.equal(
+      loaded.has(exportFile('./rmqr')),
+      false,
+      'other entries must not load the rMQR encoder',
+    );
+  },
+);
+
+test('alternative symbols work across copies of core', onlyFor('@qrcodesdk/core'), async (t) => {
+  const directory = await mkdtemp(path.join(tmpdir(), 'qrcodesdk-core-copy-'));
+  t.after(() => rm(directory, {recursive: true, force: true}));
+  await cp(path.join(packageDirectory, 'dist'), path.join(directory, 'dist'), {recursive: true});
+
+  const {qrcode} = await importExport('./matrix');
+  const {microQR} = await importExport('./micro', directory);
+  const {rMQR} = await importExport('./rmqr', directory);
+
+  const micro = qrcode('123')
+    .options({symbol: microQR({version: 'M2'})})
+    .matrix();
+  const rectangular = qrcode('123')
+    .options({symbol: rMQR({version: 'R7x43'})})
+    .matrix();
+  assert.deepEqual([micro.width, micro.height], [13, 13]);
+  assert.deepEqual([rectangular.width, rectangular.height], [43, 7]);
 });
 
-test('core publishes the Kanji table independently of every other entry', async () => {
-  const packageJson = JSON.parse(
-    await readFile(path.join(packageDirectory, 'package.json'), 'utf8'),
-  );
-  if (packageJson.name !== '@qrcodesdk/core') return;
-
-  const importTarget = (target) => import(pathToFileURL(path.join(packageDirectory, target)).href);
-  const root = await importTarget(packageJson.exports['.']);
-  const {automaticSegmenter} = await importTarget(packageJson.exports['./segmenter']);
-  const {kanji} = await importTarget(packageJson.exports['./kanji']);
-  assert.equal(root.kanji, undefined);
-  assert.equal(root.qrcode('点茗').mode('kanji').kanji(kanji).matrix().width, 21);
-  assert.equal(root.qrcode('東京タワー123').segmenter(automaticSegmenter).matrix().width, 25);
-  assert.equal(
-    root.qrcode('東京タワー123').segmenter(automaticSegmenter).kanji(kanji).matrix().width,
-    21,
-  );
-
-  // The first characters of the generated table identify the chunk that contains it.
-  const tableSource = await readFile(path.join(packageDirectory, 'src/kanji/table.ts'), 'utf8');
-  const tablePrefix = /'(.{32})/u.exec(tableSource)[1];
-  const visited = new Set();
-  async function visit(file) {
-    if (visited.has(file)) return;
-    visited.add(file);
-    const source = await readFile(file, 'utf8');
-    assert.equal(source.includes(tablePrefix), false, `${file} must not contain the Kanji table`);
-    for (const match of source.matchAll(/(?:from\s*|import\s*)['"]([^'"]+\.mjs)['"]/g)) {
-      if (match[1].startsWith('.')) await visit(path.resolve(path.dirname(file), match[1]));
-    }
-  }
-  for (const [entry, target] of Object.entries(packageJson.exports)) {
-    if (entry !== './kanji' && target.endsWith('.mjs')) {
-      await visit(path.resolve(packageDirectory, target));
-    }
-  }
-});
-
-test('React publishes a client entry', async () => {
-  const packageJson = JSON.parse(
-    await readFile(path.join(packageDirectory, 'package.json'), 'utf8'),
-  );
-  if (packageJson.name !== '@qrcodesdk/react') return;
-  const entry = await readFile(path.join(packageDirectory, packageJson.exports['.']), 'utf8');
+test('React publishes a client entry', onlyFor('@qrcodesdk/react'), async () => {
+  const entry = await readFile(exportFile('.'), 'utf8');
   assert.match(entry, /^['"]use client['"];?/);
-  const declarations = await readFile(
-    path.join(packageDirectory, packageJson.exports['.'].replace(/\.mjs$/u, '.d.mts')),
-    'utf8',
-  );
+  const declarations = await readFile(exportFile('.').replace(/\.mjs$/u, '.d.mts'), 'utf8');
   assert.doesNotMatch(declarations, /^\s*['"]use client['"]/u);
+});
+
+// The source entry of each web framework adapter. They re-export the same core and browser API.
+const webFrameworkEntries = {
+  '@qrcodesdk/angular': 'packages/angular/src/public-api.ts',
+  '@qrcodesdk/react': 'packages/react/src/index.ts',
+  '@qrcodesdk/svelte': 'packages/svelte/src/lib/index.ts',
+  '@qrcodesdk/vue': 'packages/vue/src/index.ts',
+};
+
+/** Lists the names, including type names, that an entry re-exports from SDK packages. */
+async function readSdkReexports(entry) {
+  const source = await readFile(path.join(WORKSPACE_ROOT, entry), 'utf8');
+  assert.doesNotMatch(
+    source,
+    /export\s+(?:type\s+)?\*[^;]*from\s*['"]@qrcodesdk\//u,
+    `${entry} must list its SDK re-exports by name`,
+  );
+  const names = [];
+  for (const [, list] of source.matchAll(
+    /export\s+(?:type\s+)?\{([^}]*)\}\s*from\s*['"]@qrcodesdk\/[^'"]+['"]/gu,
+  )) {
+    for (const specifier of list.split(',')) {
+      const name = specifier
+        .trim()
+        .replace(/^type\s+/u, '')
+        .split(/\s+as\s+/u)
+        .at(-1);
+      if (name) names.push(name);
+    }
+  }
+  return names.sort();
+}
+
+test(
+  'web framework adapters re-export the same core and browser API',
+  {skip: manifest.name in webFrameworkEntries ? false : 'not a web framework adapter'},
+  async () => {
+    const own = await readSdkReexports(webFrameworkEntries[manifest.name]);
+    assert.ok(own.length > 0, `${manifest.name} must re-export the SDK API`);
+    for (const [name, entry] of Object.entries(webFrameworkEntries)) {
+      assert.deepEqual(
+        own,
+        await readSdkReexports(entry),
+        `${manifest.name} and ${name} must re-export the same SDK names`,
+      );
+    }
+  },
+);
+
+test('the SDK dependency policy covers every SDK package', async () => {
+  const sdkPackages = await readSdkPackageDirectories();
+  assert.deepEqual(
+    Object.keys(sdkDependencyPolicy).sort(),
+    [...sdkPackages.keys()],
+    'sdkDependencyPolicy must list exactly the @qrcodesdk packages in packages/*',
+  );
 });
 
 function readTarEntries(gzippedTarball) {
@@ -245,22 +357,19 @@ function assertTargetExists(entries, packageName, field, target) {
 
 function collectQRCodeSdkDependencies(packageJson, field) {
   return Object.fromEntries(
-    Object.entries(packageJson[field] ?? {}).filter(([name]) => name.startsWith('@qrcodesdk/')),
+    Object.entries(packageJson[field] ?? {}).filter(([name]) => name.startsWith(SDK_SCOPE)),
   );
 }
 
-async function assertExactSdkDependency(packageJson, sourcePackageJson, field, name) {
+async function assertExactSdkDependency(packageJson, sdkPackages, field, name) {
   assert.equal(
-    sourcePackageJson[field]?.[name],
+    manifest[field]?.[name],
     'workspace:*',
     `${packageJson.name} must reference ${name} with workspace:*`,
   );
-  const dependencyPackageJson = JSON.parse(
-    await readFile(
-      path.join(packageDirectory, '..', name.slice('@qrcodesdk/'.length), 'package.json'),
-      'utf8',
-    ),
-  );
+  const dependencyDirectory = sdkPackages.get(name);
+  assert.ok(dependencyDirectory, `${name} must be a workspace package`);
+  const dependencyPackageJson = await readManifest(path.join(WORKSPACE_ROOT, dependencyDirectory));
   assert.equal(
     packageJson[field]?.[name],
     dependencyPackageJson.version,
@@ -280,9 +389,6 @@ test('packed package contains every declared entrypoint', async () => {
     assert.ok(packageJsonEntry, 'Packed artifact must contain package/package.json');
 
     const packageJson = JSON.parse(packageJsonEntry.data.toString('utf8'));
-    const sourcePackageJson = JSON.parse(
-      await readFile(path.join(packageDirectory, 'package.json'), 'utf8'),
-    );
 
     if (packageJson.bin === undefined) {
       const exportTargets = collectStringTargets(packageJson.exports);
@@ -318,6 +424,7 @@ test('packed package contains every declared entrypoint', async () => {
 
     const expectedPolicy = sdkDependencyPolicy[packageJson.name];
     assert.ok(expectedPolicy, `${packageJson.name} must declare an SDK dependency policy`);
+    const sdkPackages = await readSdkPackageDirectories();
     for (const field of ['dependencies', 'peerDependencies']) {
       const expectedDependencies = expectedPolicy[field] ?? [];
       assert.deepEqual(
@@ -326,42 +433,10 @@ test('packed package contains every declared entrypoint', async () => {
         `${packageJson.name} must publish its SDK ${field}`,
       );
       for (const name of expectedDependencies) {
-        await assertExactSdkDependency(packageJson, sourcePackageJson, field, name);
+        await assertExactSdkDependency(packageJson, sdkPackages, field, name);
       }
     }
   } finally {
     await rm(packDirectory, {recursive: true, force: true});
   }
-});
-
-test('core publishes rMQR codes independently of default generation', async () => {
-  const packageJson = JSON.parse(
-    await readFile(path.join(packageDirectory, 'package.json'), 'utf8'),
-  );
-  if (packageJson.name !== '@qrcodesdk/core') return;
-
-  const importTarget = (target) => import(pathToFileURL(path.join(packageDirectory, target)).href);
-  const root = await importTarget(packageJson.exports['.']);
-  const {rMQR} = await importTarget(packageJson.exports['./rmqr']);
-  assert.equal(root.rMQR, undefined);
-  const matrix = root
-    .qrcode('rMQR')
-    .options({symbol: rMQR({version: 'R7'})})
-    .matrix();
-  assert.deepEqual([matrix.width, matrix.height], [43, 7]);
-
-  const encoder = path.resolve(packageDirectory, packageJson.exports['./rmqr']);
-  const visited = new Set();
-  async function visit(file) {
-    if (visited.has(file)) return;
-    visited.add(file);
-    const source = await readFile(file, 'utf8');
-    for (const match of source.matchAll(/(?:from\s*|import\s*)['"]([^'"]+\.mjs)['"]/g)) {
-      if (match[1].startsWith('.')) await visit(path.resolve(path.dirname(file), match[1]));
-    }
-  }
-  for (const entry of ['.', './matrix', './micro', './svg', './style']) {
-    await visit(path.resolve(packageDirectory, packageJson.exports[entry]));
-  }
-  assert.equal(visited.has(encoder), false, 'other entries must not load the rMQR encoder');
 });

@@ -83,8 +83,8 @@ export async function generateReadme(mapping, options = {}) {
   const title = requireString(frontmatter.title, 'frontmatter.title', sourcePath);
   const packageName = requireString(frontmatter.packageName, 'frontmatter.packageName', sourcePath);
   const related = parseRelated(frontmatter.related, sourcePath);
-  const imports = collectDefaultImports(markdownProcessor.parse(body), sourcePath);
   const tree = markdownProcessor.parse(body);
+  const imports = collectDefaultImports(tree, sourcePath);
   const relatedDocuments = await resolveRelatedDocuments({
     related,
     sourcePath,
@@ -92,7 +92,7 @@ export async function generateReadme(mapping, options = {}) {
     siteUrl,
   });
   const playground = relatedDocuments.find(({id}) => id === 'playground') ?? {
-    url: 'https://qrcodesdk.dev/playground',
+    url: `${siteUrl}/playground`,
   };
 
   tree.children = await transformChildren(tree.children, {
@@ -119,7 +119,7 @@ export async function generateReadme(mapping, options = {}) {
       children: [{type: 'text', value: title}],
     },
     ...createBadgeNodes(packageName),
-    ...createPlaygroundNodes(playground?.url),
+    ...createPlaygroundNodes(siteUrl, playground.url),
   );
 
   tree.children.push(
@@ -555,8 +555,8 @@ function createBadgeNodes(packageName) {
   return [{type: 'paragraph', children: badgeChildren}];
 }
 
-/** @param {string | undefined} playgroundUrl */
-function createPlaygroundNodes(playgroundUrl) {
+/** @param {string} siteUrl @param {string} playgroundUrl */
+function createPlaygroundNodes(siteUrl, playgroundUrl) {
   return playgroundUrl
     ? [
         {
@@ -567,7 +567,7 @@ function createPlaygroundNodes(playgroundUrl) {
               children: [
                 {
                   type: 'link',
-                  url: 'https://qrcodesdk.dev',
+                  url: siteUrl,
                   children: [{type: 'text', value: 'Documentation'}],
                 },
                 {

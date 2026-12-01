@@ -13,12 +13,8 @@ export type QRCodeImageProps<TOptions> = QRCodeBaseProps<TOptions> & {
   onLoad?: ImageProps['onLoad'];
 };
 
-export type QRCodeSVGAccessibilityOptions = {
-  /** Names the QR code for screen readers. Without it, the QR code is hidden from them. */
-  readonly ariaLabel?: string;
-};
-
-export type QRCodeImageAccessibilityOptions = {
+/** Accessibility options of every component. */
+export type QRCodeAccessibilityOptions = {
   /** Names the QR code for screen readers. Without it, the QR code is hidden from them. */
   readonly ariaLabel?: string;
 };

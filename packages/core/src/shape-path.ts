@@ -1,14 +1,40 @@
 import {throwInvalid} from './options';
 import type {QRCodeShapePath} from './types';
 
-type Command = 'm' | 'l' | 'h' | 'v' | 'c' | 'a' | 'z';
-type ShapeCommand = {command: Command; values: number[]};
+/** Relative control points and end point of a cubic Bézier curve. */
+export type CubicValues = readonly [
+  x1: number,
+  y1: number,
+  x2: number,
+  y2: number,
+  dx: number,
+  dy: number,
+];
+/** SVG arc parameters and relative end point. Flags are 0 or 1. */
+export type ArcValues = readonly [
+  radiusX: number,
+  radiusY: number,
+  rotation: number,
+  largeArc: number,
+  sweep: number,
+  dx: number,
+  dy: number,
+];
+/** One parsed relative path command with its values. */
+export type ShapeCommand =
+  | {readonly command: 'm' | 'l'; readonly values: readonly [dx: number, dy: number]}
+  | {readonly command: 'h'; readonly values: readonly [dx: number]}
+  | {readonly command: 'v'; readonly values: readonly [dy: number]}
+  | {readonly command: 'c'; readonly values: CubicValues}
+  | {readonly command: 'a'; readonly values: ArcValues}
+  | {readonly command: 'z'; readonly values: readonly []};
+type Command = ShapeCommand['command'];
 
 const ARGUMENTS = {m: 2, l: 2, h: 1, v: 1, c: 6, a: 7} as const;
 const NUMBER = /[-+]?(?:\d+\.?\d*|\.\d+)(?:e[-+]?\d+)?/iy;
 
 /** Parses closed subpaths of relative commands shared by SVG, Canvas, and PNG. */
-export function parseShapePath(field: string, value: QRCodeShapePath): ShapeCommand[] {
+export function parseShapePath(field: string, value: QRCodeShapePath): readonly ShapeCommand[] {
   const invalid = (): never =>
     throwInvalid(
       field,
@@ -61,7 +87,8 @@ export function parseShapePath(field: string, value: QRCodeShapePath): ShapeComm
     const values = Array.from({length: ARGUMENTS[command]}, (_, argument) =>
       number(argument > 0 || !explicit, command === 'a' && (argument === 3 || argument === 4)),
     );
-    commands.push({command, values});
+    // The argument count matches the command.
+    commands.push({command, values} as unknown as ShapeCommand);
     if (command === 'm') {
       open = true;
       command = 'l';
@@ -95,8 +122,8 @@ export function prepareShapePath(
   let endY = 0;
   for (const {command, values} of commands) {
     if (command !== 'm') continue;
-    endX += values[0]!;
-    endY += values[1]!;
+    endX += values[0];
+    endY += values[1];
   }
   return {data: value, endX, endY};
 }
@@ -114,17 +141,16 @@ export type ResolvedArc = {
   readonly delta: number;
 };
 
-/** Returns `undefined` for arcs drawn as straight lines: zero radii or equal endpoints. */
+/**
+ * Resolves the arc from the current point to its end point. Returns `undefined` for arcs drawn as
+ * straight lines: zero radii or equal endpoints.
+ */
 export function resolveArc(
   fromX: number,
   fromY: number,
   toX: number,
   toY: number,
-  radiusX: number,
-  radiusY: number,
-  rotation: number,
-  largeArc: number,
-  sweep: number,
+  [radiusX, radiusY, rotation, largeArc, sweep]: ArcValues,
 ): ResolvedArc | undefined {
   radiusX = Math.abs(radiusX);
   radiusY = Math.abs(radiusY);
@@ -180,69 +206,80 @@ export function arcPoint(arc: ResolvedArc, theta: number): [x: number, y: number
   return [cos * pointX - sin * pointY + centerX, sin * pointX + cos * pointY + centerY];
 }
 
-// Tolerates floating-point error in arc and curve extremes.
-const BOX_TOLERANCE = 1e-6;
+/** Returns the point of a cubic Bézier curve from (fromX, fromY) at parameter `t`. */
+export function cubicPoint(
+  fromX: number,
+  fromY: number,
+  [x1, y1, x2, y2, dx, dy]: CubicValues,
+  t: number,
+): [x: number, y: number] {
+  const u = 1 - t;
+  const a = 3 * u * u * t;
+  const b = 3 * u * t * t;
+  const c = t * t * t;
+  return [fromX + a * x1 + b * x2 + c * dx, fromY + a * y1 + b * y2 + c * dy];
+}
 
-function isWithinBox(commands: readonly ShapeCommand[], size: number): boolean {
-  const inside = (x: number, y: number) =>
-    x >= -BOX_TOLERANCE &&
-    y >= -BOX_TOLERANCE &&
-    x <= size + BOX_TOLERANCE &&
-    y <= size + BOX_TOLERANCE;
+/**
+ * Calls `visit` with each command, the absolute point it starts from, and the absolute point it ends
+ * at, which for `z` is the start of the subpath. Stops and returns `false` once `visit` does.
+ */
+export function walkShapePath(
+  commands: readonly ShapeCommand[],
+  visit: (command: ShapeCommand, fromX: number, fromY: number, x: number, y: number) => boolean,
+): boolean {
   let x = 0;
   let y = 0;
   let startX = 0;
   let startY = 0;
-  for (const {command, values} of commands) {
+  for (const command of commands) {
     const fromX = x;
     const fromY = y;
-    if (command === 'z') {
+    if (command.command === 'z') {
       x = startX;
       y = startY;
-      continue;
-    }
-    if (command === 'h') x += values[0]!;
-    else if (command === 'v') y += values[0]!;
-    else {
+    } else if (command.command === 'h') {
+      x += command.values[0];
+    } else if (command.command === 'v') {
+      y += command.values[0];
+    } else {
+      const {values} = command;
       x += values[values.length - 2]!;
       y += values[values.length - 1]!;
-    }
-    if (command === 'm') {
-      startX = x;
-      startY = y;
-    }
-    if (!inside(x, y)) return false;
-    if (command === 'c') {
-      // Cubic extremes lie where a coordinate's derivative is zero.
-      const [x1, y1, x2, y2] = values as [number, number, number, number];
-      for (const t of [...cubicExtremes(x1, x2, x - fromX), ...cubicExtremes(y1, y2, y - fromY)]) {
-        const u = 1 - t;
-        const a = 3 * u * u * t;
-        const b = 3 * u * t * t;
-        const c = t * t * t;
-        if (
-          !inside(
-            fromX + a * x1 + b * x2 + c * (x - fromX),
-            fromY + a * y1 + b * y2 + c * (y - fromY),
-          )
-        ) {
-          return false;
-        }
-      }
-    } else if (command === 'a') {
-      const arc = resolveArc(
-        fromX,
-        fromY,
-        x,
-        y,
-        ...(values as [number, number, number, number, number]),
-      );
-      if (arc && !arcExtremes(arc).every(([pointX, pointY]) => inside(pointX, pointY))) {
-        return false;
+      if (command.command === 'm') {
+        startX = x;
+        startY = y;
       }
     }
+    if (!visit(command, fromX, fromY, x, y)) return false;
   }
   return true;
+}
+
+// Tolerates floating-point error in arc and curve extremes.
+const BOX_TOLERANCE = 1e-6;
+
+function isWithinBox(commands: readonly ShapeCommand[], size: number): boolean {
+  const inside = ([x, y]: readonly [number, number]) =>
+    x >= -BOX_TOLERANCE &&
+    y >= -BOX_TOLERANCE &&
+    x <= size + BOX_TOLERANCE &&
+    y <= size + BOX_TOLERANCE;
+  return walkShapePath(commands, ({command, values}, fromX, fromY, x, y) => {
+    if (!inside([x, y])) return false;
+    if (command === 'c') {
+      // Cubic extremes lie where a coordinate's derivative is zero.
+      const [x1, y1, x2, y2, dx, dy] = values;
+      return [...cubicExtremes(x1, x2, dx), ...cubicExtremes(y1, y2, dy)].every((t) =>
+        inside(cubicPoint(fromX, fromY, values, t)),
+      );
+    }
+    if (command === 'a') {
+      const arc = resolveArc(fromX, fromY, x, y, values);
+      return !arc || arcExtremes(arc).every(inside);
+    }
+    return true;
+  });
 }
 
 /** Parameters in (0, 1) where a cubic from 0 through `p1` and `p2` to `p3` turns around. */

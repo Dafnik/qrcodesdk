@@ -8,7 +8,10 @@ import type {QRCodeSupportedModeIndicator} from '../matrix/types';
  */
 
 /** Version indicator from 0 (R7x43) to 31 (R17x139). */
-export type QRCodeRMQRVersionIndex = number;
+// prettier-ignore
+export type QRCodeRMQRVersionIndex =
+  | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15
+  | 16 | 17 | 18 | 19 | 20 | 21 | 22 | 23 | 24 | 25 | 26 | 27 | 28 | 29 | 30 | 31;
 
 /** Error-correction level index for rMQR codes: `0` M and `1` H. */
 export type QRCodeRMQRLevel = 0 | 1;

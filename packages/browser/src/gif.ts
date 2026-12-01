@@ -1,16 +1,13 @@
 import type {QRCodeMatrixOptions, QRCodeRenderer} from '@qrcodesdk/core';
 import {
-  ɵencodeGIF as encodeGIF,
-  ɵresolveGIFTransparencyThreshold as resolveGIFTransparencyThreshold,
+  type ɵGIFOutputOptions as GIFOutputOptions,
+  ɵcreateGIFEncoder as createGIFEncoder,
 } from '@qrcodesdk/core/internal/gif';
 
-import {encodeCanvas} from './encoded-data-url';
+import {encodeCanvasDataURL} from './encoded-data-url';
 import {type QRCodeImageRendererOptions, createImageRenderer} from './image-base';
 
-export type QRCodeGIFImageRendererOptions = QRCodeImageRendererOptions & {
-  /** Pixels with an alpha value below `threshold` become transparent. Defaults to 128. */
-  readonly transparency?: {readonly threshold?: number};
-};
+export type QRCodeGIFImageRendererOptions = QRCodeImageRendererOptions & GIFOutputOptions;
 export type QRCodeGIFImageOptions = QRCodeGIFImageRendererOptions & {
   readonly matrix?: QRCodeMatrixOptions;
 };
@@ -23,8 +20,8 @@ export type QRCodeGIFImageOptions = QRCodeGIFImageRendererOptions & {
 export function QRCodeGIFImageRenderer(
   options?: QRCodeGIFImageRendererOptions,
 ): QRCodeRenderer<HTMLImageElement> {
-  const transparencyThreshold = resolveGIFTransparencyThreshold(options?.transparency?.threshold);
-  return createImageRenderer(options, (canvas) =>
-    encodeCanvas(canvas, 'image/gif', (image) => encodeGIF(image, {transparencyThreshold})),
-  );
+  const encode = createGIFEncoder(options);
+  return createImageRenderer(options, (canvas) => encodeCanvasDataURL(canvas, 'image/gif', encode));
 }
+
+export type {QRCodeImageAccessibilityOptions, QRCodeImageRendererOptions} from './image-base';

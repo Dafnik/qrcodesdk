@@ -30,9 +30,11 @@ export function toQRCodePathData({rects, tiles}: QRCodeDrawingLayer): string {
     const dx = x - currentX;
     const dy = y - currentY;
     const column = dx + MAX_CACHED_DIMENSION;
-    // Only 0 and 1 equal their squares.
     const cached =
-      dy * dy === dy && small(column, 2 * MAX_CACHED_DIMENSION) && small(width) && small(height);
+      (dy === 0 || dy === 1) &&
+      small(column, 2 * MAX_CACHED_DIMENSION) &&
+      small(width) &&
+      small(height);
     let command = cached ? commands[dy]![column]?.[height]?.[width] : undefined;
     if (command === undefined) {
       command = `m${dx} ${dy}h${width}v${height}h-${width}z`;
@@ -52,7 +54,7 @@ export function toQRCodePathData({rects, tiles}: QRCodeDrawingLayer): string {
       // Moves keep six decimals, so their integer millionths make exact and fast keys.
       const keyX = Math.round((positions[index]! - currentX) * 1_000_000);
       const moveX = keyX / 1_000_000;
-      const moveY = round(positions[index + 1]! - currentY);
+      const moveY = roundToMillionths(positions[index + 1]! - currentY);
       let command = moves.get(keyX);
       if (moveY || command === undefined) {
         command = `m${moveX} ${moveY}${tile.data}`;
@@ -70,6 +72,7 @@ function small(value: number, max = MAX_CACHED_DIMENSION): boolean {
   return value >>> 0 === value && value <= max;
 }
 
-function round(value: number): number {
+/** Rounds to six decimals, the precision of serialized view coordinates. */
+export function roundToMillionths(value: number): number {
   return Math.round(value * 1_000_000) / 1_000_000;
 }

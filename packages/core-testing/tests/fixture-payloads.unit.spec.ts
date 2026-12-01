@@ -130,7 +130,7 @@ describe('fixtureCapacity()', () => {
         qrcode(value).options({mode, version, errorCorrectionLevel, eci, mask: 0, kanji}).matrix();
 
       expect(build(fitting).width).toBe(17 + 4 * version);
-      expect(() => build(oversized)).toThrow('QRCode: Payload too large');
+      expect(() => build(oversized)).toThrow('QR code payload is too large');
     },
   );
 });
@@ -191,7 +191,7 @@ describe('fixtureRMQRCapacity()', () => {
 
       expect([matrix.height, matrix.width]).toEqual([height, width]);
       expect(() => build(createFixturePayload(mode, capacity + 1, seed))).toThrow(
-        'QRCode: Payload too large',
+        'QR code payload is too large',
       );
     },
   );

@@ -70,9 +70,15 @@ export function attributeBytes(
     }
     add(UNMAPPED, line.slice(0, segments[0]![0]));
     for (const [position, segment] of segments.entries()) {
-      const end = segments[position + 1]?.[0] ?? line.length;
+      const next = segments[position + 1];
+      const end = next?.[0] ?? line.length;
       const source = segment.length >= 4 ? sources[segment[1]!]! : UNMAPPED;
-      add(source, line.slice(segment[0], end));
+      const text = line.slice(segment[0], end);
+      // Rolldown can leave a stale mapping on a declaration keyword after tree shaking.
+      // When only the keyword is mapped separately, attribute it with the declaration itself.
+      const declarationSource =
+        next && next.length >= 4 && /^(?:var|let|const) $/.test(text) ? sources[next[1]!]! : source;
+      add(declarationSource, text);
     }
   }
   return bytes;

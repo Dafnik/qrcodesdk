@@ -430,4 +430,40 @@ describe('Angular QR code components', () => {
     expect(secondCanvas.width).toBe(46);
     expect(secondCanvas.height).toBe(46);
   });
+
+  test('keeps rendered output for new but equal options', () => {
+    const image = TestBed.createComponent(QRCodePNGHost);
+    const canvas = TestBed.createComponent(QRCodeCanvasHost);
+    const svg = TestBed.createComponent(QRCodeSVGHost);
+    for (const fixture of [image, canvas, svg]) fixture.detectChanges();
+    const firstImage = getRenderedElement<HTMLImageElement>(image, 'img');
+    const firstCanvas = getRenderedElement<HTMLCanvasElement>(canvas, 'canvas');
+    const firstSVG = getRenderedElement<SVGSVGElement>(svg, 'svg');
+
+    image.componentRef.setInput('options', {...imageOptions, style: {...imageOptions.style}});
+    canvas.componentRef.setInput('options', {style: {moduleSize: 2, quietZone: 1}});
+    svg.componentRef.setInput('options', {style: {moduleSize: 2, quietZone: 1}});
+    for (const fixture of [image, canvas, svg]) fixture.detectChanges();
+
+    expect(getRenderedElement(image, 'img')).toBe(firstImage);
+    expect(getRenderedElement(canvas, 'canvas')).toBe(firstCanvas);
+    expect(getRenderedElement(svg, 'svg')).toBe(firstSVG);
+  });
+
+  test('removes the previous output when rendering fails', () => {
+    const fixtures = [QRCodePNGHost, QRCodeCanvasHost, QRCodeSVGHost].map((host) =>
+      TestBed.createComponent<QRCodePNGHost | QRCodeCanvasHost | QRCodeSVGHost>(host),
+    );
+
+    for (const fixture of fixtures) {
+      fixture.detectChanges();
+      expect(fixture.nativeElement.querySelector('img, canvas, svg')).not.toBeNull();
+
+      fixture.componentRef.setInput('payload', 'a'.repeat(3000));
+      expect(() => fixture.detectChanges()).toThrow(
+        expect.objectContaining({code: 'PAYLOAD_TOO_LARGE'}),
+      );
+      expect(fixture.nativeElement.querySelector('img, canvas, svg')).toBeNull();
+    }
+  });
 });

@@ -9,6 +9,8 @@ come from the workspace. Each consumer installs its dependencies in a temporary 
 independently of the workspace.
 
 Each framework/version pair in `fixtures/` has exact dependency versions and an npm lockfile.
+The fixture directories, named `<framework>-<version>`, define the supported versions. Add or
+remove a directory, and the matching CI matrix entry in `.github/workflows/dev.yml`, to change them.
 The runner copies the shared template and existing smoke component into a temporary consumer,
 runs `npm ci`, then installs the current local tarballs without saving them to the fixture.
 The tarballs are intentionally absent from the fixture lock files because their contents and
@@ -30,6 +32,9 @@ QRCODESDK_PACKAGES=/tmp/qrcodesdk-runtime-packages \
 QRCODESDK_FRAMEWORK=vue QRCODESDK_FRAMEWORK_VERSION=3.3 \
 pnpm turbo run test:framework-runtime --filter=@qrcodesdk/browser
 ```
+
+The runners share helpers from `packages/core-testing/runtime/smoke-helpers.mjs`. The core, Node.js,
+and CLI smoke scripts stay self-contained, because CI copies them into standalone consumers.
 
 The selected Playwright browser and its system dependencies must already be installed.
 All framework consumers need Chromium.

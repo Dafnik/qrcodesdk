@@ -1,6 +1,7 @@
 import {describe, expect, test} from 'vitest';
 
 import {rasterizeShapePath} from '../../src/raster/shape';
+import {cubicPoint, parseShapePath, walkShapePath} from '../../src/shape-path';
 import {circle, diagonal, rounded} from '../../src/style';
 import type {QRCodeModuleShape} from '../../src/types';
 
@@ -75,5 +76,42 @@ describe('shape path rasterization', () => {
     // The second control point bends the curve into column 8, beyond a four-segment approximation.
     expect(width).toBe(9);
     expect(samples[8]).toBeGreaterThan(1);
+  });
+});
+
+describe('walkShapePath', () => {
+  test('visits each command with absolute start and end points', () => {
+    const visits: unknown[] = [];
+    const completed = walkShapePath(
+      parseShapePath('path', 'm1 1h2v1l-1 1c0 0 0 0 -1 0a1 1 0 0 1 0 -1zm3 0h1z'),
+      ({command}, fromX, fromY, x, y) => visits.push([command, fromX, fromY, x, y]) > 0,
+    );
+
+    expect(completed).toBe(true);
+    expect(visits).toEqual([
+      ['m', 0, 0, 1, 1],
+      ['h', 1, 1, 3, 1],
+      ['v', 3, 1, 3, 2],
+      ['l', 3, 2, 2, 3],
+      ['c', 2, 3, 1, 3],
+      ['a', 1, 3, 1, 2],
+      ['z', 1, 2, 1, 1],
+      ['m', 1, 1, 4, 1],
+      ['h', 4, 1, 5, 1],
+      ['z', 5, 1, 4, 1],
+    ]);
+  });
+
+  test('stops once the visitor returns false', () => {
+    let count = 0;
+    const completed = walkShapePath(parseShapePath('path', 'm0 0h1v1z'), () => ++count < 2);
+    expect([completed, count]).toEqual([false, 2]);
+  });
+
+  test('evaluates cubic curves from the current point', () => {
+    const values = [0, 1, 1, 1, 1, 0] as const;
+    expect(cubicPoint(2, 3, values, 0)).toEqual([2, 3]);
+    expect(cubicPoint(2, 3, values, 0.5)).toEqual([2.5, 3.75]);
+    expect(cubicPoint(2, 3, values, 1)).toEqual([3, 3]);
   });
 });

@@ -1,6 +1,6 @@
 export {
+  createGIFEncoder as ɵcreateGIFEncoder,
   encodeGIF as ɵencodeGIF,
-  type GIFEncodeOptions as ɵGIFEncodeOptions,
-  resolveGIFTransparencyThreshold as ɵresolveGIFTransparencyThreshold,
+  type GIFOutputOptions as ɵGIFOutputOptions,
 } from './raster/gif';
 export type {RGBAImage as ɵRGBAImage} from './raster/types';

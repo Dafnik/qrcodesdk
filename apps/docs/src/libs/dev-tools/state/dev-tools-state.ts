@@ -1,5 +1,6 @@
 import {Injectable, computed, effect, inject, signal} from '@angular/core';
 
+import {isQRCodeVersion} from '../../../utils/qrcode-values.ts';
 import {
   COMBINATION_SETS,
   type CombinationFilter,
@@ -41,17 +42,11 @@ export type Run = {
 
 const STORAGE_KEY = 'qrcodesdk-dev-tools-settings';
 
-const EMPTY_SELECTION: Selection = {
-  fixtures: [],
-  micro: [],
-  rmqr: [],
-  styling: [],
-  'style-variants': [],
-  'micro-style-variants': [],
-  'rmqr-style-variants': [],
-  'center-images': [],
-  'rmqr-center-images': [],
-};
+const EMPTY_SELECTION = ((): Selection => {
+  const selection: Partial<Record<FixtureCategoryId, readonly string[]>> = {};
+  for (const {id} of FIXTURE_CATEGORIES) selection[id] = [];
+  return selection as Selection;
+})();
 
 const DEFAULT_SETTINGS: PersistedSettings = {
   selection: {
@@ -71,9 +66,7 @@ function known<T>(stored: unknown, allowed: readonly T[], fallback: readonly T[]
 }
 
 function version(stored: unknown, fallback: number): number {
-  return Number.isInteger(stored) && (stored as number) >= 1 && (stored as number) <= 40
-    ? (stored as number)
-    : fallback;
+  return isQRCodeVersion(stored) ? stored : fallback;
 }
 
 /** Reads the stored settings, keeping only values the current catalog still knows. */

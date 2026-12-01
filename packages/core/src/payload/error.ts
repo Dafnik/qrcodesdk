@@ -1,7 +1,9 @@
-import {QRCodeError} from '../error';
+import {invalidPayload} from '../options';
 
-export function invalidPayload(field: string, value: unknown, reason: string): never {
-  throw new QRCodeError('INVALID_PAYLOAD', `Invalid QR code payload: ${reason}`, {
-    details: {field, value: field === 'password' ? '[REDACTED]' : value, reason},
-  });
+/**
+ * Throws `INVALID_PAYLOAD` for one field of a payload helper. The reason starts in lowercase, and
+ * passwords are redacted from the details.
+ */
+export function throwInvalidPayload(field: string, value: unknown, reason: string): never {
+  throw invalidPayload({field, value: field === 'password' ? '[REDACTED]' : value, reason}, reason);
 }

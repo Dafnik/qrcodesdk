@@ -14,9 +14,10 @@ export {
 export {
   QRCodeDownloadImageRenderer,
   type QRCodeDownloadImageRendererOptions,
-  type QRCodeImageAccessibilityOptions,
-  type QRCodeImageRendererOptions,
-} from './image';
+  QRCodeDownloadSVGRenderer,
+  type QRCodeDownloadSVGRendererOptions,
+} from './download';
+export type {QRCodeImageAccessibilityOptions, QRCodeImageRendererOptions} from './image-base';
 export {
   type QRCodeJPEGImageOptions,
   QRCodeJPEGImageRenderer,
@@ -27,7 +28,6 @@ export {
   QRCodePNGImageRenderer,
   type QRCodePNGImageRendererOptions,
 } from './png';
-export {QRCodeDownloadSVGRenderer, type QRCodeDownloadSVGRendererOptions} from './svg';
 export {
   type QRCodeWebPImageOptions,
   QRCodeWebPImageRenderer,

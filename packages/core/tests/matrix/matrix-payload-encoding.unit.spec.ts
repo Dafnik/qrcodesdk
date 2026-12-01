@@ -146,6 +146,6 @@ describe('data validation and encoding', () => {
   test('rejects payload bits that exceed the data codeword buffer', () => {
     expect(() =>
       encode(1, [{mode: MODE_NUMERIC, payload: fixturePayload('numeric', 35)}], 16, false),
-    ).toThrow('QRCode: Payload too large');
+    ).toThrow('QR code payload is too large');
   });
 });

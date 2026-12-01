@@ -1,4 +1,6 @@
+import {resolvePlaygroundMatrix} from './playground-matrix.ts';
 import {
+  CENTER_IMAGE_DEFAULTS,
   DEFAULT_JPEG_QUALITY,
   type PlaygroundOptions,
   type PlaygroundOutput,
@@ -6,8 +8,8 @@ import {
   type PlaygroundPreparedImage,
   isPlaygroundImageOutput,
   playgroundUsesKanji,
-} from '../playground-options.ts';
-import {formatPlaygroundStyle} from '../playground-style.ts';
+} from './playground-options.ts';
+import {formatPlaygroundStyle} from './playground-style.ts';
 
 export type HighlighterLang = 'angular-ts' | 'svelte' | 'tsx' | 'vue' | 'sh';
 
@@ -79,8 +81,37 @@ const CENTER_IMAGE_FACTORIES: Record<PlaygroundOutput, string> = {
 /** Prettier `printWidth` used to wrap generated imports. */
 const PRINT_WIDTH = 100;
 
-/** Center image layout defaults, omitted from generated factory calls. */
-const CENTER_IMAGE_DEFAULTS = {size: 0.3, padding: 1, clearBackground: true} as const;
+/** Symbol factories of the Micro QR and rMQR symbols. */
+const SYMBOL_FACTORIES = {micro: 'microQR', rmqr: 'rMQR'} as const;
+
+type FrameworkPackage = Exclude<PlaygroundPackage, 'cli'>;
+
+/** How each framework reads the selected file and stores the prepared image source. */
+const IMAGE_PREPARATION: Record<
+  FrameworkPackage,
+  {signature: string; file: string; assign: (source: string) => string}
+> = {
+  react: {
+    signature: 'async function selectImage(event: ChangeEvent<HTMLInputElement>)',
+    file: 'event.target.files?.[0]',
+    assign: (source) => `setImageSource(${source})`,
+  },
+  vue: {
+    signature: 'async function selectImage(event: Event): Promise<void>',
+    file: '(event.target as HTMLInputElement).files?.[0]',
+    assign: (source) => `imageSource.value = ${source}`,
+  },
+  svelte: {
+    signature: 'async function selectImage(event: Event): Promise<void>',
+    file: '(event.target as HTMLInputElement).files?.[0]',
+    assign: (source) => `imageSource = ${source}`,
+  },
+  angular: {
+    signature: 'async selectImage(event: Event): Promise<void>',
+    file: '(event.target as HTMLInputElement).files?.[0]',
+    assign: (source) => `this.imageSource.set(${source})`,
+  },
+};
 
 /** Generate a framework component example; CLI commands use their separate generator. */
 export function generatePlaygroundCode(
@@ -115,14 +146,12 @@ function generateSvelteCode(
   });
   const qrcodeRef = hasDownload ? `let qrcode = $state<QRCodeDownloadHandle>();\n` : '';
   const optionsDeclaration = hasImage
-    ? `let imageSource = $state<${
-        playgroundOptionsValue.output === 'svg' ? 'QRCodeDataImageURL' : 'HTMLImageElement'
-      }>();
+    ? `let imageSource = $state<${imageSourceType(playgroundOptionsValue.output)}>();
 const options: ${meta.optionsType} | undefined = $derived(
   imageSource ? ${formatOptions(playgroundOptionsValue, 1, {source: 'imageSource', preparedImage})} : undefined,
 );
 
-${svelteImagePreparation(playgroundOptionsValue.output)}`
+${imagePreparation('svelte', playgroundOptionsValue.output)}`
     : `const options: ${meta.optionsType} = ${formatOptions(playgroundOptionsValue, 1)};`;
   const downloadButton = hasDownload
     ? `  <button type="button" onclick={() => qrcode?.download('qrcodesdk')}>
@@ -181,9 +210,9 @@ function generateReactCode(
     ? `  const qrcode = useRef<QRCodeDownloadHandle>(null);\n\n`
     : '';
   const imageDeclaration = hasImage
-    ? `  const [imageSource, setImageSource] = useState<${
-        playgroundOptionsValue.output === 'svg' ? 'QRCodeDataImageURL' : 'HTMLImageElement'
-      }>();\n\n${reactImagePreparation(playgroundOptionsValue.output)}
+    ? `  const [imageSource, setImageSource] = useState<${imageSourceType(
+        playgroundOptionsValue.output,
+      )}>();\n\n${indent(imagePreparation('react', playgroundOptionsValue.output), 1)}
 
   if (!imageSource) {
     return <input type="file" accept="image/*" onChange={selectImage} />;
@@ -254,9 +283,7 @@ function generateVueCode(
     });
   const qrcodeRef = hasDownload ? `const qrcode = ref<QRCodeDownloadHandle | null>(null);\n` : '';
   const optionsDeclaration = hasImage
-    ? `const imageSource = shallowRef<${
-        playgroundOptionsValue.output === 'svg' ? 'QRCodeDataImageURL' : 'HTMLImageElement'
-      }>();
+    ? `const imageSource = shallowRef<${imageSourceType(playgroundOptionsValue.output)}>();
 const options = computed<${meta.optionsType} | undefined>(() => {
   const source = imageSource.value;
   if (!source) return undefined;
@@ -264,7 +291,7 @@ const options = computed<${meta.optionsType} | undefined>(() => {
   return ${formatOptions(playgroundOptionsValue, 1, {source: 'source', preparedImage})};
 });
 
-${vueImagePreparation(playgroundOptionsValue.output)}`
+${imagePreparation('vue', playgroundOptionsValue.output)}`
     : `const options: ${meta.optionsType} = ${formatOptions(playgroundOptionsValue, 1)};`;
   const downloadButton = hasDownload
     ? `  <button type="button" @click="qrcode?.download('qrcodesdk')">
@@ -328,9 +355,7 @@ ${indent(qrcodeTemplate, 1)}
   const angularImports = hasImage ? 'Component, computed, signal' : 'Component';
   const imageMembers = hasImage
     ? `
-  readonly imageSource = signal<${
-    playgroundOptionsValue.output === 'svg' ? 'QRCodeDataImageURL' : 'HTMLImageElement'
-  } | undefined>(undefined);
+  readonly imageSource = signal<${imageSourceType(playgroundOptionsValue.output)} | undefined>(undefined);
   readonly options = computed<${meta.optionsType} | undefined>(() => {
     const source = this.imageSource();
     if (!source) return undefined;
@@ -338,7 +363,7 @@ ${indent(qrcodeTemplate, 1)}
     return ${formatOptions(playgroundOptionsValue, 2, {source: 'source', preparedImage})};
   });
 
-${indent(angularImagePreparation(playgroundOptionsValue.output), 1)}
+${indent(imagePreparation('angular', playgroundOptionsValue.output), 1)}
 `
     : `
   readonly options: ${meta.optionsType} = ${formatOptions(playgroundOptionsValue, 2)};
@@ -396,11 +421,7 @@ function formatOptions(
     entries.push(`style: ${formatObject(styleEntries, depth + 1)}`);
   }
 
-  const matrixEntries = playgroundOptionsValue.rmqr
-    ? formatRMQRMatrixEntries(playgroundOptionsValue, depth + 2)
-    : playgroundOptionsValue.micro
-      ? formatMicroMatrixEntries(playgroundOptionsValue, depth + 2)
-      : formatStandardMatrixEntries(playgroundOptionsValue);
+  const matrixEntries = formatMatrixEntries(playgroundOptionsValue, depth + 2);
   if (matrixEntries.length > 0) entries.push(`matrix: ${formatObject(matrixEntries, depth + 1)}`);
 
   if (
@@ -436,83 +457,37 @@ function formatOptions(
   return formatObject(entries, depth);
 }
 
-function formatStandardMatrixEntries(playgroundOptionsValue: PlaygroundOptions): string[] {
-  const matrixEntries: string[] = [];
-  if (playgroundOptionsValue.version !== undefined) {
-    matrixEntries.push(`version: ${playgroundOptionsValue.version}`);
-  }
-
-  matrixEntries.push(...formatSharedMatrixEntries(playgroundOptionsValue));
-
-  if (playgroundOptionsValue.mask !== undefined) {
-    matrixEntries.push(`mask: ${playgroundOptionsValue.mask}`);
-  }
-
-  if (playgroundOptionsValue.optimizeSegments) {
-    matrixEntries.push('segmenter: automaticSegmenter');
-  }
-
-  if (playgroundUsesKanji(playgroundOptionsValue)) {
-    matrixEntries.push('kanji');
-  }
-
-  if (playgroundOptionsValue.eci === true) {
-    matrixEntries.push('eci: true');
-  }
-  return matrixEntries;
-}
-
-/** Micro QR codes own their version and mask, support Kanji mode, and support neither a segmenter nor ECI. */
-function formatMicroMatrixEntries(
-  playgroundOptionsValue: PlaygroundOptions,
-  depth: number,
-): string[] {
-  const microEntries: string[] = [];
-  if (playgroundOptionsValue.microVersion !== undefined) {
-    microEntries.push(`version: ${quote(playgroundOptionsValue.microVersion)}`);
-  }
-  if (playgroundOptionsValue.microMask !== undefined) {
-    microEntries.push(`mask: ${playgroundOptionsValue.microMask}`);
-  }
-  if (playgroundOptionsValue.microFallback) {
-    microEntries.push('fallback: true');
-  }
-  const microOptions = microEntries.length > 0 ? formatObject(microEntries, depth) : '';
-
-  return [
-    `symbol: microQR(${microOptions})`,
-    ...formatSharedMatrixEntries(playgroundOptionsValue),
-    ...(playgroundUsesKanji(playgroundOptionsValue) ? ['kanji'] : []),
+/**
+ * Micro QR and rMQR codes own their version and mask in their symbol factory call, support Kanji
+ * mode, and support neither a segmenter nor ECI.
+ */
+function formatMatrixEntries(playgroundOptionsValue: PlaygroundOptions, depth: number): string[] {
+  const matrix = resolvePlaygroundMatrix(playgroundOptionsValue);
+  const shared = [
+    ...(matrix.mode === undefined ? [] : [`mode: ${quote(matrix.mode)}`]),
+    ...(matrix.errorCorrectionLevel === undefined
+      ? []
+      : [`errorCorrectionLevel: ${quote(matrix.errorCorrectionLevel)}`]),
   ];
-}
+  const kanji = playgroundUsesKanji(playgroundOptionsValue) ? ['kanji'] : [];
+  if (matrix.symbol === 'standard') {
+    return [
+      ...(matrix.version === undefined ? [] : [`version: ${matrix.version}`]),
+      ...shared,
+      ...(matrix.mask === undefined ? [] : [`mask: ${matrix.mask}`]),
+      ...(matrix.optimizeSegments ? ['segmenter: automaticSegmenter'] : []),
+      ...kanji,
+      ...(matrix.eci ? ['eci: true'] : []),
+    ];
+  }
 
-/** rMQR codes own their version and mask, support Kanji mode, and support neither a segmenter nor ECI. */
-function formatRMQRMatrixEntries(
-  playgroundOptionsValue: PlaygroundOptions,
-  depth: number,
-): string[] {
-  const version = playgroundOptionsValue.rmqrVersion;
-  const rmqrOptions =
-    version === undefined ? '' : formatObject([`version: ${quote(version)}`], depth);
-  return [
-    `symbol: rMQR(${rmqrOptions})`,
-    ...formatSharedMatrixEntries(playgroundOptionsValue),
-    ...(playgroundUsesKanji(playgroundOptionsValue) ? ['kanji'] : []),
+  const symbolEntries = [
+    ...(matrix.version === undefined ? [] : [`version: ${quote(matrix.version)}`]),
+    ...(matrix.symbol === 'micro' && matrix.mask !== undefined ? [`mask: ${matrix.mask}`] : []),
+    ...(matrix.symbol === 'micro' && matrix.fallback ? ['fallback: true'] : []),
   ];
-}
-
-function formatSharedMatrixEntries(playgroundOptionsValue: PlaygroundOptions): string[] {
-  const matrixEntries: string[] = [];
-  if (playgroundOptionsValue.mode !== undefined) {
-    matrixEntries.push(`mode: ${quote(playgroundOptionsValue.mode)}`);
-  }
-
-  if (playgroundOptionsValue.errorCorrectionLevel !== undefined) {
-    matrixEntries.push(
-      `errorCorrectionLevel: ${quote(playgroundOptionsValue.errorCorrectionLevel)}`,
-    );
-  }
-  return matrixEntries;
+  const symbolOptions = symbolEntries.length > 0 ? formatObject(symbolEntries, depth) : '';
+  return [`symbol: ${SYMBOL_FACTORIES[matrix.symbol]}(${symbolOptions})`, ...shared, ...kanji];
 }
 
 /** Format the center image factory call, passing only the layout values that differ from the defaults. */
@@ -536,87 +511,22 @@ function formatCenterImage(
   return `${CENTER_IMAGE_FACTORIES[output]}(${source}${layout})`;
 }
 
-function reactImagePreparation(output: PlaygroundOutput): string {
-  const preparedSource =
-    output === 'svg'
-      ? `    const image = new Image();
-    image.src = dataUrl;
-    await image.decode();
-    setImageSource(dataUrl);`
-      : `    const image = new Image();
-    image.src = dataUrl;
-    await image.decode();
-    setImageSource(image);`;
-
-  return `  async function selectImage(event: ChangeEvent<HTMLInputElement>) {
-    const file = event.target.files?.[0];
-    if (!file) return;
-
-    const dataUrl = await readFileAsDataURL(file);
-${preparedSource}
-  }`;
+function imageSourceType(output: PlaygroundOutput): string {
+  return output === 'svg' ? 'QRCodeDataImageURL' : 'HTMLImageElement';
 }
 
-function vueImagePreparation(output: PlaygroundOutput): string {
-  const preparedSource =
-    output === 'svg'
-      ? `  const image = new Image();
-  image.src = dataUrl;
-  await image.decode();
-  imageSource.value = dataUrl;`
-      : `  const image = new Image();
-  image.src = dataUrl;
-  await image.decode();
-  imageSource.value = image;`;
-
-  return `async function selectImage(event: Event): Promise<void> {
-  const file = (event.target as HTMLInputElement).files?.[0];
+/** The file input handler. SVG center images take the data URL, others the decoded image. */
+function imagePreparation(packageName: FrameworkPackage, output: PlaygroundOutput): string {
+  const {signature, file, assign} = IMAGE_PREPARATION[packageName];
+  return `${signature} {
+  const file = ${file};
   if (!file) return;
 
   const dataUrl = await readFileAsDataURL(file);
-${preparedSource}
-}`;
-}
-
-function svelteImagePreparation(output: PlaygroundOutput): string {
-  const preparedSource =
-    output === 'svg'
-      ? `  const image = new Image();
+  const image = new Image();
   image.src = dataUrl;
   await image.decode();
-  imageSource = dataUrl;`
-      : `  const image = new Image();
-  image.src = dataUrl;
-  await image.decode();
-  imageSource = image;`;
-
-  return `async function selectImage(event: Event): Promise<void> {
-  const file = (event.target as HTMLInputElement).files?.[0];
-  if (!file) return;
-
-  const dataUrl = await readFileAsDataURL(file);
-${preparedSource}
-}`;
-}
-
-function angularImagePreparation(output: PlaygroundOutput): string {
-  const preparedSource =
-    output === 'svg'
-      ? `  const image = new Image();
-  image.src = dataUrl;
-  await image.decode();
-  this.imageSource.set(dataUrl);`
-      : `  const image = new Image();
-  image.src = dataUrl;
-  await image.decode();
-  this.imageSource.set(image);`;
-
-  return `async selectImage(event: Event): Promise<void> {
-  const file = (event.target as HTMLInputElement).files?.[0];
-  if (!file) return;
-
-  const dataUrl = await readFileAsDataURL(file);
-${preparedSource}
+  ${assign(output === 'svg' ? 'dataUrl' : 'image')};
 }`;
 }
 
@@ -646,11 +556,12 @@ function indent(value: string, depth: number): string {
 }
 
 function qrcodesdkImports(
-  packageName: Exclude<PlaygroundPackage, 'cli'>,
+  packageName: FrameworkPackage,
   playgroundOptionsValue: PlaygroundOptions,
   {hasImage, types, indentation = 0}: {hasImage: boolean; types: string[]; indentation?: number},
 ): string {
   const {output} = playgroundOptionsValue;
+  const matrix = resolvePlaygroundMatrix(playgroundOptionsValue);
   const {factories} = formatPlaygroundStyle(playgroundOptionsValue, () => '');
   const specifiers = [
     META_BY_OUTPUT[output].componentName,
@@ -658,12 +569,11 @@ function qrcodesdkImports(
     ...(hasImage ? [CENTER_IMAGE_FACTORIES[output]] : []),
     ...(hasImage && output === 'svg' ? ['type QRCodeDataImageURL'] : []),
     ...factories,
-    ...(playgroundOptionsValue.rmqr ? ['rMQR'] : playgroundOptionsValue.micro ? ['microQR'] : []),
-    ...(!playgroundOptionsValue.micro &&
-    !playgroundOptionsValue.rmqr &&
-    playgroundOptionsValue.optimizeSegments
-      ? ['automaticSegmenter']
-      : []),
+    ...(matrix.symbol === 'standard'
+      ? matrix.optimizeSegments
+        ? ['automaticSegmenter']
+        : []
+      : [SYMBOL_FACTORIES[matrix.symbol]]),
     ...(playgroundUsesKanji(playgroundOptionsValue) ? ['kanji'] : []),
   ];
   return formatImport(specifiers, `@qrcodesdk/${packageName}`, indentation);

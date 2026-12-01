@@ -7,12 +7,6 @@ type ComparisonValue = {
   detail: string;
 };
 
-type ComparisonRow = {
-  group: 'Foundation' | 'Output' | 'Product fit';
-  feature: string;
-  values: readonly [ComparisonValue, ComparisonValue, ComparisonValue, ComparisonValue];
-};
-
 const libraries = [
   {
     name: 'QRCodeSDK',
@@ -41,156 +35,219 @@ const libraries = [
   },
 ] as const;
 
+type ComparisonRow = {
+  group: 'Foundation' | 'Output' | 'Product fit';
+  feature: string;
+  /** One value per library, keyed by its name. */
+  values: Readonly<Record<(typeof libraries)[number]['name'], ComparisonValue>>;
+};
+
 const rows: readonly ComparisonRow[] = [
   {
     group: 'Foundation',
     feature: 'TypeScript support',
-    values: [
-      {status: 'yes', title: 'Native', detail: 'TypeScript source and bundled declarations'},
-      {status: 'partial', title: 'Community types', detail: 'Install @types/qrcode separately'},
-      {status: 'yes', title: 'Bundled types', detail: 'JavaScript package with declarations'},
-      {status: 'yes', title: 'Native', detail: 'TypeScript source and bundled declarations'},
-    ],
+    values: {
+      QRCodeSDK: {
+        status: 'yes',
+        title: 'Native',
+        detail: 'TypeScript source and bundled declarations',
+      },
+      qrcode: {
+        status: 'partial',
+        title: 'Community types',
+        detail: 'Install @types/qrcode separately',
+      },
+      'qrcode-generator': {
+        status: 'yes',
+        title: 'Bundled types',
+        detail: 'JavaScript package with declarations',
+      },
+      'qr-code-styling': {
+        status: 'yes',
+        title: 'Native',
+        detail: 'TypeScript source and bundled declarations',
+      },
+    },
   },
   {
     group: 'Foundation',
     feature: 'Runtime model',
-    values: [
-      {
+    values: {
+      QRCodeSDK: {
         status: 'yes',
         title: 'Split by runtime',
         detail: 'Neutral core, browser, Node.js, and CLI packages',
       },
-      {status: 'yes', title: 'All in one', detail: 'Node.js API plus a browser build'},
-      {
+      qrcode: {status: 'yes', title: 'All in one', detail: 'Node.js API plus a browser build'},
+      'qrcode-generator': {
         status: 'yes',
         title: 'No package dependencies',
         detail: 'ESM and CommonJS builds',
       },
-      {
+      'qr-code-styling': {
         status: 'partial',
         title: 'Browser first',
         detail: 'Node.js needs supplied JSDOM or Canvas implementations',
       },
-    ],
+    },
   },
   {
     group: 'Foundation',
     feature: 'Framework components',
-    values: [
-      {status: 'yes', title: 'First party', detail: 'React, Vue, Svelte, and Angular'},
-      {status: 'no', title: 'None', detail: 'Call the library inside your component'},
-      {status: 'no', title: 'None', detail: 'Build around its imperative API'},
-      {
+    values: {
+      QRCodeSDK: {status: 'yes', title: 'First party', detail: 'React, Vue, Svelte, and Angular'},
+      qrcode: {status: 'no', title: 'None', detail: 'Call the library inside your component'},
+      'qrcode-generator': {status: 'no', title: 'None', detail: 'Build around its imperative API'},
+      'qr-code-styling': {
         status: 'partial',
         title: 'Examples',
         detail: 'No dedicated component packages',
       },
-    ],
+    },
   },
   {
     group: 'Foundation',
     feature: 'Direct matrix access',
-    values: [
-      {status: 'yes', title: 'Typed matrix', detail: 'qrcode(payload).matrix()'},
-      {status: 'yes', title: 'Create result', detail: 'QRCode.create() exposes module data'},
-      {status: 'yes', title: 'Module methods', detail: 'getModuleCount() and isDark()'},
-      {status: 'no', title: 'No public API', detail: 'The renderer owns the generated matrix'},
-    ],
+    values: {
+      QRCodeSDK: {status: 'yes', title: 'Typed matrix', detail: 'qrcode(payload).matrix()'},
+      qrcode: {
+        status: 'yes',
+        title: 'Create result',
+        detail: 'QRCode.create() exposes module data',
+      },
+      'qrcode-generator': {
+        status: 'yes',
+        title: 'Module methods',
+        detail: 'getModuleCount() and isDark()',
+      },
+      'qr-code-styling': {
+        status: 'no',
+        title: 'No public API',
+        detail: 'The renderer owns the generated matrix',
+      },
+    },
   },
   {
     group: 'Output',
     feature: 'SVG',
-    values: [
-      {status: 'yes', title: 'String', detail: 'Runtime-neutral and SSR-safe'},
-      {status: 'yes', title: 'String or file', detail: 'Browser and Node.js'},
-      {status: 'yes', title: 'String', detail: 'createSvgTag()'},
-      {status: 'yes', title: 'DOM and export', detail: 'SVG element plus Blob or Buffer export'},
-    ],
+    values: {
+      QRCodeSDK: {status: 'yes', title: 'String', detail: 'Runtime-neutral and SSR-safe'},
+      qrcode: {status: 'yes', title: 'String or file', detail: 'Browser and Node.js'},
+      'qrcode-generator': {status: 'yes', title: 'String', detail: 'createSvgTag()'},
+      'qr-code-styling': {
+        status: 'yes',
+        title: 'DOM and export',
+        detail: 'SVG element plus Blob or Buffer export',
+      },
+    },
   },
   {
     group: 'Output',
     feature: 'Canvas',
-    values: [
-      {status: 'yes', title: 'Browser renderer', detail: 'Returns HTMLCanvasElement'},
-      {status: 'yes', title: 'Built in', detail: 'Browser canvas or supplied Node canvas'},
-      {
+    values: {
+      QRCodeSDK: {status: 'yes', title: 'Browser renderer', detail: 'Returns HTMLCanvasElement'},
+      qrcode: {status: 'yes', title: 'Built in', detail: 'Browser canvas or supplied Node canvas'},
+      'qrcode-generator': {
         status: 'partial',
         title: 'Requires a 2D context',
         detail: 'Draws into CanvasRenderingContext2D',
       },
-      {status: 'yes', title: 'Primary output', detail: 'Canvas is the default render type'},
-    ],
+      'qr-code-styling': {
+        status: 'yes',
+        title: 'Primary output',
+        detail: 'Canvas is the default render type',
+      },
+    },
   },
   {
     group: 'Output',
     feature: 'Server-side raster',
-    values: [
-      {status: 'yes', title: 'PNG, WebP, GIF, JPEG', detail: 'Dedicated Node.js Buffer renderers'},
-      {status: 'yes', title: 'PNG', detail: 'Data URL, file, or writable stream'},
-      {status: 'partial', title: 'GIF data URL', detail: 'No built-in PNG Buffer renderer'},
-      {status: 'partial', title: 'Several formats', detail: 'Needs supplied Canvas and JSDOM'},
-    ],
+    values: {
+      QRCodeSDK: {
+        status: 'yes',
+        title: 'PNG, WebP, GIF, JPEG',
+        detail: 'Dedicated Node.js Buffer renderers',
+      },
+      qrcode: {status: 'yes', title: 'PNG', detail: 'Data URL, file, or writable stream'},
+      'qrcode-generator': {
+        status: 'partial',
+        title: 'GIF data URL',
+        detail: 'No built-in PNG Buffer renderer',
+      },
+      'qr-code-styling': {
+        status: 'partial',
+        title: 'Several formats',
+        detail: 'Needs supplied Canvas and JSDOM',
+      },
+    },
   },
   {
     group: 'Output',
     feature: 'Terminal and CLI',
-    values: [
-      {status: 'yes', title: 'Both', detail: 'Text renderer plus qrc CLI'},
-      {status: 'yes', title: 'Both', detail: 'Terminal strings plus qrcode CLI'},
-      {status: 'partial', title: 'ASCII only', detail: 'createASCII(), no packaged CLI'},
-      {status: 'no', title: 'No', detail: 'Focused on visual browser output'},
-    ],
+    values: {
+      QRCodeSDK: {status: 'yes', title: 'Both', detail: 'Text renderer plus qrc CLI'},
+      qrcode: {status: 'yes', title: 'Both', detail: 'Terminal strings plus qrcode CLI'},
+      'qrcode-generator': {
+        status: 'partial',
+        title: 'ASCII only',
+        detail: 'createASCII(), no packaged CLI',
+      },
+      'qr-code-styling': {status: 'no', title: 'No', detail: 'Focused on visual browser output'},
+    },
   },
   {
     group: 'Product fit',
     feature: 'Visual styling',
-    values: [
-      {
+    values: {
+      QRCodeSDK: {
         status: 'yes',
         title: 'Shapes and center images',
         detail: 'Module, finder, alignment, and custom path shapes, colors, and center images',
       },
-      {
+      qrcode: {
         status: 'partial',
         title: 'Colors and dimensions',
         detail: 'Colors, module size, width, and quiet zone',
       },
-      {
+      'qrcode-generator': {
         status: 'partial',
         title: 'Module size and quiet zone',
         detail: 'Module size and quiet-zone helpers',
       },
-      {
+      'qr-code-styling': {
         status: 'yes',
         title: 'Gradients and extensions',
         detail: 'Shapes, gradients, logos, and SVG extensions',
       },
-    ],
+    },
   },
   {
     group: 'Product fit',
     feature: 'Typed payload helpers',
-    values: [
-      {status: 'yes', title: 'Built in', detail: 'Email, phone, SMS, geo, and Wi-Fi'},
-      {status: 'no', title: 'No', detail: 'Pass a prepared string or segment list'},
-      {status: 'no', title: 'No', detail: 'Pass a prepared string'},
-      {status: 'no', title: 'No', detail: 'Pass a prepared string'},
-    ],
+    values: {
+      QRCodeSDK: {status: 'yes', title: 'Built in', detail: 'Email, phone, SMS, geo, and Wi-Fi'},
+      qrcode: {status: 'no', title: 'No', detail: 'Pass a prepared string or segment list'},
+      'qrcode-generator': {status: 'no', title: 'No', detail: 'Pass a prepared string'},
+      'qr-code-styling': {status: 'no', title: 'No', detail: 'Pass a prepared string'},
+    },
   },
   {
     group: 'Product fit',
     feature: 'Extension point',
-    values: [
-      {status: 'yes', title: 'Custom renderer', detail: 'Any matrix-to-output function'},
-      {status: 'partial', title: 'Matrix access', detail: 'Build on QRCode.create()'},
-      {
+    values: {
+      QRCodeSDK: {status: 'yes', title: 'Custom renderer', detail: 'Any matrix-to-output function'},
+      qrcode: {status: 'partial', title: 'Matrix access', detail: 'Build on QRCode.create()'},
+      'qrcode-generator': {
         status: 'yes',
         title: 'Module-level control',
         detail: 'Inspect modules or render into a 2D context',
       },
-      {status: 'yes', title: 'SVG extensions', detail: 'Modify SVG through a callback'},
-    ],
+      'qr-code-styling': {
+        status: 'yes',
+        title: 'SVG extensions',
+        detail: 'Modify SVG through a callback',
+      },
+    },
   },
 ];
 
@@ -259,18 +316,21 @@ const statusLabel = {
             )}
             {row.feature}
           </th>
-          {row.values.map((value, valueIndex) => (
-            <td class:list={{recommended: valueIndex === 0}}>
-              <div class="cell-title">
-                <span class="sr-only">{statusLabel[value.status]}</span>
-                <span class:list={['status', value.status]} aria-hidden="true">
-                  {statusSymbol[value.status]}
-                </span>
-                <strong>{value.title}</strong>
-              </div>
-              <small>{value.detail}</small>
-            </td>
-          ))}
+          {libraries.map(({name, recommended}) => {
+            const value = row.values[name];
+            return (
+              <td class:list={{recommended}}>
+                <div class="cell-title">
+                  <span class="sr-only">{statusLabel[value.status]}</span>
+                  <span class:list={['status', value.status]} aria-hidden="true">
+                    {statusSymbol[value.status]}
+                  </span>
+                  <strong>{value.title}</strong>
+                </div>
+                <small>{value.detail}</small>
+              </td>
+            );
+          })}
         </tr>
       ))}
     </tbody>

@@ -14,7 +14,7 @@ export function assembleQRCodeMatrix(
   codewords: QRCodeCodewords,
   requestedMask: QRCodeMask | undefined,
 ): QRCodeMatrix {
-  const {size, modules: base, roles, publicRoles} = createBaseMatrix(version);
+  const {width: size, modules: base, roles, publicRoles} = createBaseMatrix(version);
   const unmasked = fillDataInMatrix(base.slice(), roles, size, codewords);
   const finish = (modules: Uint8Array, mask: QRCodeMask) => {
     applyMaskToMatrix(modules, roles, size, mask);

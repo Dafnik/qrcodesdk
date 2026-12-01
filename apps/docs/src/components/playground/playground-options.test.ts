@@ -6,11 +6,7 @@ import {type QRCodeDataImageURL, QRCodeSVGRenderer, qrcode} from '@qrcodesdk/cor
 import {
   type PlaygroundPreparedImage,
   clearPlaygroundImage,
-  createPlaygroundCanvasOptions,
-  createPlaygroundImageOptions,
-  createPlaygroundSVGOptions,
   defaultPlaygroundOptions,
-  playgroundCenterImageLayout,
   playgroundImageStatus,
   playgroundOptions,
   playgroundPreparedImage,
@@ -20,6 +16,12 @@ import {
   updatePlaygroundImage,
   updateQrOptions,
 } from './playground-options.ts';
+import {
+  createPlaygroundCanvasOptions,
+  createPlaygroundImageOptions,
+  createPlaygroundSVGOptions,
+  playgroundCenterImageLayout,
+} from './playground-renderer-options.ts';
 import {hasQRCodeError} from './qrcode-error-checker.ts';
 import {readQrOptionsFromSearchParams} from './query-sync.ts';
 

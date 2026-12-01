@@ -295,7 +295,7 @@ describe('trace loading boundaries', () => {
     assert.match(component, /inputId="qr-encoding-trace"/);
     assert.match(component, /\[attr\.data-trace-open\]/);
     assert.match(component, /\(keydown\)="onSvgKeydown\(\$event\)"/);
-    assert.match(component, /tabindex="0"/);
+    assert.match(source('../angular/qr-anatomy-svg.ts'), /tabindex="0"/);
     assert.doesNotMatch(source('../playground/query-sync.ts'), /trace/i);
     assert.match(
       source('../astro/qrcode-explain.astro'),

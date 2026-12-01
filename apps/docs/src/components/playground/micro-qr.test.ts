@@ -3,15 +3,11 @@ import {describe, test} from 'node:test';
 
 import {QRCodeSVGRenderer, qrcode} from '@qrcodesdk/core';
 
-import {generatePlaygroundCode} from './angular/playground-code-generator.ts';
+import {generatePlaygroundCode} from './playground-code-generator.ts';
 import {loadPlaygroundKanji} from './playground-kanji.ts';
-import {
-  type PlaygroundOptions,
-  createPlaygroundSVGOptions,
-  defaultPlaygroundOptions,
-  isUnreliableMicroFinderRing,
-  playgroundSymbolPatch,
-} from './playground-options.ts';
+import {isUnreliableMicroFinderRing, playgroundSymbolPatch} from './playground-matrix.ts';
+import {type PlaygroundOptions, defaultPlaygroundOptions} from './playground-options.ts';
+import {createPlaygroundSVGOptions} from './playground-renderer-options.ts';
 import {hasQRCodeError} from './qrcode-error-checker.ts';
 import {readQrOptionsFromSearchParams, writeQrOptionsToSearchParams} from './query-sync.ts';
 

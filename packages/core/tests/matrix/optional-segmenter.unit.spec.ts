@@ -65,7 +65,7 @@ describe('optional segmentation', () => {
   });
 
   test('retains capacity errors when single-mode detection cannot fit the selected version', () => {
-    expect(() => qrcode(MIXED).mode('auto').version(2).matrix()).toThrow('Payload too large');
+    expect(() => qrcode(MIXED).mode('auto').version(2).matrix()).toThrow('payload is too large');
     expect(qrcode(MIXED).mode('auto').segmenter(automaticSegmenter).version(2).matrix().width).toBe(
       25,
     );
@@ -75,7 +75,7 @@ describe('optional segmentation', () => {
     const segmenter = vi.fn(automaticSegmenter);
     for (const payload of [-1, 1.5, NaN, Infinity, Number.MAX_SAFE_INTEGER + 1]) {
       expect(() => qrcode(payload).mode('auto').segmenter(segmenter).matrix()).toThrow(
-        'Invalid payload',
+        'payload is invalid',
       );
     }
     expect(segmenter).not.toHaveBeenCalled();
@@ -98,7 +98,7 @@ describe('optional segmentation', () => {
     {segments: [{mode: 'octet', payload: [MIXED]}]},
   ])('rejects invalid or payload-changing segmenter results: %j', ({segments}) => {
     const segmenter = (() => segments) as unknown as QRCodeSegmenter;
-    expect(() => qrcode(MIXED).segmenter(segmenter).matrix()).toThrow('Invalid payload');
+    expect(() => qrcode(MIXED).segmenter(segmenter).matrix()).toThrow('payload is invalid');
   });
 
   test('rejects segments that split a surrogate pair', () => {
@@ -107,7 +107,7 @@ describe('optional segmentation', () => {
       {mode: 'octet', payload: 'A\ud83d'},
       {mode: 'octet', payload: '\ude80B'},
     ]) as QRCodeSegmenter;
-    expect(() => qrcode(payload).segmenter(split).matrix()).toThrow('Invalid payload');
+    expect(() => qrcode(payload).segmenter(split).matrix()).toThrow('payload is invalid');
     const whole = (() => [
       {mode: 'octet', payload: 'A'},
       {mode: 'octet', payload: '🚀B'},

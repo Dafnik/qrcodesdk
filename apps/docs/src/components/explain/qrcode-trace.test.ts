@@ -11,6 +11,7 @@ import {
 import {kanji} from '@qrcodesdk/core/kanji';
 import {type QRCodeMicroMask, type QRCodeMicroVersion, microQR} from '@qrcodesdk/core/micro';
 
+import {ERROR_CORRECTION_LEVELS} from '../../utils/qrcode-values.ts';
 import {type QRCodeExplainOptions, explainQRCode} from './qrcode-analyzer.ts';
 import {
   ECC_LEVELS_MAP,
@@ -29,8 +30,6 @@ import {MICRO_STANDARD_MASKS} from './qrcode-symbol.ts';
 import type {QRCodeEncodingTrace, QRCodeTraceRequest} from './qrcode-trace-types.ts';
 import {analyzeQRCodeEncoding} from './qrcode-trace.ts';
 
-const LEVELS = ['L', 'M', 'Q', 'H'] as const satisfies readonly QRCodeErrorCorrectionLevel[];
-
 function trace(options: QRCodeExplainOptions): QRCodeEncodingTrace {
   const {matrix, traceRequest} = explainQRCode(options);
   return analyzeQRCodeEncoding(matrix, traceRequest);
@@ -48,7 +47,7 @@ function reconstruct(result: QRCodeEncodingTrace): number[] {
   const codewords = result.interleaving.map(({value}) => value);
   if (result.family === 'micro') {
     const version = Number(result.symbol.version.slice(1)) as QRCodeMicroVersionNumber;
-    const {size, modules, roles} = createMicroBaseMatrix(version);
+    const {width: size, modules, roles} = createMicroBaseMatrix(version);
     const symbolNumber = microSymbolNumber(result);
     const filled = fillMicroData(
       modules.slice(),
@@ -60,7 +59,7 @@ function reconstruct(result: QRCodeEncodingTrace): number[] {
     applyMaskToMatrix(filled, roles, size, MICRO_STANDARD_MASKS[result.symbol.mask]);
     return [...fillMicroFormatInformation(filled, size, symbolNumber, result.symbol.mask)];
   }
-  const {size, modules, roles} = createBaseMatrix(result.symbol.version);
+  const {width: size, modules, roles} = createBaseMatrix(result.symbol.version);
   const filled = fillDataInMatrix(modules.slice(), roles, size, codewords);
   applyMaskToMatrix(filled, roles, size, result.symbol.mask);
   return [
@@ -82,7 +81,7 @@ describe('analyzeQRCodeEncoding for standard QR codes', () => {
   test.each(Array.from({length: 40}, (_, index) => (index + 1) as QRCodeVersion))(
     'recovers the blocks and codewords of version %i at every level',
     (version) => {
-      for (const errorCorrectionLevel of LEVELS) {
+      for (const errorCorrectionLevel of ERROR_CORRECTION_LEVELS) {
         const options = {
           payload: 'Hi 12',
           version,

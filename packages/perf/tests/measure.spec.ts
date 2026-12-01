@@ -26,6 +26,20 @@ describe('attributeBytes', () => {
     const map = {sources: ['k.ts'], mappings: encode([[[0, 0, 0, 0]]])};
     expect(attributeBytes('漢', map, (source) => source).get('k.ts')).toBe(3);
   });
+
+  test('attributes a separately mapped declaration keyword with its declaration', () => {
+    const map = {
+      sources: ['removed.ts', 'retained.ts'],
+      mappings: encode([
+        [
+          [0, 0, 0, 0],
+          [4, 1, 0, 6],
+        ],
+      ]),
+    };
+    const bytes = attributeBytes('var modes={};', map, (source) => source);
+    expect(Object.fromEntries(bytes)).toEqual({'retained.ts': 13});
+  });
 });
 
 describe('normalizeSource', () => {
@@ -54,7 +68,8 @@ describe('codeAreaOf', () => {
     ['packages/core/src/matrix/kanji.ts', 'core:matrix'],
     ['packages/core/src/shape-path.ts', 'core:custom-shape'],
     ['packages/browser/src/image-base.ts', 'browser:image'],
-    ['packages/browser/src/image.ts', 'browser:download'],
+    ['packages/browser/src/download.ts', 'browser:download'],
+    ['packages/browser/src/download-helper.ts', 'browser:download'],
     ['node_modules/@vue/runtime-core/', 'framework:vue'],
     ['node_modules/react-dom/', 'framework:react'],
     ['node_modules/@angular/core/', 'framework:angular'],

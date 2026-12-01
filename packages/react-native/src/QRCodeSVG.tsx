@@ -15,25 +15,24 @@ import Svg, {Image, Path} from 'react-native-svg';
 
 import {accessibilityProps} from './accessibility';
 import {type QRCodeSVGCenterImage, svgCenterImages} from './center-image';
-import {splitOptions} from './split-options';
-import type {QRCodeBaseProps, QRCodeSVGAccessibilityOptions} from './types';
+import type {QRCodeAccessibilityOptions, QRCodeBaseProps} from './types';
+import {useQRCodeOptions} from './use-qrcode-options';
 
 export type QRCodeSVGOptions = {
   readonly matrix?: QRCodeMatrixOptions;
   readonly style?: QRCodeVisualStyle;
-  readonly accessibility?: QRCodeSVGAccessibilityOptions;
+  readonly accessibility?: QRCodeAccessibilityOptions;
   readonly centerImage?: QRCodeSVGCenterImage;
 };
 export type QRCodeSVGProps = QRCodeBaseProps<QRCodeSVGOptions>;
 
 /** Renders the QR code with react-native-svg. */
 export function QRCodeSVG({payload, options, ...viewProps}: QRCodeSVGProps) {
-  const [matrixOptions, rendererOptions] = useMemo(() => splitOptions(options), [options]);
+  const [matrixOptions, rendererOptions] = useQRCodeOptions(options);
   const render = useMemo(() => createSVGRenderer(rendererOptions), [rendererOptions]);
-  const svg = useMemo(
-    () => qrcode(payload).options(matrixOptions).render(render),
-    [payload, matrixOptions, render],
-  );
+  // The builder keeps its matrix, so renderer option changes do not re-encode the QR code.
+  const builder = useMemo(() => qrcode(payload).options(matrixOptions), [payload, matrixOptions]);
+  const svg = useMemo(() => builder.render(render), [builder, render]);
 
   return (
     <View {...accessibilityProps(rendererOptions?.accessibility?.ariaLabel)} {...viewProps}>

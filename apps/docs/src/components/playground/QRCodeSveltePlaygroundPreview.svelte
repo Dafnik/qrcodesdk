@@ -9,13 +9,12 @@
     QRCodeWebP,
   } from '@qrcodesdk/svelte';
 
+  import {playgroundOptions, playgroundPreparedImage} from './playground-options.ts';
   import {
     createPlaygroundCanvasOptions,
     createPlaygroundImageOptions,
     createPlaygroundSVGOptions,
-    playgroundOptions,
-    playgroundPreparedImage,
-  } from './playground-options.ts';
+  } from './playground-renderer-options.ts';
   import {hasQRCodeError} from './qrcode-error-checker.ts';
 
   let svgQRCode: QRCodeDownloadHandle | undefined;

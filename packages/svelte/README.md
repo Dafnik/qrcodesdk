@@ -302,14 +302,18 @@ const options: QRCodeSVGOptions = {matrix: {mode: 'auto', segmenter: automaticSe
 
 ### Keep options stable
 
-Components derive their renderer from `options`. They render the QR code again when:
+Components derive their renderer from `options` and compare it by value. Reassigning `options`, or
+changing state that the options read, such as a property of a `$state` object or a value used in an
+inline `options={{...}}` expression, renders the QR code again only when a value changed.
 
-- `options` is reassigned;
-- state read by the options changes, such as a property of a `$state` object or a value used in an
-  inline `options={{...}}` expression.
-
-Unrelated parent updates do not render it again. Changing a property of a plain object that is not
-`$state` has no effect.
+- Plain objects and arrays inside `options` are compared by value, so a new but equal object does
+  not render the QR code again.
+- Other values are compared by identity: center images, symbols such as `microQR()` and `rMQR()`,
+  the Kanji table, shapes, and functions. A factory called inline returns a new value each time, so
+  the QR code renders again. Create these values once, in the `<script>` block rather than in an inline `options={{...}}` expression.
+- Changes to `style`, `accessibility`, or other renderer options draw the QR code again without
+  encoding it again. Only the payload and `matrix` options encode it.
+- Changing a property of a plain object that is not `$state` has no effect.
 
 ## Errors
 

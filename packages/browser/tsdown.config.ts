@@ -4,11 +4,10 @@ export default defineConfig({
   entry: [
     'src/index.ts',
     'src/canvas.ts',
+    'src/download.ts',
     'src/gif.ts',
-    'src/image.ts',
     'src/jpeg.ts',
     'src/png.ts',
-    'src/svg.ts',
     'src/webp.ts',
   ],
   dts: {

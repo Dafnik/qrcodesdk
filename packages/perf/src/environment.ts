@@ -3,6 +3,7 @@ import os from 'node:os';
 import process from 'node:process';
 
 import {CODE_AREAS, FEATURES} from './areas.ts';
+import {shortSha} from './commit.ts';
 import {WORKSPACE_ROOT} from './paths.ts';
 import type {CodeAreaInfo, FeatureInfo, ReportEnvironment} from './report-types.ts';
 
@@ -34,7 +35,7 @@ export function sameEnvironment(a: ReportEnvironment, b: ReportEnvironment): boo
 
 export function getCommit(cwd = WORKSPACE_ROOT): string {
   try {
-    const commit = execFileSync('git', ['rev-parse', '--short=12', 'HEAD'], {
+    const commit = execFileSync('git', ['rev-parse', 'HEAD'], {
       cwd,
       encoding: 'utf8',
     });
@@ -43,7 +44,7 @@ export function getCommit(cwd = WORKSPACE_ROOT): string {
       cwd,
       encoding: 'utf8',
     });
-    return `${commit.trim()}${dirty.trim() ? '-dirty' : ''}`;
+    return `${shortSha(commit.trim())}${dirty.trim() ? '-dirty' : ''}`;
   } catch {
     return 'unknown';
   }

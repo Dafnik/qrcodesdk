@@ -80,7 +80,7 @@ export function canvasCenterImage(
   source: CanvasImageSource,
   layout?: QRCodeCenterImageLayout,
 ): QRCodeCanvasCenterImage {
-  const {part, place} = createQRCodeCenterImagePlacement(layout, undefined, () => {
+  const {part, place} = createQRCodeCenterImagePlacement(layout, () => {
     const {width, height} = getCanvasImageSourceSize(source);
     return width / height;
   });

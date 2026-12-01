@@ -1,6 +1,6 @@
 import {expect} from 'vitest';
 
-import {augmentBCH} from '../../src/matrix/augment-bch';
+import {BCH_15_5, FORMAT_INFORMATION_MASK, augmentBCH} from '../../src/matrix/augment-bch';
 import {getGF256GeneratorPolynomial} from '../../src/matrix/error-correction';
 import type {QRCodePolynomial} from '../../src/matrix/types';
 import type {QRCodeMask, QRCodeMatrix} from '../../src/types';
@@ -40,7 +40,7 @@ export function expectSquareMatrix(matrix: QRCodeMatrix, size: number): void {
 }
 
 export function formatBitsFor(eccLevel: number, mask: QRCodeMask): number[] {
-  const code = augmentBCH((eccLevel << 3) | mask, 5, 0x537, 10) ^ 0x5412;
+  const code = augmentBCH((eccLevel << 3) | mask, BCH_15_5) ^ FORMAT_INFORMATION_MASK;
   return Array.from({length: 15}, (_, i) => (code >> i) & 1);
 }
 

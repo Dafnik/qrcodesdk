@@ -24,6 +24,7 @@ import {
 import {encodeRMQR, getRMQRModeIndicator} from '../../src/rmqr/encode';
 import {createRMQRBaseMatrix, getRMQRFormatBits} from '../../src/rmqr/matrix';
 import {
+  type QRCodeRMQRVersionIndex,
   RMQR_VERSION_COUNT,
   getRMQRBlockCount,
   getRMQRDataCodewords,
@@ -61,12 +62,15 @@ function expectQRCodeError(run: () => unknown, code: QRCodeError['code'], field?
   if (field !== undefined) expect((error as QRCodeError).details.field).toBe(field);
 }
 
-const VERSIONS = Array.from({length: RMQR_VERSION_COUNT}, (_, index) => ({
-  index,
-  name: getRMQRVersionName(index) as QRCodeRMQRVersion,
-  width: getRMQRWidth(index),
-  height: getRMQRHeight(index),
-}));
+const VERSIONS = Array.from({length: RMQR_VERSION_COUNT}, (_, version) => {
+  const index = version as QRCodeRMQRVersionIndex;
+  return {
+    index,
+    name: getRMQRVersionName(index) as QRCodeRMQRVersion,
+    width: getRMQRWidth(index),
+    height: getRMQRHeight(index),
+  };
+});
 
 // ISO/IEC 23941:2022 Table 6: data capacity by version and level, as numeric, alphanumeric, byte,
 // and Kanji characters. Wikipedia lists the same values, except a copy error in R11x77-M.

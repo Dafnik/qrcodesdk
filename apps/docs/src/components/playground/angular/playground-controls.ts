@@ -1,4 +1,4 @@
-import {Component, computed, effect, inject, linkedSignal} from '@angular/core';
+import {Component, computed, inject} from '@angular/core';
 import {toSignal} from '@angular/core/rxjs-interop';
 import {FormsModule} from '@angular/forms';
 
@@ -9,10 +9,8 @@ import {HlmAccordionImports} from '@spartan-ng/helm/accordion';
 import {HlmButtonImports} from '@spartan-ng/helm/button';
 import {HlmFieldImports} from '@spartan-ng/helm/field';
 import {HlmInputImports} from '@spartan-ng/helm/input';
-import {HlmLabelImports} from '@spartan-ng/helm/label';
-import {HlmSelectImports} from '@spartan-ng/helm/select';
-import {HlmSwitchImports} from '@spartan-ng/helm/switch';
 
+import {DEFAULT_BACKGROUND, DEFAULT_FOREGROUND} from '../../../utils/qrcode-values.ts';
 import {suppressInitialTransitions} from '../../angular/suppress-initial-transitions.ts';
 import {resetCliOptions} from '../cli-playground.ts';
 import {
@@ -24,17 +22,18 @@ import {
   setPlaygroundSectionOpen,
   updateQrOptions,
 } from '../playground-options.ts';
-import {PLAYGROUND_SHAPES} from '../playground-style.ts';
 import {CliPlaygroundControls} from './cli-playground-controls.ts';
 import {PlaygroundImageControls} from './image-controls.ts';
+import {createOverrideSwitch} from './override-switch.ts';
 import {
   DARK_COLOR_PRESETS,
   LIGHT_COLOR_PRESETS,
   PlaygroundColorInput,
 } from './playground-color-input.ts';
+import {PlaygroundOverrideCard} from './playground-override-card.ts';
+import {PlaygroundShapeSelect} from './playground-shape-select.ts';
 import {PlaygroundPresetControls} from './preset-controls.ts';
 import {QrEncodingControls, QrMatrixControls} from './qr-matrix-controls.ts';
-import {titleCase} from './title-case.ts';
 
 @Component({
   template: `
@@ -113,185 +112,84 @@ import {titleCase} from './title-case.ts';
             </hlm-accordion-trigger>
             <hlm-accordion-content>
               <div class="grid gap-4 py-2 md:grid-cols-2">
-                <div
-                  class="border-input data-[checked=true]:border-primary/50 relative flex w-full items-start gap-2 rounded-md border shadow-xs outline-none"
-                  [attr.data-checked]="overrideModules() ? 'true' : 'false'">
-                  <label
-                    class="grid w-full gap-2 p-4 has-data-[disabled=true]:cursor-not-allowed has-data-[disabled=true]:opacity-70"
-                    for="override-modules"
-                    hlmLabel>
-                    <div class="flex items-center justify-between gap-2">
-                      <span class="text-sm leading-4">Modules</span>
-                      <hlm-switch [(checked)]="overrideModules" inputId="override-modules" />
+                <playground-override-card
+                  [checked]="overrideModules.checked()"
+                  (checkedChange)="overrideModules.set($event)"
+                  inputId="override-modules"
+                  label="Modules">
+                  <playground-shape-select
+                    [disabled]="!overrideModules.checked()"
+                    [value]="moduleShape()"
+                    (valueChange)="updateQrOptions({moduleShape: $event})"
+                    selectId="moduleShape"
+                    label="Module shape"
+                    groupLabel="Module shape" />
+                </playground-override-card>
+                <playground-override-card
+                  [checked]="overrideFinder.checked()"
+                  (checkedChange)="overrideFinder.set($event)"
+                  inputId="override-finder"
+                  label="Finder patterns">
+                  <div class="grid gap-2 md:grid-cols-2">
+                    <playground-shape-select
+                      [disabled]="!overrideFinder.checked()"
+                      [value]="finderRingShape()"
+                      (valueChange)="updateQrOptions({finderRingShape: $event})"
+                      selectId="finderRingShape"
+                      label="Finder ring"
+                      groupLabel="Finder ring shape" />
+                    <playground-shape-select
+                      [disabled]="!overrideFinder.checked()"
+                      [value]="finderCenterShape()"
+                      (valueChange)="updateQrOptions({finderCenterShape: $event})"
+                      selectId="finderCenterShape"
+                      label="Finder center"
+                      groupLabel="Finder center shape" />
+                    <div class="md:col-span-2" hlmField>
+                      <label hlmFieldLabel for="finderColor">Finder color</label>
+                      <playground-color-input
+                        [presets]="DARK_COLOR_PRESETS"
+                        [color]="finderColor()"
+                        [disabled]="!overrideFinder.checked()"
+                        (colorChange)="updateQrOptions({finderColor: $event})"
+                        buttonId="finderColor" />
                     </div>
-
-                    <div class="grid gap-2">
-                      <div hlmField>
-                        <label hlmFieldLabel for="moduleShape">Module shape</label>
-                        <hlm-select
-                          [disabled]="!overrideModules()"
-                          [itemToString]="titleCase"
-                          [ngModel]="moduleShape()"
-                          (ngModelChange)="updateQrOptions({moduleShape: $event})">
-                          <hlm-select-trigger class="w-full" buttonId="moduleShape">
-                            <hlm-select-value placeholder="Auto" />
-                          </hlm-select-trigger>
-                          <hlm-select-content *hlmSelectPortal>
-                            <hlm-select-group>
-                              <hlm-select-label>Module shape</hlm-select-label>
-                              @for (shapeOption of SHAPE_OPTIONS; track shapeOption) {
-                                <hlm-select-item [value]="shapeOption">
-                                  {{ titleCase(shapeOption) }}
-                                </hlm-select-item>
-                              }
-                            </hlm-select-group>
-                          </hlm-select-content>
-                        </hlm-select>
-                      </div>
-                    </div>
-                  </label>
-                </div>
-                <div
-                  class="border-input data-[checked=true]:border-primary/50 relative flex w-full items-start gap-2 rounded-md border shadow-xs outline-none"
-                  [attr.data-checked]="overrideFinder() ? 'true' : 'false'">
-                  <label
-                    class="grid w-full gap-2 p-4 has-data-[disabled=true]:cursor-not-allowed has-data-[disabled=true]:opacity-70"
-                    for="override-finder"
-                    hlmLabel>
-                    <div class="flex items-center justify-between gap-2">
-                      <span class="text-sm leading-4">Finder patterns</span>
-                      <hlm-switch [(checked)]="overrideFinder" inputId="override-finder" />
-                    </div>
-
-                    <div class="grid gap-2 md:grid-cols-2">
-                      <div hlmField>
-                        <label hlmFieldLabel for="finderRingShape">Finder ring</label>
-                        <hlm-select
-                          [disabled]="!overrideFinder()"
-                          [itemToString]="titleCase"
-                          [ngModel]="finderRingShape()"
-                          (ngModelChange)="updateQrOptions({finderRingShape: $event})">
-                          <hlm-select-trigger class="w-full" buttonId="finderRingShape">
-                            <hlm-select-value placeholder="Auto" />
-                          </hlm-select-trigger>
-                          <hlm-select-content *hlmSelectPortal>
-                            <hlm-select-group>
-                              <hlm-select-label>Finder ring shape</hlm-select-label>
-                              @for (shapeOption of SHAPE_OPTIONS; track shapeOption) {
-                                <hlm-select-item [value]="shapeOption">
-                                  {{ titleCase(shapeOption) }}
-                                </hlm-select-item>
-                              }
-                            </hlm-select-group>
-                          </hlm-select-content>
-                        </hlm-select>
-                      </div>
-                      <div hlmField>
-                        <label hlmFieldLabel for="finderCenterShape">Finder center</label>
-                        <hlm-select
-                          [disabled]="!overrideFinder()"
-                          [itemToString]="titleCase"
-                          [ngModel]="finderCenterShape()"
-                          (ngModelChange)="updateQrOptions({finderCenterShape: $event})">
-                          <hlm-select-trigger class="w-full" buttonId="finderCenterShape">
-                            <hlm-select-value placeholder="Auto" />
-                          </hlm-select-trigger>
-                          <hlm-select-content *hlmSelectPortal>
-                            <hlm-select-group>
-                              <hlm-select-label>Finder center shape</hlm-select-label>
-                              @for (shapeOption of SHAPE_OPTIONS; track shapeOption) {
-                                <hlm-select-item [value]="shapeOption">
-                                  {{ titleCase(shapeOption) }}
-                                </hlm-select-item>
-                              }
-                            </hlm-select-group>
-                          </hlm-select-content>
-                        </hlm-select>
-                      </div>
-                      <div class="md:col-span-2" hlmField>
-                        <label hlmFieldLabel for="finderColor">Finder color</label>
-                        <playground-color-input
-                          [presets]="DARK_COLOR_PRESETS"
-                          [color]="finderColor()"
-                          [disabled]="!overrideFinder()"
-                          (colorChange)="updateQrOptions({finderColor: $event})"
-                          buttonId="finderColor" />
-                      </div>
-                    </div>
-                  </label>
-                </div>
+                  </div>
+                </playground-override-card>
                 <!-- Micro QR codes have no alignment patterns; rMQR codes style their finder
                      sub-pattern as one. -->
                 @if (!currentOptions().micro || currentOptions().rmqr) {
-                  <div
-                    class="border-input data-[checked=true]:border-primary/50 relative flex w-full items-start gap-2 rounded-md border shadow-xs outline-none"
-                    [attr.data-checked]="overrideAlignment() ? 'true' : 'false'">
-                    <label
-                      class="grid w-full gap-2 p-4 has-data-[disabled=true]:cursor-not-allowed has-data-[disabled=true]:opacity-70"
-                      for="override-alignment"
-                      hlmLabel>
-                      <div class="flex items-center justify-between gap-2">
-                        <span class="text-sm leading-4">Alignment patterns</span>
-                        <hlm-switch [(checked)]="overrideAlignment" inputId="override-alignment" />
+                  <playground-override-card
+                    [checked]="overrideAlignment.checked()"
+                    (checkedChange)="overrideAlignment.set($event)"
+                    inputId="override-alignment"
+                    label="Alignment patterns">
+                    <div class="grid gap-2 md:grid-cols-2">
+                      <playground-shape-select
+                        [disabled]="!overrideAlignment.checked()"
+                        [value]="alignmentRingShape()"
+                        (valueChange)="updateQrOptions({alignmentRingShape: $event})"
+                        selectId="alignmentRingShape"
+                        label="Alignment ring"
+                        groupLabel="Alignment ring shape" />
+                      <playground-shape-select
+                        [disabled]="!overrideAlignment.checked()"
+                        [value]="alignmentCenterShape()"
+                        (valueChange)="updateQrOptions({alignmentCenterShape: $event})"
+                        selectId="alignmentCenterShape"
+                        label="Alignment center"
+                        groupLabel="Alignment center shape" />
+                      <div class="md:col-span-2" hlmField>
+                        <label hlmFieldLabel for="alignmentColor">Alignment color</label>
+                        <playground-color-input
+                          [presets]="DARK_COLOR_PRESETS"
+                          [color]="alignmentColor()"
+                          [disabled]="!overrideAlignment.checked()"
+                          (colorChange)="updateQrOptions({alignmentColor: $event})"
+                          buttonId="alignmentColor" />
                       </div>
-
-                      <div class="grid gap-2 md:grid-cols-2">
-                        <div hlmField>
-                          <label hlmFieldLabel for="alignmentRingShape">Alignment ring</label>
-                          <hlm-select
-                            [disabled]="!overrideAlignment()"
-                            [itemToString]="titleCase"
-                            [ngModel]="alignmentRingShape()"
-                            (ngModelChange)="updateQrOptions({alignmentRingShape: $event})">
-                            <hlm-select-trigger class="w-full" buttonId="alignmentRingShape">
-                              <hlm-select-value placeholder="Auto" />
-                            </hlm-select-trigger>
-                            <hlm-select-content *hlmSelectPortal>
-                              <hlm-select-group>
-                                <hlm-select-label>Alignment ring shape</hlm-select-label>
-                                @for (shapeOption of SHAPE_OPTIONS; track shapeOption) {
-                                  <hlm-select-item [value]="shapeOption">
-                                    {{ titleCase(shapeOption) }}
-                                  </hlm-select-item>
-                                }
-                              </hlm-select-group>
-                            </hlm-select-content>
-                          </hlm-select>
-                        </div>
-                        <div hlmField>
-                          <label hlmFieldLabel for="alignmentCenterShape">Alignment center</label>
-                          <hlm-select
-                            [disabled]="!overrideAlignment()"
-                            [itemToString]="titleCase"
-                            [ngModel]="alignmentCenterShape()"
-                            (ngModelChange)="updateQrOptions({alignmentCenterShape: $event})">
-                            <hlm-select-trigger class="w-full" buttonId="alignmentCenterShape">
-                              <hlm-select-value placeholder="Auto" />
-                            </hlm-select-trigger>
-                            <hlm-select-content *hlmSelectPortal>
-                              <hlm-select-group>
-                                <hlm-select-label>Alignment center shape</hlm-select-label>
-                                @for (shapeOption of SHAPE_OPTIONS; track shapeOption) {
-                                  <hlm-select-item [value]="shapeOption">
-                                    {{ titleCase(shapeOption) }}
-                                  </hlm-select-item>
-                                }
-                              </hlm-select-group>
-                            </hlm-select-content>
-                          </hlm-select>
-                        </div>
-                        <div class="md:col-span-2" hlmField>
-                          <label hlmFieldLabel for="alignmentColor">Alignment color</label>
-                          <playground-color-input
-                            [presets]="DARK_COLOR_PRESETS"
-                            [color]="alignmentColor()"
-                            [disabled]="!overrideAlignment()"
-                            (colorChange)="updateQrOptions({alignmentColor: $event})"
-                            buttonId="alignmentColor" />
-                        </div>
-                      </div>
-                    </label>
-                  </div>
+                    </div>
+                  </playground-override-card>
                 }
               </div>
             </hlm-accordion-content>
@@ -350,14 +248,11 @@ import {titleCase} from './title-case.ts';
   providers: [{provide: NANOSTORES, useClass: NanostoresService}, provideIcons({lucideRotateCcw})],
   selector: 'playground-controls',
   imports: [
-    HlmLabelImports,
     HlmFieldImports,
-    HlmSelectImports,
     HlmInputImports,
     HlmAccordionImports,
     HlmButtonImports,
     NgIcon,
-    HlmSwitchImports,
     FormsModule,
     PlaygroundColorInput,
     PlaygroundImageControls,
@@ -365,11 +260,12 @@ import {titleCase} from './title-case.ts';
     QrEncodingControls,
     CliPlaygroundControls,
     PlaygroundPresetControls,
+    PlaygroundOverrideCard,
+    PlaygroundShapeSelect,
   ],
 })
 export class PlaygroundControls {
   protected readonly updateQrOptions = updateQrOptions;
-  protected readonly titleCase = titleCase;
   protected readonly setPlaygroundSectionOpen = setPlaygroundSectionOpen;
 
   /** Reset the selected package's settings without discarding the other configuration. */
@@ -384,8 +280,12 @@ export class PlaygroundControls {
   protected readonly openSections = toSignal(this.nanostores.useStore(playgroundOpenSections), {
     requireSync: true,
   });
-  protected readonly foreground = computed(() => this.currentOptions().foreground ?? '#000000');
-  protected readonly background = computed(() => this.currentOptions().background ?? '#FFFFFF');
+  protected readonly foreground = computed(
+    () => this.currentOptions().foreground ?? DEFAULT_FOREGROUND,
+  );
+  protected readonly background = computed(
+    () => this.currentOptions().background ?? DEFAULT_BACKGROUND,
+  );
   protected readonly moduleShape = computed(() => this.currentOptions().moduleShape ?? 'square');
   protected readonly finderRingShape = computed(
     () => this.currentOptions().finderRingShape ?? 'square',
@@ -415,12 +315,27 @@ export class PlaygroundControls {
     () => this.currentOptions().alignmentColor ?? this.foreground(),
   );
 
-  protected readonly overrideModules = linkedSignal(
+  protected readonly overrideModules = createOverrideSwitch(
     () => this.currentOptions().moduleShape !== undefined,
+    () => updateQrOptions({moduleShape: undefined}),
   );
-  protected readonly overrideFinder = linkedSignal(() => hasFinderOptions(this.currentOptions()));
-  protected readonly overrideAlignment = linkedSignal(() =>
-    hasAlignmentOptions(this.currentOptions()),
+  protected readonly overrideFinder = createOverrideSwitch(
+    () => hasFinderOptions(this.currentOptions()),
+    () =>
+      updateQrOptions({
+        finderRingShape: undefined,
+        finderCenterShape: undefined,
+        finderColor: undefined,
+      }),
+  );
+  protected readonly overrideAlignment = createOverrideSwitch(
+    () => hasAlignmentOptions(this.currentOptions()),
+    () =>
+      updateQrOptions({
+        alignmentRingShape: undefined,
+        alignmentCenterShape: undefined,
+        alignmentColor: undefined,
+      }),
   );
 
   protected readonly jpegQuality = computed(
@@ -430,33 +345,8 @@ export class PlaygroundControls {
   protected readonly DARK_COLOR_PRESETS = DARK_COLOR_PRESETS;
   protected readonly LIGHT_COLOR_PRESETS = LIGHT_COLOR_PRESETS;
 
-  protected readonly SHAPE_OPTIONS = PLAYGROUND_SHAPES;
-
   constructor() {
     suppressInitialTransitions();
-    effect(() => {
-      if (!this.overrideModules() && this.currentOptions().moduleShape !== undefined) {
-        updateQrOptions({moduleShape: undefined});
-      }
-    });
-    effect(() => {
-      if (!this.overrideFinder() && hasFinderOptions(this.currentOptions())) {
-        updateQrOptions({
-          finderRingShape: undefined,
-          finderCenterShape: undefined,
-          finderColor: undefined,
-        });
-      }
-    });
-    effect(() => {
-      if (!this.overrideAlignment() && hasAlignmentOptions(this.currentOptions())) {
-        updateQrOptions({
-          alignmentRingShape: undefined,
-          alignmentCenterShape: undefined,
-          alignmentColor: undefined,
-        });
-      }
-    });
   }
 }
 

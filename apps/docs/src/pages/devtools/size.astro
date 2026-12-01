@@ -54,7 +54,13 @@ const warnings = report.scenarios.flatMap((scenario) =>
 );
 const overBudget = report.scenarios.filter((scenario) => baselineDelta(scenario)?.over);
 
-const CARDS = ['matrix', 'svg', 'canvas', 'style-all', 'image-all', 'browser-root'];
+const CARD_IDS = ['matrix', 'svg', 'canvas', 'style-all', 'image-all', 'browser-root'];
+// The committed baseline is complete. A local report may contain only the selected scenarios.
+const missingCards = source && !source.isLocal ? CARD_IDS.filter((id) => !byId.has(id)) : [];
+if (missingCards.length > 0) {
+  throw new Error(`The size report has no scenarios for the cards: ${missingCards.join(', ')}.`);
+}
+const cards = CARD_IDS.flatMap((id) => byId.get(id) ?? []);
 
 // The largest size of each QRCodeSDK code area across all scenarios: its full cost.
 const areaSizes = report.areas
@@ -131,26 +137,24 @@ const subtitle = !source
   )}
 
   <div class="perf-cards">
-    {CARDS.map((id) => byId.get(id))
-      .filter((scenario) => scenario !== undefined)
-      .map((scenario) => {
-        const delta = baselineDelta(scenario);
-        return (
-          <div class="perf-card">
-            <span>{scenario.title}</span>
-            <strong>{formatBytes(scenario.vite.total.gzip)}</strong>
-            <span>
-              gzip
-              {delta && delta.growth !== 0 && (
-                <span class={delta.growth > 0 ? 'perf-bad' : 'perf-good'}>
-                  {' '}
-                  {formatDelta(delta.growth)}
-                </span>
-              )}
-            </span>
-          </div>
-        );
-      })}
+    {cards.map((scenario) => {
+      const delta = baselineDelta(scenario);
+      return (
+        <div class="perf-card">
+          <span>{scenario.title}</span>
+          <strong>{formatBytes(scenario.vite.total.gzip)}</strong>
+          <span>
+            gzip
+            {delta && delta.growth !== 0 && (
+              <span class={delta.growth > 0 ? 'perf-bad' : 'perf-good'}>
+                {' '}
+                {formatDelta(delta.growth)}
+              </span>
+            )}
+          </span>
+        </div>
+      );
+    })}
   </div>
 
   <h2>Scenarios</h2>
