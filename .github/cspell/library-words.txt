@@ -47,3 +47,4 @@ maxsize
 plutil
 lipo
 gradlew
+fontsource

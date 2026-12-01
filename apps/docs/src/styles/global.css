@@ -6,6 +6,7 @@
 @import 'tailwindcss/preflight.css' layer(base);
 
 @import '@spartan-ng/brain/hlm-tailwind-preset.css';
+@import '@fontsource-variable/jetbrains-mono';
 @import './theme.css';
 
 /*
@@ -16,6 +17,10 @@
 @custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *, .dark, .dark *));
 
 @theme {
+  /* Starlight's code blocks and inline code read Tailwind's mono font. */
+  --font-mono:
+    'JetBrains Mono Variable', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas,
+    'Liberation Mono', 'Courier New', monospace;
   /* Brushed silver accent palette. */
   --color-accent-200: #e1e4e9;
   --color-accent-600: #5f646d;

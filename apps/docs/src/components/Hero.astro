@@ -1,0 +1,48 @@
+---
+import '@fontsource/montserrat/latin-900.css';
+import '../styles/landing.css';
+
+import {QRCodeSVGRenderer, qrcode} from '@qrcodesdk/core';
+import {finder, rounded} from '@qrcodesdk/core/style';
+
+const {data} = Astro.locals.starlightRoute.entry;
+const {title = data.title, tagline, actions = []} = data.hero ?? {};
+
+// The hero code is rendered by the SDK itself at build time, in the logo's rounded style. The
+// yellow hero padding around it doubles as the quiet zone.
+const heroCode = qrcode('https://qrcodesdk.dev').render(
+  QRCodeSVGRenderer({
+    style: {
+      quietZone: 0,
+      foreground: '#000000',
+      background: '#f8dc3d',
+      modules: rounded(),
+      finder: finder({ring: rounded(), center: rounded()}),
+    },
+    accessibility: {ariaLabel: 'QR code that opens qrcodesdk.dev'},
+  }),
+);
+---
+
+<div class="landing-hero">
+  <div class="landing-hero-grid">
+    <h1 id="_top" data-page-title class="landing-wordmark" set:html={title} />
+    <div class="landing-copy">
+      {tagline && <p class="landing-tagline" set:html={tagline} />}
+      {actions.length > 0 && (
+        <div class="landing-actions">
+          {actions.map(({link, text, variant}) => (
+            <a
+              href={link}
+              class:list={['landing-action', variant === 'minimal' ? 'is-quiet' : 'is-primary']}>
+              {text}
+            </a>
+          ))}
+        </div>
+      )}
+    </div>
+    <figure class="landing-code">
+      <Fragment set:html={heroCode} />
+    </figure>
+  </div>
+</div>

@@ -164,6 +164,7 @@ export default defineConfig({
       sidebar: STARLIGHT_SIDEBAR,
       components: {
         Footer: './src/components/footer.astro',
+        Hero: './src/components/Hero.astro',
         PageTitle: './src/components/PageTitle.astro',
         Sidebar: './src/components/Sidebar.astro',
         SiteTitle: './src/components/SiteTitle.astro',

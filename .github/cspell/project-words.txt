@@ -76,3 +76,4 @@ deflater
 inflater
 inflaters
 nativeexample
+wordmark
