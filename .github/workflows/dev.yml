@@ -45,7 +45,7 @@ jobs:
           install-ignore-scripts: true
 
       - name: Cache for Turbo
-        uses: rharkor/caching-for-turbo@760158c05c47e7a764f78e9a22ca3b5a6ed8c52e # v2.5.2
+        uses: rharkor/caching-for-turbo@74fd4fd6e8e7771af315fea79708a924fa9107f5 # v2.5.4
 
       - name: Check formatting
         run: pnpm turbo run format:check
@@ -79,7 +79,7 @@ jobs:
           install-ignore-scripts: true
 
       - name: Cache for Turbo
-        uses: rharkor/caching-for-turbo@760158c05c47e7a764f78e9a22ca3b5a6ed8c52e # v2.5.2
+        uses: rharkor/caching-for-turbo@74fd4fd6e8e7771af315fea79708a924fa9107f5 # v2.5.4
 
       - name: Resolve Playwright image version
         id: playwright-version
@@ -129,7 +129,7 @@ jobs:
         uses: ./.github/actions/setup-playwright
 
       - name: Cache for Turbo
-        uses: rharkor/caching-for-turbo@760158c05c47e7a764f78e9a22ca3b5a6ed8c52e # v2.5.2
+        uses: rharkor/caching-for-turbo@74fd4fd6e8e7771af315fea79708a924fa9107f5 # v2.5.4
 
       - name: Test
         run: pnpm turbo run test
@@ -152,7 +152,7 @@ jobs:
         uses: ./.github/actions/setup-playwright
 
       - name: Cache for Turbo
-        uses: rharkor/caching-for-turbo@760158c05c47e7a764f78e9a22ca3b5a6ed8c52e # v2.5.2
+        uses: rharkor/caching-for-turbo@74fd4fd6e8e7771af315fea79708a924fa9107f5 # v2.5.4
 
       - name: Test roundtrips
         run: pnpm turbo run test:roundtrips --filter=@repo/core-testing --filter=@qrcodesdk/browser --filter=@qrcodesdk/node
@@ -497,7 +497,7 @@ jobs:
         run: pnpm --filter native-example... --filter qrcodesdk install --frozen-lockfile --ignore-scripts
 
       - name: Cache for Turbo
-        uses: rharkor/caching-for-turbo@760158c05c47e7a764f78e9a22ca3b5a6ed8c52e # v2.5.2
+        uses: rharkor/caching-for-turbo@74fd4fd6e8e7771af315fea79708a924fa9107f5 # v2.5.4
 
       - name: Setup Java for Maestro
         uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
@@ -587,7 +587,7 @@ jobs:
           install-ignore-scripts: true
 
       - name: Cache for Turbo
-        uses: rharkor/caching-for-turbo@760158c05c47e7a764f78e9a22ca3b5a6ed8c52e # v2.5.2
+        uses: rharkor/caching-for-turbo@74fd4fd6e8e7771af315fea79708a924fa9107f5 # v2.5.4
 
       - name: Setup Java
         uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5

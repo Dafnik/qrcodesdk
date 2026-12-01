@@ -25,23 +25,23 @@
     "pack:runtime": "node scripts/pack-runtime.mjs"
   },
   "devDependencies": {
-    "@changesets/cli": "3.0.3",
-    "@trivago/prettier-plugin-sort-imports": "6.0.2",
+    "@changesets/cli": "3.1.0",
+    "@trivago/prettier-plugin-sort-imports": "6.0.3",
     "@types/node": "catalog:",
-    "@vitest/coverage-v8": "5.0.5",
-    "cspell": "10.4.0",
+    "@vitest/coverage-v8": "5.1.2",
+    "cspell": "10.6.0",
     "eslint": "catalog:",
     "nyc": "18.0.0",
     "prettier": "catalog:",
     "prettier-plugin-astro": "1.1.2",
     "prettier-plugin-organize-attributes": "1.0.0",
-    "prettier-plugin-sort-json": "4.2.0",
-    "prettier-plugin-svelte": "4.1.1",
+    "prettier-plugin-sort-json": "4.3.0",
+    "prettier-plugin-svelte": "4.2.0",
     "prettier-plugin-tailwindcss": "0.8.1",
-    "turbo": "2.11.10",
+    "turbo": "2.11.13",
     "typescript": "catalog:"
   },
-  "packageManager": "pnpm@12.16.1",
+  "packageManager": "pnpm@12.24.0",
   "engines": {
     "node": "^22.22.3 || ^24.15.0 || >=26.0.0"
   }
