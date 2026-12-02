@@ -132,9 +132,17 @@
     gap: 1.5rem 1rem;
   }
 
+  /*
+   * "QRCode" is about 4.1em wide. On the narrowest heroes the size is capped so the line fits
+   * between the padding and the QR code: the width minus both paddings (1.75rem each) and the code.
+   */
   .landing-wordmark {
     align-self: center;
-    font-size: clamp(2.25rem, 14cqi, 4.5rem);
+    font-size: clamp(
+      1.75rem,
+      min(14cqi, (100cqi - 3.5rem - clamp(4.5rem, 24cqi, 8rem)) / 4.3),
+      4.5rem
+    );
   }
 
   .landing-code {
@@ -164,6 +172,10 @@
 }
 
 /* Style it your way */
+
+.landing-showcase {
+  container: landing-showcase / inline-size;
+}
 
 .landing-section-head {
   display: flex;
@@ -229,7 +241,7 @@
   color: var(--sl-color-gray-3);
 }
 
-/* Micro QR and rMQR: rMQR symbols are wide, so their cards span two columns. */
+/* Micro QR and rMQR: rMQR symbols are wide, so their cards span two columns where they fit. */
 
 .landing-symbols-head {
   display: flex;
@@ -263,8 +275,11 @@
   margin-top: 1rem;
 }
 
-.landing-symbols-grid .is-wide {
-  grid-column: span 2;
+/* Only when two 9.5rem columns and the gap fit; a forced span would add a second column. */
+@container landing-showcase (width >= 20rem) {
+  .landing-symbols-grid .is-wide {
+    grid-column: span 2;
+  }
 }
 
 .landing-symbols-grid .landing-showcase-card {
