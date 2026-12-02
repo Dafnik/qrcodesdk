@@ -610,7 +610,7 @@ ${closingIndentation}}`;
 
 /**
  * Quotes a value as a single-quoted string literal. `</script` is escaped so payloads cannot end
- * the `<script>` block of generated Vue and Svelte components.
+ * the `<script>` block of generated Svelte and Vue components.
  */
 export function quote(value: string): string {
   const escaped = JSON.stringify(value)

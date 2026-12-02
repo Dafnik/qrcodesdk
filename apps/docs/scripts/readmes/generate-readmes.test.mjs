@@ -60,3 +60,51 @@ Example package documentation.
   await writeFile(output, content);
   await assert.doesNotReject(assertReadmeCurrent(content, output, docsRoot));
 });
+
+test('renders Starlight tabs as consecutive sections headed by their labels', async (context) => {
+  const docsRoot = await mkdtemp(path.join(tmpdir(), 'qrcodesdk-readmes-tabs-'));
+  context.after(() => rm(docsRoot, {recursive: true, force: true}));
+  const contentRoot = path.join(docsRoot, 'src/content/docs');
+  const sourceDirectory = path.join(contentRoot, 'packages');
+  await mkdir(sourceDirectory, {recursive: true});
+  await writeFile(
+    path.join(sourceDirectory, 'example.mdx'),
+    `---
+title: '@qrcodesdk/react'
+description: Example package.
+packageName: '@qrcodesdk/react'
+related: []
+---
+
+import {TabItem, Tabs} from '@astrojs/starlight/components';
+
+## Live examples
+
+<Tabs syncKey="example">
+  <TabItem label="SVG">
+
+SVG panel.
+
+  </TabItem>
+  <TabItem label="PNG">
+
+PNG panel.
+
+  </TabItem>
+</Tabs>
+`,
+  );
+
+  const {content} = await generateReadme(
+    {
+      id: 'example',
+      source: 'src/content/docs/packages/example.mdx',
+      output: 'README.md',
+      codeLanguage: 'ts',
+    },
+    {contentRoot, docsRoot, workspaceRoot: docsRoot},
+  );
+
+  assert.match(content, /### SVG\n\nSVG panel\.\n\n### PNG\n\nPNG panel\./);
+  assert.ok(!content.includes('Tabs'));
+});

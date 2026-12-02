@@ -119,7 +119,7 @@ See [Image element renderers](https://qrcodesdk.dev/reference/renderers/image/) 
 
 ## Live examples
 
-### SVG component
+### SVG
 
 ```vue
 <script setup lang="ts">
@@ -138,7 +138,7 @@ const options: QRCodeSVGOptions = {
 </template>
 ```
 
-### PNG component
+### PNG
 
 ```vue
 <script setup lang="ts">
@@ -157,7 +157,7 @@ const options: QRCodePNGImageOptions = {
 </template>
 ```
 
-### WebP component
+### WebP
 
 ```vue
 <script setup lang="ts">
@@ -176,7 +176,7 @@ const options: QRCodeWebPImageOptions = {
 </template>
 ```
 
-### GIF component
+### GIF
 
 ```vue
 <script setup lang="ts">
@@ -195,7 +195,7 @@ const options: QRCodeGIFImageOptions = {
 </template>
 ```
 
-### JPEG component
+### JPEG
 
 ```vue
 <script setup lang="ts">
@@ -215,7 +215,7 @@ const options: QRCodeJPEGImageOptions = {
 </template>
 ```
 
-### Canvas component
+### Canvas
 
 ```vue
 <script setup lang="ts">

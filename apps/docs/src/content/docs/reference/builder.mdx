@@ -95,8 +95,8 @@ qrcode(payload).options({segmenter: automaticSegmenter}).matrix(); // Auto is th
 - `.mode('auto')` or `.mode()` returns to auto selection.
 - `.segmenter()` or `.options({segmenter: undefined})` clears the segmenter.
 
-Framework components take the same callback as `options.matrix.segmenter`. The React, Vue, Svelte,
-and Angular packages re-export `automaticSegmenter`, so import it from the framework package.
+Framework components take the same callback as `options.matrix.segmenter`. The Angular, React, Svelte,
+and Vue packages re-export `automaticSegmenter`, so import it from the framework package.
 
 ### Kanji mode
 
@@ -125,7 +125,7 @@ qrcode('東京タワー 333m').segmenter(automaticSegmenter).kanji(kanji).matrix
 - Kanji segments never get an ECI header. Scanners decode them as Shift JIS.
 - `.kanji()` or `.options({kanji: undefined})` removes the table.
 
-Framework components take the table as `options.matrix.kanji`. The React, Vue, Svelte, and Angular
+Framework components take the table as `options.matrix.kanji`. The Angular, React, Svelte, and Vue
 packages re-export `kanji`.
 
 :::caution[Scanners use their own Shift JIS tables]

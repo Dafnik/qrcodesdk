@@ -18,7 +18,7 @@ export const collections = {
         packageName: z.string().optional(),
         worksWith: z.array(z.string()).optional(),
         related: z.array(z.string()).optional(),
-        // Visually hides the page title while keeping it as the accessible page heading.
+        // Leaves out Starlight's page title; the page must render its own h1 with id="_top".
         hideTitle: z.boolean().optional(),
       }),
     }),

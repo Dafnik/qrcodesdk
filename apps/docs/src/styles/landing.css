@@ -1,14 +1,14 @@
 /*
  * Landing page. Loaded by the Hero override, so it only ships with the splash page.
  *
- * The hero is the logo blown up: signal yellow, black modules, the QR code top right and the
- * Montserrat wordmark bottom left. Everything below it stays in the docs' quiet grays and only
- * borrows the yellow for the selected tab and the list markers.
+ * The hero is the logo blown up: signal yellow, black modules, the Montserrat wordmark top left
+ * and the QR code on the right. Everything below it stays in the docs' quiet grays and only
+ * borrows the yellow for the selected tab, the list markers, and the showcase hover.
  */
 :root {
-  --landing-yellow: #f8dc3d;
-  --landing-ink: #000;
-  --landing-wordmark-font: Montserrat, Gotham, 'Proxima Nova', Arial, sans-serif;
+  --landing-yellow: var(--brand-yellow);
+  --landing-ink: var(--brand-ink);
+  --landing-wordmark-font: var(--brand-wordmark-font);
   --landing-marker: var(--landing-yellow);
 }
 
@@ -29,15 +29,15 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, auto);
   grid-template-areas:
-    'copy code'
-    'mark code';
-  gap: 2.5rem clamp(2rem, 5cqi, 4rem);
+    'mark code'
+    'copy code';
+  align-items: start;
+  gap: 2.25rem clamp(2rem, 5cqi, 4rem);
   padding: clamp(1.75rem, 5cqi, 3.5rem);
 }
 
 .landing-wordmark {
   grid-area: mark;
-  align-self: end;
   margin: 0;
   font-family: var(--landing-wordmark-font);
   font-size: clamp(2.75rem, 10.5cqi, 7.25rem);
@@ -111,6 +111,7 @@
 
 .landing-code {
   grid-area: code;
+  align-self: center;
   justify-self: end;
   margin: 0;
 }
@@ -121,140 +122,293 @@
   height: auto;
 }
 
+/* Narrow: the code sits small beside the wordmark so the actions stay near the first screen. */
 @container (width < 46rem) {
   .landing-hero-grid {
-    grid-template-columns: minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr) auto;
     grid-template-areas:
-      'code'
-      'mark'
-      'copy';
-    gap: 1.75rem;
+      'mark code'
+      'copy copy';
+    gap: 1.5rem 1rem;
   }
 
+  /*
+   * "QRCode" is about 4.1em wide. On the narrowest heroes the size is capped so the line fits its
+   * track: the width minus both paddings (1.75rem each), the 1rem gap, and the code.
+   */
   .landing-wordmark {
-    font-size: clamp(2.25rem, 15cqi, 5rem);
+    align-self: center;
+    font-size: clamp(
+      1.75rem,
+      min(14cqi, (100cqi - 4.5rem - clamp(4.5rem, 24cqi, 8rem)) / 4.3),
+      4.5rem
+    );
+  }
+
+  .landing-code {
+    align-self: center;
   }
 
   .landing-code svg {
-    width: 9rem;
+    width: clamp(4.5rem, 24cqi, 8rem);
+  }
+
+  .landing-copy {
+    gap: 1.25rem;
   }
 }
 
 /* Shared section headings */
 
-.sl-markdown-content :is(.landing-stack, .landing-links) h2 {
+.sl-markdown-content :is(.landing-stack, .landing-links, .landing-showcase) h2 {
   font-family: var(--landing-wordmark-font);
   font-weight: 900;
   line-height: 1.05;
   letter-spacing: -0.025em;
 }
 
-.sl-markdown-content > :is(.landing-stack, .landing-links) {
+.sl-markdown-content > :is(.landing-stack, .landing-links, .landing-showcase) {
   margin-top: clamp(4rem, 8vw, 6rem);
 }
 
-/* Start with your stack */
+/* Style it your way */
 
-.sl-markdown-content .landing-stack > * {
+.landing-showcase {
+  container: landing-showcase / inline-size;
+}
+
+.landing-section-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  justify-content: space-between;
+  gap: 1rem 3rem;
+}
+
+.landing-section-head h2 {
   margin: 0;
-}
-
-.landing-stack > .sl-heading-wrapper {
   font-size: clamp(2rem, 1.5rem + 2vw, 2.75rem);
+  color: var(--sl-color-white);
 }
 
-.sl-markdown-content .landing-stack > starlight-tabs {
-  margin-top: 1.75rem;
+.sl-markdown-content .landing-showcase-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 9.5rem), 1fr));
+  gap: 1rem;
+  margin: 1.75rem 0 0;
+  padding: 0;
+  list-style: none;
 }
 
-.sl-markdown-content .landing-stack > p {
-  margin-top: 1.5rem;
+.landing-showcase-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding: 0.75rem;
+  border: 1px solid var(--sl-color-gray-5);
+  border-radius: 0.75rem;
+  color: var(--sl-color-gray-2);
+  text-decoration: none;
+  background: var(--sl-color-bg-nav);
+  transition:
+    border-color 120ms ease,
+    transform 120ms ease;
+}
+
+.landing-showcase-card:hover,
+.landing-showcase-card:focus-visible {
+  border-color: var(--landing-yellow);
+  color: var(--sl-color-white);
+  transform: translateY(-2px);
+}
+
+.landing-showcase-code svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 0.375rem;
+}
+
+.landing-showcase-label {
+  display: flex;
+  justify-content: space-between;
   font-size: var(--sl-text-sm);
+  font-weight: 600;
+}
+
+.landing-showcase-label::after {
+  content: '→';
   color: var(--sl-color-gray-3);
 }
 
-.landing-stack > p a {
-  font-weight: 500;
+/* Micro QR and rMQR: rMQR symbols are wide, so their cards span two columns where they fit. */
+
+.landing-symbols-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.25rem 1rem;
+  margin-top: 2rem;
+}
+
+.landing-symbols-head h3 {
+  margin: 0;
+  font-size: var(--sl-text-lg);
+  font-weight: 600;
   color: var(--sl-color-white);
 }
 
-.landing-stack > starlight-tabs [role='tablist'] {
-  padding: 0;
-  gap: 0.25rem;
-  border-bottom: 0;
-}
-
-.landing-stack > starlight-tabs .tab > [role='tab'] {
-  padding: 0.5rem 0.875rem;
-  border-radius: 0.375rem;
-  box-shadow: none;
-  font-weight: 500;
+.landing-symbols-head p {
+  margin: 0;
+  font-size: var(--sl-text-sm);
   color: var(--sl-color-gray-2);
 }
 
-.landing-stack > starlight-tabs .tab > [role='tab']:hover {
+.landing-symbols-head a {
   color: var(--sl-color-white);
-  background: var(--sl-color-gray-6);
-}
-
-.landing-stack > starlight-tabs .tab > [role='tab'][aria-selected='true'] {
-  font-weight: 600;
-  color: var(--landing-ink);
-  background: var(--landing-yellow);
-}
-
-/* Next step and Learn more */
-
-.sl-markdown-content .landing-links {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
-  gap: 3rem;
-  align-items: start;
-}
-
-.sl-markdown-content .landing-links > * {
-  margin: 0;
-}
-
-.landing-links .sl-heading-wrapper {
-  font-size: var(--sl-text-2xl);
-}
-
-.sl-markdown-content .landing-links ul {
-  margin-top: 1.25rem;
-  padding: 0;
-  list-style: none;
-  border-bottom: 1px solid var(--sl-color-hairline);
-}
-
-.sl-markdown-content .landing-links li {
-  position: relative;
-  margin: 0;
-  padding: 0.875rem 0 0.875rem 1.5rem;
-  border-top: 1px solid var(--sl-color-hairline);
-  color: var(--sl-color-gray-2);
-}
-
-/* A single QR module as the list marker. */
-.landing-links li::before {
-  content: '';
-  position: absolute;
-  top: calc(0.875rem + 0.5lh - 0.3rem);
-  left: 0;
-  width: 0.6rem;
-  height: 0.6rem;
-  border-radius: 0.125rem;
-  background: var(--landing-marker);
-}
-
-.landing-links li a {
-  font-weight: 600;
-  color: var(--sl-color-white);
+  text-decoration-line: underline;
+  text-decoration-color: var(--link-underline);
   text-underline-offset: 0.2em;
 }
 
+.sl-markdown-content .landing-symbols-grid {
+  margin-top: 1rem;
+}
+
+/* Only when two 9.5rem columns and the gap fit; a forced span would add a second column. */
+@container landing-showcase (width >= 20rem) {
+  .landing-symbols-grid .is-wide {
+    grid-column: span 2;
+  }
+}
+
+.landing-symbols-grid .landing-showcase-card {
+  height: 100%;
+}
+
+.landing-symbols-grid .landing-showcase-code {
+  display: flex;
+  flex: 1;
+  align-items: center;
+}
+
+/* Highlights */
+
+.sl-markdown-content > .landing-features {
+  margin-top: clamp(2.5rem, 5vw, 3.5rem);
+}
+
+.landing-features {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 2rem;
+  padding-top: 2rem;
+  border-top: 1px solid var(--sl-color-hairline);
+}
+
+@media (min-width: 50rem) {
+  .landing-features {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 2fr);
+  }
+}
+
+.landing-feature h3 {
+  margin: 0 0 0.5rem;
+  font-size: var(--sl-text-base);
+  font-weight: 600;
+  color: var(--sl-color-white);
+}
+
+.landing-feature h3::before {
+  content: '';
+  display: inline-block;
+  width: 0.6rem;
+  height: 0.6rem;
+  margin-right: 0.6rem;
+  border-radius: 0.125rem;
+  vertical-align: 0.05em;
+  background: var(--landing-marker);
+}
+
+.landing-feature p {
+  margin: 0;
+  font-size: var(--sl-text-sm);
+  line-height: 1.6;
+  color: var(--sl-color-gray-2);
+}
+
+.landing-feature p a {
+  color: var(--sl-color-white);
+  text-decoration-line: underline;
+  text-decoration-color: var(--link-underline);
+  text-underline-offset: 0.2em;
+}
+
+.sl-markdown-content .landing-stack-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 1rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.landing-stack-list li {
+  margin: 0;
+}
+
+.landing-stack-list a {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.3rem 0.65rem;
+  border: 1px solid var(--sl-color-gray-5);
+  border-radius: 999px;
+  font-size: var(--sl-text-xs);
+  font-weight: 500;
+  line-height: 1.4;
+  color: var(--sl-color-gray-2);
+  text-decoration: none;
+  transition:
+    border-color 120ms ease,
+    color 120ms ease;
+}
+
+.landing-stack-list a:hover,
+.landing-stack-list a:focus-visible {
+  border-color: var(--landing-yellow);
+  color: var(--sl-color-white);
+}
+
+.landing-stack-icons {
+  display: inline-flex;
+}
+
+.landing-stack-icons > span {
+  position: relative;
+  display: block;
+  border-radius: 999px;
+}
+
+.landing-stack-icons svg {
+  display: block;
+  width: 1rem;
+  height: 1rem;
+}
+
+/* Several icons, such as the three browsers, overlap like the package cards' "Works with" row. */
+.landing-stack-icons > span + span {
+  margin-left: -0.3rem;
+}
+
+.landing-stack-icons > span:not(:only-child) {
+  box-shadow: 0 0 0 2px var(--sl-color-bg);
+  background: var(--sl-color-bg);
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .landing-action {
+  .landing-action,
+  .landing-showcase-card {
     transition: none;
   }
 }

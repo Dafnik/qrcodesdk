@@ -5,7 +5,7 @@ import {HlmFieldImports} from '@spartan-ng/helm/field';
 import {HlmSelectImports} from '@spartan-ng/helm/select';
 
 import {PLAYGROUND_SHAPES, type PlaygroundShape} from '../playground-style.ts';
-import {titleCase} from './title-case.ts';
+import {sentenceCase} from './sentence-case.ts';
 
 /** A labeled select of the playground shapes that shows "Auto" while no shape is set. */
 @Component({
@@ -17,7 +17,7 @@ import {titleCase} from './title-case.ts';
       <label [for]="selectId()" hlmFieldLabel>{{ label() }}</label>
       <hlm-select
         [disabled]="disabled()"
-        [itemToString]="titleCase"
+        [itemToString]="sentenceCase"
         [ngModel]="value()"
         (ngModelChange)="valueChange.emit($event)">
         <hlm-select-trigger class="w-full" [buttonId]="selectId()">
@@ -27,7 +27,7 @@ import {titleCase} from './title-case.ts';
           <hlm-select-group>
             <hlm-select-label>{{ groupLabel() }}</hlm-select-label>
             @for (shape of SHAPES; track shape) {
-              <hlm-select-item [value]="shape">{{ titleCase(shape) }}</hlm-select-item>
+              <hlm-select-item [value]="shape">{{ sentenceCase(shape) }}</hlm-select-item>
             }
           </hlm-select-group>
         </hlm-select-content>
@@ -44,5 +44,5 @@ export class PlaygroundShapeSelect {
   readonly valueChange = output<PlaygroundShape>();
 
   protected readonly SHAPES = PLAYGROUND_SHAPES;
-  protected readonly titleCase = titleCase;
+  protected readonly sentenceCase = sentenceCase;
 }

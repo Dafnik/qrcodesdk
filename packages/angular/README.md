@@ -109,7 +109,7 @@ components you import.
 | `class`, `style`, other host attributes      | Host element attributes    | Apply to the `<qrcode-*>` host element. There is no wrapper `<div>`. The output element is a direct child of the host, which is inline by default. |
 | Template reference variable or `viewChild()` | Component instance         | Every component except `QRCodeCanvas` implements `QRCodeDownloadHandle` and has `download(filename?)`.                                             |
 
-Unlike the React, Vue, and Svelte components, the Angular components render no wrapper `<div>`. Set
+Unlike the React, Svelte, and Vue components, the Angular components render no wrapper `<div>`. Set
 `display: block` on the host element, such as `<qrcode-svg>`, to size the QR code with CSS.
 
 ## Choose an image format
@@ -127,7 +127,7 @@ See [Image element renderers](https://qrcodesdk.dev/reference/renderers/image/) 
 
 ## Live examples
 
-### SVG component
+### SVG
 
 ```ts
 import {Component} from '@angular/core';
@@ -151,7 +151,7 @@ import {QRCodeSVG} from '@qrcodesdk/angular';
 export class QRCodeSVGExample {}
 ```
 
-### PNG component
+### PNG
 
 ```ts
 import {Component} from '@angular/core';
@@ -175,7 +175,7 @@ export class QRCodePNGExample {
 }
 ```
 
-### WebP component
+### WebP
 
 ```ts
 import {Component} from '@angular/core';
@@ -199,7 +199,7 @@ export class QRCodeWebPExample {
 }
 ```
 
-### GIF component
+### GIF
 
 ```ts
 import {Component} from '@angular/core';
@@ -223,7 +223,7 @@ export class QRCodeGIFExample {
 }
 ```
 
-### JPEG component
+### JPEG
 
 ```ts
 import {Component} from '@angular/core';
@@ -248,7 +248,7 @@ export class QRCodeJPEGExample {
 }
 ```
 
-### Canvas component
+### Canvas
 
 ```ts
 import {Component} from '@angular/core';

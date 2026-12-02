@@ -1,0 +1,184 @@
+---
+import {QRCodeSVGRenderer, qrcode} from '@qrcodesdk/core';
+import {microQR} from '@qrcodesdk/core/micro';
+import {rMQR} from '@qrcodesdk/core/rmqr';
+import {
+  simpleAngular,
+  simpleBun,
+  simpleFirefoxbrowser,
+  simpleGooglechrome,
+  simpleNodedotjs,
+  simpleReact,
+  simpleSafari,
+  simpleSvelte,
+  simpleVuedotjs,
+} from '@ng-icons/simple-icons';
+
+import {playgroundPresets} from './playground/playground-presets.ts';
+import {createPlaygroundStyle} from './playground/playground-style.ts';
+
+/** Style presets shown on the landing page. Each card opens the playground with that preset. */
+const SHOWCASE_PRESET_IDS = ['rounded', 'dots', 'ocean', 'forest', 'sunset', 'grape'];
+
+/** Micro QR and rMQR symbols in the same styles, shown beneath the regular QR codes. */
+const SYMBOL_SHOWCASE = [
+  {symbol: 'micro', presetId: 'dots'},
+  {symbol: 'micro', presetId: 'ocean'},
+  {symbol: 'rmqr', presetId: 'rounded'},
+  {symbol: 'rmqr', presetId: 'sunset'},
+] as const;
+
+const PAYLOAD = 'https://qrcodesdk.dev';
+/** Micro QR codes hold at most 21 alphanumeric characters, so they get the bare domain. */
+const MICRO_PAYLOAD = 'qrcodesdk.dev';
+
+const SYMBOLS = {
+  qr: {label: 'QR code', payload: PAYLOAD, options: {}, query: undefined},
+  micro: {label: 'Micro QR', payload: MICRO_PAYLOAD, options: {symbol: microQR()}, query: 'micro'},
+  rmqr: {label: 'rMQR', payload: PAYLOAD, options: {symbol: rMQR()}, query: 'rmqr'},
+} as const;
+
+/** Playground URL parameters, matching the keys in `playground/query-sync.ts`. */
+const PRESET_QUERY_KEYS = {
+  foreground: 'foreground',
+  background: 'background',
+  moduleShape: 'modules-shape',
+  finderRingShape: 'finder-ring-shape',
+  finderCenterShape: 'finder-center-shape',
+  finderColor: 'finder-color',
+  alignmentRingShape: 'alignment-ring-shape',
+  alignmentCenterShape: 'alignment-center-shape',
+  alignmentColor: 'alignment-color',
+} as const;
+
+function createShowcaseCard(presetId: string, symbolId: keyof typeof SYMBOLS) {
+  const preset = playgroundPresets.find((candidate) => candidate.id === presetId);
+  if (!preset) return [];
+
+  const symbol = SYMBOLS[symbolId];
+  const svg = qrcode(symbol.payload)
+    .options(symbol.options)
+    .render(
+      QRCodeSVGRenderer({
+        style: {
+          quietZone: 2,
+          foreground: preset.foreground ?? '#000000',
+          background: preset.background ?? '#ffffff',
+          ...createPlaygroundStyle(preset),
+        },
+        accessibility: {ariaLabel: `${symbol.label} in the ${preset.label} style`},
+      }),
+    );
+
+  const params = new URLSearchParams();
+  if (symbol.query) {
+    params.set('payload', symbol.payload);
+    params.set(symbol.query, 'true');
+  }
+  for (const [option, key] of Object.entries(PRESET_QUERY_KEYS)) {
+    const value = preset[option as keyof typeof PRESET_QUERY_KEYS];
+    if (value === undefined) continue;
+    // The playground writes colors without `#`, which would otherwise be encoded as `%23`.
+    params.set(key, String(value).replace(/^#/, '').toLowerCase());
+  }
+  params.set('open', symbol.query ? 'styling,encoding' : 'styling');
+
+  return [
+    {
+      label: symbol.query ? `${symbol.label} · ${preset.label}` : preset.label,
+      svg,
+      href: `/playground/?${params}`,
+      wide: symbolId === 'rmqr',
+    },
+  ];
+}
+
+const showcase = SHOWCASE_PRESET_IDS.flatMap((id) => createShowcaseCard(id, 'qr'));
+const symbolShowcase = SYMBOL_SHOWCASE.flatMap(({symbol, presetId}) =>
+  createShowcaseCard(presetId, symbol),
+);
+
+// Kept as a string: Prettier's Astro formatter drops the spaces around inline links in markup.
+const microQRText =
+  'The same styles work on <a href="/guides/micro-qr-codes/">Micro QR</a> and ' +
+  '<a href="/guides/rmqr-codes/">rectangular Micro QR</a> codes for tight spaces.';
+
+/** Runtimes first, then the framework packages in alphabetical order. */
+const stack = [
+  {
+    label: 'Browsers',
+    href: '/packages/browser/',
+    icons: [simpleGooglechrome, simpleFirefoxbrowser, simpleSafari],
+  },
+  {label: 'Node.js', href: '/packages/node/', icons: [simpleNodedotjs]},
+  {label: 'Bun', href: '/packages/node/', icons: [simpleBun]},
+  {label: 'Angular', href: '/packages/angular/', icons: [simpleAngular]},
+  {label: 'React', href: '/packages/react/', icons: [simpleReact]},
+  {label: 'React Native', href: '/packages/react-native/', icons: [simpleReact]},
+  {label: 'Svelte', href: '/packages/svelte/', icons: [simpleSvelte]},
+  {label: 'Vue', href: '/packages/vue/', icons: [simpleVuedotjs]},
+];
+
+/** The chip label names each entry, so the icons drop their own role and title tooltip. */
+const decorative = (icon: string) =>
+  icon.replace('<svg role="img"', '<svg aria-hidden="true"').replace(/<title>.*?<\/title>/, '');
+---
+
+<section class="landing-showcase not-content" aria-labelledby="landing-showcase-title">
+  <div class="landing-section-head">
+    <h2 id="landing-showcase-title">Style it your way</h2>
+  </div>
+  <ul class="landing-showcase-grid">
+    {showcase.map(({label, svg, href}) => (
+      <li>
+        <a href={href} class="landing-showcase-card">
+          <span class="landing-showcase-code" set:html={svg} />
+          <span class="landing-showcase-label">{label}</span>
+        </a>
+      </li>
+    ))}
+  </ul>
+  <div class="landing-symbols-head">
+    <h3>Micro QR and rMQR</h3>
+    <p set:html={microQRText} />
+  </div>
+  <ul class="landing-showcase-grid landing-symbols-grid">
+    {symbolShowcase.map(({label, svg, href, wide}) => (
+      <li class:list={{'is-wide': wide}}>
+        <a href={href} class="landing-showcase-card">
+          <span class="landing-showcase-code" set:html={svg} />
+          <span class="landing-showcase-label">{label}</span>
+        </a>
+      </li>
+    ))}
+  </ul>
+</section>
+<section class="landing-features not-content" aria-label="Highlights">
+  <div class="landing-feature">
+    <h3>No dependencies</h3>
+    <p>Core ships without runtime dependencies and is fully tree-shakeable.</p>
+  </div>
+  <div class="landing-feature">
+    <h3>One builder, every output</h3>
+    <p>SVG, terminal text, Canvas, and PNG, WebP, GIF, or JPEG from the same QR code.</p>
+  </div>
+  <div class="landing-feature">
+    <h3>Fits your stack</h3>
+    <p>Components and renderers for the browser, the server, and the terminal.</p>
+    <ul class="landing-stack-list">
+      {stack.map(({label, href, icons}) => (
+        <li>
+          <a href={href}>
+            <span class="landing-stack-icons">
+              {/* Stacked like the package cards: the first icon on top, the last one behind. */}
+              {icons.map((icon, index) => (
+                <span style={{zIndex: icons.length - index}} set:html={decorative(icon)} />
+              ))}
+            </span>
+            {label}
+          </a>
+        </li>
+      ))}
+    </ul>
+  </div>
+</section>

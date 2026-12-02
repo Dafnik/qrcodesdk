@@ -7,11 +7,11 @@ related:
   - ../reference/renderers/index.mdx
   - ../reference/renderers/browser-downloads.mdx
   - ../reference/renderers/image.md
-  - ../packages/react.mdx
-  - ../packages/vue.mdx
-  - ../packages/svelte.mdx
-  - ../packages/react-native.mdx
   - ../packages/angular.mdx
+  - ../packages/react.mdx
+  - ../packages/react-native.mdx
+  - ../packages/svelte.mdx
+  - ../packages/vue.mdx
   - ../packages/cli.mdx
 ---
 
@@ -87,6 +87,22 @@ qrcode('https://qrcodesdk.dev').render(
 See the [browser download reference](/reference/renderers/browser-downloads/) for all options and
 filename rules.
 
+## Download from Angular
+
+Call `download(filename?)` through a template reference on an SVG, PNG, WebP, GIF, or JPEG
+component:
+
+```angular-html
+<qrcode-svg #qrcodeSvg payload="https://qrcodesdk.dev" />
+<button (click)="qrcodeSvg.download('qrcodesdk')" type="button">Download SVG</button>
+
+<qrcode-png #qrcodePng payload="https://qrcodesdk.dev" />
+<button (click)="qrcodePng.download('qrcodesdk')" type="button">Download PNG</button>
+
+<qrcode-webp #qrcodeWebp payload="https://qrcodesdk.dev" />
+<button (click)="qrcodeWebp.download('qrcodesdk')" type="button">Download WebP</button>
+```
+
 ## Download from React
 
 `QRCodeSVG`, `QRCodePNG`, `QRCodeWebP`, `QRCodeGIF`, and `QRCodeJPEG` expose `download(filename?)`
@@ -111,6 +127,27 @@ export function DownloadQRCode() {
 }
 ```
 
+## Save from React Native
+
+React Native has no downloads. The PNG, WebP, GIF, and JPEG components expose `toDataURL()` through
+a `ref` instead. Pass the base64 data to a file system or sharing library. See
+[Save or share](/packages/react-native/#save-or-share).
+
+## Download from Svelte
+
+Call `download(filename?)` on an SVG, PNG, WebP, GIF, or JPEG component bound with `bind:this`:
+
+```svelte
+<script lang="ts">
+  import {type QRCodeDownloadHandle, QRCodePNG} from '@qrcodesdk/svelte';
+
+  let qrcode: QRCodeDownloadHandle | undefined;
+</script>
+
+<button type="button" onclick={() => qrcode?.download('qrcodesdk')}>Download PNG</button>
+<QRCodePNG bind:this={qrcode} payload="https://qrcodesdk.dev" />
+```
+
 ## Download from Vue
 
 Call `download(filename?)` through a template ref on an SVG, PNG, WebP, GIF, or JPEG component:
@@ -129,43 +166,6 @@ const qrcode = ref<QRCodeDownloadHandle | null>(null);
   <QRCodePNG ref="qrcode" payload="https://qrcodesdk.dev" />
 </template>
 ```
-
-## Download from Svelte
-
-Call `download(filename?)` on an SVG, PNG, WebP, GIF, or JPEG component bound with `bind:this`:
-
-```svelte
-<script lang="ts">
-  import {type QRCodeDownloadHandle, QRCodePNG} from '@qrcodesdk/svelte';
-
-  let qrcode: QRCodeDownloadHandle | undefined;
-</script>
-
-<button type="button" onclick={() => qrcode?.download('qrcodesdk')}>Download PNG</button>
-<QRCodePNG bind:this={qrcode} payload="https://qrcodesdk.dev" />
-```
-
-## Download from Angular
-
-Call `download(filename?)` through a template reference on an SVG, PNG, WebP, GIF, or JPEG
-component:
-
-```angular-html
-<qrcode-svg #qrcodeSvg payload="https://qrcodesdk.dev" />
-<button (click)="qrcodeSvg.download('qrcodesdk')" type="button">Download SVG</button>
-
-<qrcode-png #qrcodePng payload="https://qrcodesdk.dev" />
-<button (click)="qrcodePng.download('qrcodesdk')" type="button">Download PNG</button>
-
-<qrcode-webp #qrcodeWebp payload="https://qrcodesdk.dev" />
-<button (click)="qrcodeWebp.download('qrcodesdk')" type="button">Download WebP</button>
-```
-
-## Save from React Native
-
-React Native has no downloads. The PNG, WebP, GIF, and JPEG components expose `toDataURL()` through
-a `ref` instead. Pass the base64 data to a file system or sharing library. See
-[Save or share](/packages/react-native/#save-or-share).
 
 ## Export a Canvas manually
 

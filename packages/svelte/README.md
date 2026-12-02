@@ -116,7 +116,7 @@ See [Image element renderers](https://qrcodesdk.dev/reference/renderers/image/) 
 
 ## Live examples
 
-### SVG component
+### SVG
 
 ```svelte
 <script lang="ts">
@@ -131,7 +131,7 @@ See [Image element renderers](https://qrcodesdk.dev/reference/renderers/image/) 
 <QRCodeSVG payload="https://qrcodesdk.dev" {options} />
 ```
 
-### PNG component
+### PNG
 
 ```svelte
 <script lang="ts">
@@ -146,7 +146,7 @@ See [Image element renderers](https://qrcodesdk.dev/reference/renderers/image/) 
 <QRCodePNG payload="https://qrcodesdk.dev" {options} />
 ```
 
-### WebP component
+### WebP
 
 ```svelte
 <script lang="ts">
@@ -161,7 +161,7 @@ See [Image element renderers](https://qrcodesdk.dev/reference/renderers/image/) 
 <QRCodeWebP payload="https://qrcodesdk.dev" {options} />
 ```
 
-### GIF component
+### GIF
 
 ```svelte
 <script lang="ts">
@@ -176,7 +176,7 @@ See [Image element renderers](https://qrcodesdk.dev/reference/renderers/image/) 
 <QRCodeGIF payload="https://qrcodesdk.dev" {options} />
 ```
 
-### JPEG component
+### JPEG
 
 ```svelte
 <script lang="ts">
@@ -192,7 +192,7 @@ See [Image element renderers](https://qrcodesdk.dev/reference/renderers/image/) 
 <QRCodeJPEG payload="https://qrcodesdk.dev" {options} />
 ```
 
-### Canvas component
+### Canvas
 
 ```svelte
 <script lang="ts">

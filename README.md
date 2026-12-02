@@ -56,11 +56,11 @@ for its options and return value.
 | Any supported JavaScript runtime | SVG or terminal text strings                            | [`@qrcodesdk/core`](https://qrcodesdk.dev/packages/core/)                 |
 | Browser DOM                      | Canvas, PNG/WebP/GIF/JPEG Image element, or download    | [`@qrcodesdk/browser`](https://qrcodesdk.dev/packages/browser/)           |
 | Node.js-compatible runtime       | PNG, WebP, GIF, or JPEG `Buffer` for files or responses | [`@qrcodesdk/node`](https://qrcodesdk.dev/packages/node/)                 |
+| Angular                          | SVG, PNG, WebP, GIF, JPEG, or Canvas component          | [`@qrcodesdk/angular`](https://qrcodesdk.dev/packages/angular/)           |
 | React or Next.js                 | SVG, PNG, WebP, GIF, JPEG, or Canvas component          | [`@qrcodesdk/react`](https://qrcodesdk.dev/packages/react/)               |
 | React Native or Expo             | SVG, PNG, WebP, GIF, or JPEG component                  | [`@qrcodesdk/react-native`](https://qrcodesdk.dev/packages/react-native/) |
-| Vue                              | SVG, PNG, WebP, GIF, JPEG, or Canvas component          | [`@qrcodesdk/vue`](https://qrcodesdk.dev/packages/vue/)                   |
 | Svelte                           | SVG, PNG, WebP, GIF, JPEG, or Canvas component          | [`@qrcodesdk/svelte`](https://qrcodesdk.dev/packages/svelte/)             |
-| Angular                          | SVG, PNG, WebP, GIF, JPEG, or Canvas component          | [`@qrcodesdk/angular`](https://qrcodesdk.dev/packages/angular/)           |
+| Vue                              | SVG, PNG, WebP, GIF, JPEG, or Canvas component          | [`@qrcodesdk/vue`](https://qrcodesdk.dev/packages/vue/)                   |
 | Terminal, shell script, or CI    | Terminal text, or SVG, PNG, WebP, GIF, or JPEG file     | [`@qrcodesdk/cli`](https://qrcodesdk.dev/packages/cli/)                   |
 
 See [Choose your setup](https://qrcodesdk.dev/getting-started/choose-your-setup/) for the matching install command, or compare

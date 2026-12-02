@@ -194,6 +194,39 @@ state, then pass the options once it is ready.
 The examples render after a button press. They skip error handling to stay short. In production,
 catch a failed `image.decode()`, keep showing the QR code without the image, and tell the user.
 
+### Angular
+
+```angular-ts
+import {Component, signal} from '@angular/core';
+
+import {QRCodePNG, type QRCodePNGImageOptions, canvasCenterImage} from '@qrcodesdk/angular';
+
+@Component({
+  selector: 'app-qrcode-with-logo',
+  imports: [QRCodePNG],
+  template: `
+    @if (options(); as options) {
+      <qrcode-png [options]="options" payload="https://qrcodesdk.dev" />
+    } @else {
+      <button (click)="loadLogo('/logo.png')" type="button">Load logo</button>
+    }
+  `,
+})
+export class QRCodeWithLogo {
+  readonly options = signal<QRCodePNGImageOptions | undefined>(undefined);
+
+  async loadLogo(url: string) {
+    const image = new Image();
+    image.src = url;
+    await image.decode();
+    this.options.set({
+      matrix: {errorCorrectionLevel: 'H'},
+      centerImage: canvasCenterImage(image, {size: 0.3}),
+    });
+  }
+}
+```
+
 ### React
 
 In Next.js, create center images inside a Client Component. They cannot be passed from a Server
@@ -229,36 +262,27 @@ export function QRCodeWithLogo() {
 }
 ```
 
-### Vue
+### React Native
 
-```vue
-<script setup lang="ts">
-import {computed, shallowRef} from 'vue';
+`@qrcodesdk/react-native` cannot load browser images. Its components take their own factories:
 
-import {QRCodePNG, type QRCodePNGImageOptions, canvasCenterImage} from '@qrcodesdk/vue';
+- `QRCodeSVG` takes `svgCenterImage()` with a raster image supported by the native image loader.
+  Pass a bundled asset such as `require('./logo.png')`, a `{uri}` object, or an embedded raster data
+  URL. An embedded SVG data URL throws `INVALID_IMAGE_SOURCE`.
+- The PNG, WebP, GIF, and JPEG components take `rasterCenterImage()` with PNG bytes, like Node.js
+  output.
 
-const source = shallowRef<HTMLImageElement>();
-const options = computed<QRCodePNGImageOptions | undefined>(() =>
-  source.value
-    ? {
-        matrix: {errorCorrectionLevel: 'H'},
-        centerImage: canvasCenterImage(source.value, {size: 0.3}),
-      }
-    : undefined,
-);
+```tsx
+import {QRCodeSVG, type QRCodeSVGOptions, svgCenterImage} from '@qrcodesdk/react-native';
 
-async function loadLogo(url: string) {
-  const image = new Image();
-  image.src = url;
-  await image.decode();
-  source.value = image;
+const options: QRCodeSVGOptions = {
+  matrix: {errorCorrectionLevel: 'H'},
+  centerImage: svgCenterImage(require('./logo.png'), {size: 0.3}),
+};
+
+export function QRCodeWithLogo() {
+  return <QRCodeSVG payload="https://qrcodesdk.dev" options={options} />;
 }
-</script>
-
-<template>
-  <QRCodePNG v-if="options" payload="https://qrcodesdk.dev" :options="options" />
-  <button v-else type="button" @click="loadLogo('/logo.png')">Load logo</button>
-</template>
 ```
 
 ### Svelte
@@ -289,60 +313,36 @@ async function loadLogo(url: string) {
 {/if}
 ```
 
-### Angular
+### Vue
 
-```angular-ts
-import {Component, signal} from '@angular/core';
+```vue
+<script setup lang="ts">
+import {computed, shallowRef} from 'vue';
 
-import {QRCodePNG, type QRCodePNGImageOptions, canvasCenterImage} from '@qrcodesdk/angular';
+import {QRCodePNG, type QRCodePNGImageOptions, canvasCenterImage} from '@qrcodesdk/vue';
 
-@Component({
-  selector: 'app-qrcode-with-logo',
-  imports: [QRCodePNG],
-  template: `
-    @if (options(); as options) {
-      <qrcode-png [options]="options" payload="https://qrcodesdk.dev" />
-    } @else {
-      <button (click)="loadLogo('/logo.png')" type="button">Load logo</button>
-    }
-  `,
-})
-export class QRCodeWithLogo {
-  readonly options = signal<QRCodePNGImageOptions | undefined>(undefined);
+const source = shallowRef<HTMLImageElement>();
+const options = computed<QRCodePNGImageOptions | undefined>(() =>
+  source.value
+    ? {
+        matrix: {errorCorrectionLevel: 'H'},
+        centerImage: canvasCenterImage(source.value, {size: 0.3}),
+      }
+    : undefined,
+);
 
-  async loadLogo(url: string) {
-    const image = new Image();
-    image.src = url;
-    await image.decode();
-    this.options.set({
-      matrix: {errorCorrectionLevel: 'H'},
-      centerImage: canvasCenterImage(image, {size: 0.3}),
-    });
-  }
+async function loadLogo(url: string) {
+  const image = new Image();
+  image.src = url;
+  await image.decode();
+  source.value = image;
 }
-```
+</script>
 
-### React Native
-
-`@qrcodesdk/react-native` cannot load browser images. Its components take their own factories:
-
-- `QRCodeSVG` takes `svgCenterImage()` with a raster image supported by the native image loader.
-  Pass a bundled asset such as `require('./logo.png')`, a `{uri}` object, or an embedded raster data
-  URL. An embedded SVG data URL throws `INVALID_IMAGE_SOURCE`.
-- The PNG, WebP, GIF, and JPEG components take `rasterCenterImage()` with PNG bytes, like Node.js
-  output.
-
-```tsx
-import {QRCodeSVG, type QRCodeSVGOptions, svgCenterImage} from '@qrcodesdk/react-native';
-
-const options: QRCodeSVGOptions = {
-  matrix: {errorCorrectionLevel: 'H'},
-  centerImage: svgCenterImage(require('./logo.png'), {size: 0.3}),
-};
-
-export function QRCodeWithLogo() {
-  return <QRCodeSVG payload="https://qrcodesdk.dev" options={options} />;
-}
+<template>
+  <QRCodePNG v-if="options" payload="https://qrcodesdk.dev" :options="options" />
+  <button v-else type="button" @click="loadLogo('/logo.png')">Load logo</button>
+</template>
 ```
 
 ## Verify the result
