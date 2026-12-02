@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
   "kind": "size",
-  "generatedAt": "2026-12-01T18:23:27.826Z",
-  "commit": "fcc7270523a4",
+  "generatedAt": "2026-12-02T23:37:49.465Z",
+  "commit": "9031354af042",
   "environment": {"os": "Linux 7.0.0-1020-azure x64", "cpu": "AMD EPYC 9V74 80-Core Processor", "cores": 4, "memoryGB": 16, "node": "v26.13.1"},
   "tools": {"vite": "8.4.0", "esbuild": "0.28.2", "webpack": "5.113.0"},
   "features": [
@@ -5222,13 +5222,13 @@
     }
   ],
   "packages": [
-    {"name": "@qrcodesdk/core", "version": "0.0.6", "packed": 220990, "unpacked": 738287, "files": 116},
+    {"name": "@qrcodesdk/core", "version": "0.0.6", "packed": 220988, "unpacked": 738287, "files": 116},
     {"name": "@qrcodesdk/browser", "version": "0.0.6", "packed": 16292, "unpacked": 57748, "files": 39},
     {"name": "@qrcodesdk/node", "version": "0.0.6", "packed": 8123, "unpacked": 27419, "files": 8},
-    {"name": "@qrcodesdk/react", "version": "0.0.6", "packed": 12594, "unpacked": 50058, "files": 8},
-    {"name": "@qrcodesdk/vue", "version": "0.0.6", "packed": 12090, "unpacked": 50191, "files": 8},
-    {"name": "@qrcodesdk/svelte", "version": "0.0.6", "packed": 11869, "unpacked": 45137, "files": 31},
-    {"name": "@qrcodesdk/angular", "version": "0.0.6", "packed": 13273, "unpacked": 59093, "files": 7},
+    {"name": "@qrcodesdk/react", "version": "0.0.6", "packed": 12596, "unpacked": 49998, "files": 8},
+    {"name": "@qrcodesdk/vue", "version": "0.0.6", "packed": 12092, "unpacked": 50131, "files": 8},
+    {"name": "@qrcodesdk/svelte", "version": "0.0.6", "packed": 11873, "unpacked": 45077, "files": 31},
+    {"name": "@qrcodesdk/angular", "version": "0.0.6", "packed": 13268, "unpacked": 59033, "files": 7},
     {"name": "@qrcodesdk/cli", "version": "0.0.6", "packed": 14091, "unpacked": 45808, "files": 6}
   ]
 }
