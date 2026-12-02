@@ -3,37 +3,46 @@ title: QRCodeSDK
 description: Build QR codes with a single TypeScript-first API, then render them in the format your app needs.
 docType: overview
 template: splash
+editUrl: false
+prev: false
+next: false
 hero:
-  image:
-    html: >-
-      <img src="/logo-square.svg" alt="A treasure chest with a QR code, language &amp; framework logos."
-      width="400" height="400" fetchpriority="high" loading="eager" decoding="async" />
+  # The wordmark breaks like the logo: "QRCode" over "SDK".
+  title: <span>QRCode</span><span>SDK</span>
   tagline: Build QR codes with a single TypeScript-first API, then render them in the format your app needs.
   actions:
     - text: Render your first QR code
       link: '#start-with-your-stack'
-      icon: right-arrow
     - text: Playground
       link: /playground
-      icon: rocket
       variant: minimal
 ---
 
 import GettingStartedTabs from '../../components/getting-started-tabs.astro';
 
-## Start with your stack
+<div class="landing-stack">
 
-Pick your runtime or framework, install the package, and paste the example.
+## Start with your stack
 
 <GettingStartedTabs />
 
 Not sure which package you need? See [Choose your setup](/getting-started/choose-your-setup/). For
 the terminal, start with the [CLI](/packages/cli/).
 
+</div>
+
+<div class="landing-links">
+
+<div>
+
 ## Next step
 
 - Explore styles visually in the [Playground](/playground/).
 - Style your QR code with [Customize appearance](/guides/customize/).
+
+</div>
+
+<div>
 
 ## Learn more
 
@@ -41,3 +50,7 @@ the terminal, start with the [CLI](/packages/cli/).
 - [Compare with other libraries](/learn/comparison/): trade-offs against qrcode, qrcode-generator,
   and qr-code-styling.
 - [Troubleshooting](/guides/troubleshooting/): common errors and symptoms.
+
+</div>
+
+</div>
