@@ -67,7 +67,7 @@ test('CLI URL, generated command, and preview agree on optional optimization', (
 });
 
 test('all framework examples import the optional optimizer only when selected', () => {
-  for (const packageName of ['angular', 'react', 'svelte', 'vue'] as const) {
+  for (const packageName of ['angular', 'react', 'solid', 'svelte', 'vue'] as const) {
     const options = {...defaultPlaygroundOptions, packageName, mode: 'auto' as const};
     const plain = generatePlaygroundCode(options).code;
     const optimized = generatePlaygroundCode({...options, optimizeSegments: true}).code;
@@ -152,7 +152,7 @@ test('playground forced Kanji mode uses the Kanji table', async () => {
 });
 
 test('all framework examples import the Kanji table only when it is used', () => {
-  for (const packageName of ['angular', 'react', 'svelte', 'vue'] as const) {
+  for (const packageName of ['angular', 'react', 'solid', 'svelte', 'vue'] as const) {
     const options = {...defaultPlaygroundOptions, packageName};
     assert.doesNotMatch(generatePlaygroundCode(options).code, /\bkanji\b/);
     for (const code of [

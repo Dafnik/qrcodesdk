@@ -33,8 +33,10 @@ jobs:
       - name: Resolve package
         id: package
         shell: bash
+        env:
+          PACKAGE_LIB: ${{ inputs.lib }}
         run: |
-          case "${{ inputs.lib }}" in
+          case "$PACKAGE_LIB" in
             angular)
               package_name="@qrcodesdk/angular"
               package_dir="packages/angular"
@@ -67,12 +69,16 @@ jobs:
               package_name="@qrcodesdk/vue"
               package_dir="packages/vue"
               ;;
+            solid)
+              package_name="@qrcodesdk/solid"
+              package_dir="packages/solid"
+              ;;
             svelte)
               package_name="@qrcodesdk/svelte"
               package_dir="packages/svelte"
               ;;
             *)
-              echo "Unknown package: ${{ inputs.lib }}" >&2
+              echo "Unknown package: $PACKAGE_LIB" >&2
               exit 1
               ;;
           esac

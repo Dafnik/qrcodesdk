@@ -37,6 +37,9 @@ const sdkDependencyPolicy = {
   '@qrcodesdk/react-native': {
     dependencies: ['@qrcodesdk/core'],
   },
+  '@qrcodesdk/solid': {
+    dependencies: ['@qrcodesdk/browser', '@qrcodesdk/core'],
+  },
   '@qrcodesdk/svelte': {
     dependencies: ['@qrcodesdk/browser', '@qrcodesdk/core'],
   },
@@ -256,6 +259,7 @@ test('React publishes a client entry', onlyFor('@qrcodesdk/react'), async () => 
 const webFrameworkEntries = {
   '@qrcodesdk/angular': 'packages/angular/src/public-api.ts',
   '@qrcodesdk/react': 'packages/react/src/index.ts',
+  '@qrcodesdk/solid': 'packages/solid/src/index.ts',
   '@qrcodesdk/svelte': 'packages/svelte/src/lib/index.ts',
   '@qrcodesdk/vue': 'packages/vue/src/index.ts',
 };

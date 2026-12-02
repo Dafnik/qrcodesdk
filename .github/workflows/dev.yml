@@ -369,6 +369,8 @@ jobs:
             versions: '20 21 22'
           - framework: vue
             versions: '3.3 3.5'
+          - framework: solid
+            versions: '1.9.0 1.9 2.0.0 2.0'
           - framework: svelte
             versions: '5.0 5.56'
     steps:

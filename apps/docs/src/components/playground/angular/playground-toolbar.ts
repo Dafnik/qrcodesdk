@@ -14,7 +14,13 @@ import {
   lucideSquareTerminal,
   lucideText,
 } from '@ng-icons/lucide';
-import {simpleAngular, simpleReact, simpleSvelte, simpleVuedotjs} from '@ng-icons/simple-icons';
+import {
+  simpleAngular,
+  simpleReact,
+  simpleSolid,
+  simpleSvelte,
+  simpleVuedotjs,
+} from '@ng-icons/simple-icons';
 import {HlmButtonImports} from '@spartan-ng/helm/button';
 import {HlmButtonGroupImports} from '@spartan-ng/helm/button-group';
 import {HlmSelectImports} from '@spartan-ng/helm/select';
@@ -64,6 +70,7 @@ interface PlaygroundToolbarOption<T extends string> {
       lucideText,
       simpleAngular,
       simpleReact,
+      simpleSolid,
       simpleSvelte,
       simpleVuedotjs,
     }),
@@ -216,6 +223,7 @@ export class PlaygroundToolbar {
   protected readonly packages: PlaygroundToolbarOption<PlaygroundPackage>[] = [
     {value: 'angular', label: 'Angular', icon: 'simpleAngular', color: '#DD0031'},
     {value: 'react', label: 'React', icon: 'simpleReact', color: '#61DAFB'},
+    {value: 'solid', label: 'Solid', icon: 'simpleSolid', color: '#2C4F7C'},
     {value: 'svelte', label: 'Svelte', icon: 'simpleSvelte', color: '#FF3E00'},
     {value: 'vue', label: 'Vue', icon: 'simpleVuedotjs', color: '#4FC08D'},
     {value: 'cli', label: 'CLI', icon: 'lucideSquareTerminal'},

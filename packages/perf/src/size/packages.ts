@@ -14,6 +14,7 @@ const PUBLISHED = [
   'packages/node',
   'packages/react',
   'packages/vue',
+  'packages/solid',
   'packages/svelte',
   'packages/angular/dist/angular',
   'packages/cli',

@@ -10,6 +10,7 @@ related:
   - ../packages/angular.mdx
   - ../packages/react.mdx
   - ../packages/react-native.mdx
+  - ../packages/solid.mdx
   - ../packages/svelte.mdx
   - ../packages/vue.mdx
   - ../packages/cli.mdx
@@ -132,6 +133,28 @@ export function DownloadQRCode() {
 React Native has no downloads. The PNG, WebP, GIF, and JPEG components expose `toDataURL()` through
 a `ref` instead. Pass the base64 data to a file system or sharing library. See
 [Save or share](/packages/react-native/#save-or-share).
+
+## Download from Solid
+
+Pass a callback to `ref` on an SVG, PNG, WebP, GIF, or JPEG component to receive its download
+handle after mounting.
+
+```tsx
+import {QRCodePNG, type QRCodeDownloadHandle} from '@qrcodesdk/solid';
+
+export function DownloadQRCode() {
+  let qrcode: QRCodeDownloadHandle | undefined;
+
+  return (
+    <>
+      <QRCodePNG ref={(handle) => (qrcode = handle)} payload="https://qrcodesdk.dev" />
+      <button type="button" onClick={() => qrcode?.download('qrcodesdk')}>
+        Download PNG
+      </button>
+    </>
+  );
+}
+```
 
 ## Download from Svelte
 

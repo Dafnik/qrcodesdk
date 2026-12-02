@@ -285,6 +285,41 @@ export function QRCodeWithLogo() {
 }
 ```
 
+### Solid
+
+```tsx
+import {Show, createSignal} from 'solid-js';
+
+import {QRCodePNG, type QRCodePNGImageOptions, canvasCenterImage} from '@qrcodesdk/solid';
+
+export function QRCodeWithLogo() {
+  const [options, setOptions] = createSignal<QRCodePNGImageOptions>();
+
+  async function loadLogo(url: string) {
+    const image = new Image();
+    image.src = url;
+    await image.decode();
+    setOptions({
+      matrix: {errorCorrectionLevel: 'H'},
+      centerImage: canvasCenterImage(image, {size: 0.3}),
+    });
+  }
+
+  return (
+    <Show
+      when={options()}
+      keyed
+      fallback={
+        <button type="button" onClick={() => void loadLogo('/logo.png')}>
+          Load logo
+        </button>
+      }>
+      {(preparedOptions) => <QRCodePNG payload="https://qrcodesdk.dev" options={preparedOptions} />}
+    </Show>
+  );
+}
+```
+
 ### Svelte
 
 ```svelte

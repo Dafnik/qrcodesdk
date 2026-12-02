@@ -1,0 +1,27 @@
+import type {QRCodePayload} from '@qrcodesdk/core';
+
+// Solid 1 owns JSX types in core. Solid 2 moves them to the optional web peer.
+// eslint-disable-next-line @typescript-eslint/ban-ts-comment -- The module depends on the consumer's installed major.
+// @ts-ignore -- Solid 1 does not have this module.
+type Solid2DivProps = import('@solidjs/web').JSX.IntrinsicElements['div'];
+// eslint-disable-next-line @typescript-eslint/ban-ts-comment -- The namespace depends on the consumer's installed major.
+// @ts-ignore -- Solid 2 does not export a JSX namespace.
+type Solid1DivProps = import('solid-js').JSX.IntrinsicElements['div'];
+
+type DivProps = typeof import('solid-js') extends {omit: unknown} ? Solid2DivProps : Solid1DivProps;
+
+export type QRCodeBaseProps<TOptions> = Omit<
+  DivProps,
+  'children' | 'innerHTML' | 'innerText' | 'textContent' | 'ref'
+> & {
+  payload: QRCodePayload;
+  options?: TOptions;
+};
+
+export type QRCodeDownloadHandle = {
+  download(filename?: string): void;
+};
+
+export type QRCodeDownloadProps<TOptions> = QRCodeBaseProps<TOptions> & {
+  ref?: (handle: QRCodeDownloadHandle) => void;
+};

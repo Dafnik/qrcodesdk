@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
+import {Buffer} from 'node:buffer';
 import {createReadStream} from 'node:fs';
-import {copyFile, cp, mkdtemp, rm, stat} from 'node:fs/promises';
+import {copyFile, cp, mkdtemp, readFile, rm, stat} from 'node:fs/promises';
 import {createServer} from 'node:http';
 import {tmpdir} from 'node:os';
 import path from 'node:path';
@@ -34,6 +35,7 @@ const frameworkName = {
   angular: 'Angular',
   next: 'Next.js',
   react: 'React',
+  solid: 'Solid',
   svelte: 'Svelte',
   vue: 'Vue',
 }[framework];
@@ -67,6 +69,7 @@ try {
     const sourceFiles = {
       angular: [['smoke-consumer.ts', 'src/app.ts']],
       react: [['smoke-consumer.tsx', 'src/main.tsx']],
+      solid: [['smoke-consumer.tsx', 'src/smoke-consumer.tsx']],
       svelte: [
         ['smoke-consumer.svelte', 'src/smoke-consumer.svelte'],
         ['smoke-main.ts', 'src/main.ts'],
@@ -86,12 +89,13 @@ try {
     cwd: consumerDirectory,
     env: npmEnvironment,
   });
-  // Keep using the fixture lockfile when adding the local tarballs.
+  // Solid's compiler discovers JSX packages from the consumer manifest.
+  const save = framework === 'solid' ? '--save-exact' : '--no-save';
   await run(
     'npm',
     [
       'install',
-      '--no-save',
+      save,
       '--ignore-scripts',
       '--strict-peer-deps',
       '--no-audit',
@@ -135,6 +139,14 @@ try {
     assert.doesNotMatch(initialHTML, /data-testid="qrcode-jpeg"[^]*<img/);
     assert.doesNotMatch(initialHTML, /data-testid="qrcode-canvas"[^]*<canvas/);
     logSuccess('Next.js initial HTML contains SVG markup and permanent image and canvas wrappers');
+  }
+
+  if (framework === 'solid') {
+    assert.match(initialHTML, /<div[^>]*data-testid="solid-svg-wrapper"[^>]*>\s*<svg/u);
+    for (const id of ['solid-canvas-wrapper', 'solid-png-wrapper']) {
+      assert.match(initialHTML, new RegExp(`<div[^>]*data-testid="${id}"[^>]*></div>`, 'u'));
+    }
+    logSuccess('Solid server-renders SVG and leaves permanent wrappers for Canvas and PNG');
   }
 
   await page.goto(staticServer.origin, {waitUntil: 'networkidle'});
@@ -237,9 +249,10 @@ try {
 
   const renderedFrameworkName = framework === 'next' ? 'React' : frameworkName;
   const renderedFrameworkVersion = framework === 'next' ? '19' : frameworkVersion;
+  const versionPattern = renderedFrameworkVersion.replaceAll('.', '\\.');
   assert.match(
     result.frameworkVersion ?? '',
-    new RegExp(`^${renderedFrameworkName} ${renderedFrameworkVersion}\\.`),
+    new RegExp(`^${renderedFrameworkName} ${versionPattern}(?:\\.|$)`),
     `Expected ${renderedFrameworkName} ${renderedFrameworkVersion}, received ${result.frameworkVersion}`,
   );
   logSuccess(`consumer runs with ${result.frameworkVersion}`);
@@ -272,6 +285,10 @@ try {
   assert.ok(result.kanjiSvgPaths > 0, 'Expected Kanji SVG QR paths');
   logSuccess('re-exported Kanji table enables Kanji mode in the SVG component');
 
+  if (framework === 'solid') {
+    await checkSolidUpdates(page, result.imageSource);
+  }
+
   assert.deepEqual(browserErrors, [], `Unexpected browser errors:\n${browserErrors.join('\n')}`);
   logSuccess('browser reports no page or console errors');
 
@@ -281,6 +298,64 @@ try {
 } finally {
   await Promise.allSettled([browser?.close(), closeServer(server)]);
   await rm(temporaryDirectory, {recursive: true, force: true});
+}
+
+async function checkSolidUpdates(page, originalImageSource) {
+  for (const [testId, mime] of [
+    ['qrcode-gif', 'gif'],
+    ['qrcode-webp', 'webp'],
+  ]) {
+    const src = await page
+      .getByTestId(testId)
+      .locator('img')
+      .evaluate(async (image) => {
+        await image.decode();
+        return image.src;
+      });
+    assert.ok(src.startsWith(`data:image/${mime};base64,`));
+  }
+
+  const svgWrapper = page.getByTestId('solid-svg-wrapper');
+  const svg = svgWrapper.locator('svg');
+  const originalPath = await svg.locator('path[fill-rule="evenodd"]').first().getAttribute('d');
+  assert.equal(await svgWrapper.getAttribute('class'), 'initial');
+  await page.getByRole('button', {name: 'Update QR codes'}).click();
+
+  await svgWrapper.locator('svg[width="69"]').waitFor();
+  await page.getByTestId('solid-canvas-wrapper').locator('canvas[width="69"]').waitFor();
+  assert.equal(await svgWrapper.getAttribute('class'), 'updated');
+  const canvas = page.getByTestId('solid-canvas-wrapper').locator('canvas');
+  const renderedCanvas = await canvas.elementHandle();
+  await page.getByRole('button', {name: 'Copy QR options'}).click();
+  assert.ok(await canvas.evaluate((current, previous) => current === previous, renderedCanvas));
+  await renderedCanvas.dispose();
+
+  const updatedPath = await svg.locator('path[fill-rule="evenodd"]').first().getAttribute('d');
+  assert.ok(updatedPath && updatedPath !== originalPath);
+  const updatedImageSource = await page
+    .getByTestId('solid-png-wrapper')
+    .locator('img')
+    .getAttribute('src');
+  assert.ok(updatedImageSource?.startsWith('data:image/png;base64,'));
+  assert.notEqual(updatedImageSource, originalImageSource);
+
+  const [svgDownload] = await Promise.all([
+    page.waitForEvent('download'),
+    page.getByRole('button', {name: 'Download SVG'}).click(),
+  ]);
+  assert.equal(svgDownload.suggestedFilename(), 'solid.svg');
+  assert.ok((await readFile(await svgDownload.path(), 'utf8')).includes(updatedPath));
+
+  const [pngDownload] = await Promise.all([
+    page.waitForEvent('download'),
+    page.getByRole('button', {name: 'Download PNG'}).click(),
+  ]);
+  assert.equal(pngDownload.suggestedFilename(), 'solid.png');
+  assert.deepEqual(
+    await readFile(await pngDownload.path()),
+    Buffer.from(updatedImageSource.split(',')[1], 'base64'),
+  );
+  logSuccess('Solid hydrates, updates the renderers, and downloads the updated SVG and PNG');
 }
 
 async function serve(directory) {

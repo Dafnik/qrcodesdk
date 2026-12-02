@@ -1,0 +1,14 @@
+{
+  "compilerOptions": {
+    "emitDeclarationOnly": false,
+    "jsx": "preserve",
+    "jsxImportSource": "@solidjs/web",
+    "lib": ["es2020", "DOM", "DOM.Iterable"],
+    "outDir": "dist",
+    "rootDir": "src",
+    "sourceMap": true,
+    "target": "es2020"
+  },
+  "extends": "@repo/typescript-config/ts-library.json",
+  "include": ["src"]
+}

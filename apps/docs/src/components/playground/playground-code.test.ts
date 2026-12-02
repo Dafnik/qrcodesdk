@@ -56,7 +56,7 @@ function createOptions(
 }
 
 describe('generated playground image snippets', () => {
-  for (const packageName of ['react', 'vue', 'svelte', 'angular'] as const) {
+  for (const packageName of ['react', 'vue', 'solid', 'svelte', 'angular'] as const) {
     test(`${packageName} SVG reads and decodes the file before conditional rendering`, () => {
       const {code} = generatePlaygroundCode(createOptions(packageName, 'svg'), preparedImage);
 
@@ -68,6 +68,7 @@ describe('generated playground image snippets', () => {
       const conditionalRender = {
         angular: /@if \(options\(\)/,
         react: /if \(!imageSource\)/,
+        solid: /<Show when={options\(\)} keyed>/,
         svelte: /{#if options}/,
         vue: /v-if="options"/,
       }[packageName];
@@ -102,7 +103,7 @@ describe('generated playground image snippets', () => {
 });
 
 describe('generated playground ECI options', () => {
-  for (const packageName of ['react', 'vue', 'svelte', 'angular'] as const) {
+  for (const packageName of ['react', 'vue', 'solid', 'svelte', 'angular'] as const) {
     test(`${packageName} includes enabled ECI`, () => {
       const enabled = generatePlaygroundCode({
         ...createOptions(packageName, 'svg'),
@@ -125,7 +126,7 @@ describe('generated playground languages', () => {
     assert.match(html, /&(?:lt|#x0*3c|#0*60);img/i);
     assert.doesNotMatch(html, /<img/);
   });
-  for (const packageName of ['react', 'vue', 'svelte', 'angular'] as const) {
+  for (const packageName of ['react', 'vue', 'solid', 'svelte', 'angular'] as const) {
     for (const output of ['svg', 'png', 'webp', 'gif', 'jpeg', 'canvas'] as const) {
       test(`${packageName} ${output} imports its option type from the adapter`, () => {
         const {code} = generatePlaygroundCode(createOptions(packageName, output));
@@ -167,7 +168,7 @@ describe('generated playground languages', () => {
     }
   }
 
-  for (const packageName of ['react', 'vue', 'svelte', 'angular'] as const) {
+  for (const packageName of ['react', 'vue', 'solid', 'svelte', 'angular'] as const) {
     test(`${packageName} jpeg includes quality only when it differs from the default`, () => {
       const options = createOptions(packageName, 'jpeg');
       assert.doesNotMatch(generatePlaygroundCode(options).code, /quality:/);
@@ -191,6 +192,15 @@ describe('generated playground languages', () => {
     assert.match(preview.code, /:options="options"/);
   });
 
+  test('generates a Solid TSX component with a callback download ref', () => {
+    const preview = generatePlaygroundCode(createOptions('solid', 'png'));
+
+    assert.equal(preview.lang, 'tsx');
+    assert.match(preview.code, /from '@qrcodesdk\/solid'/);
+    assert.match(preview.code, /ref=\{\(handle\) => \(qrcode = handle\)\}/);
+    assert.match(preview.code, /qrcode\?\.download\('qrcodesdk'\)/);
+  });
+
   test('generates an idiomatic Svelte component', () => {
     const preview = generatePlaygroundCode(createOptions('svelte', 'png'));
 
@@ -209,7 +219,7 @@ describe('generated playground style options', () => {
     finderColor: '#e11d48',
   };
 
-  for (const packageName of ['react', 'vue', 'svelte', 'angular'] as const) {
+  for (const packageName of ['react', 'vue', 'solid', 'svelte', 'angular'] as const) {
     test(`${packageName} calls the style factories it imports`, () => {
       const {code} = generatePlaygroundCode({...createOptions(packageName, 'svg'), ...styled});
 

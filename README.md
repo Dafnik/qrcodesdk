@@ -59,6 +59,7 @@ for its options and return value.
 | Angular                          | SVG, PNG, WebP, GIF, JPEG, or Canvas component          | [`@qrcodesdk/angular`](https://qrcodesdk.dev/packages/angular/)           |
 | React or Next.js                 | SVG, PNG, WebP, GIF, JPEG, or Canvas component          | [`@qrcodesdk/react`](https://qrcodesdk.dev/packages/react/)               |
 | React Native or Expo             | SVG, PNG, WebP, GIF, or JPEG component                  | [`@qrcodesdk/react-native`](https://qrcodesdk.dev/packages/react-native/) |
+| SolidJS                          | SVG, PNG, WebP, GIF, JPEG, or Canvas component          | [`@qrcodesdk/solid`](https://qrcodesdk.dev/packages/solid/)               |
 | Svelte                           | SVG, PNG, WebP, GIF, JPEG, or Canvas component          | [`@qrcodesdk/svelte`](https://qrcodesdk.dev/packages/svelte/)             |
 | Vue                              | SVG, PNG, WebP, GIF, JPEG, or Canvas component          | [`@qrcodesdk/vue`](https://qrcodesdk.dev/packages/vue/)                   |
 | Terminal, shell script, or CI    | Terminal text, or SVG, PNG, WebP, GIF, or JPEG file     | [`@qrcodesdk/cli`](https://qrcodesdk.dev/packages/cli/)                   |

@@ -46,6 +46,7 @@ const DEFAULT_VIEW: PlaygroundView = 'preview';
 const PLAYGROUND_PACKAGES = [
   'angular',
   'react',
+  'solid',
   'svelte',
   'vue',
   'cli',

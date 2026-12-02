@@ -16,7 +16,7 @@ import {applyWithPlaygroundKanji, playgroundUsesKanji} from './playground-kanji.
 import type {PlaygroundMatrixInput} from './playground-matrix.ts';
 import type {PlaygroundStyleState} from './playground-style.ts';
 
-export type PlaygroundPackage = 'angular' | 'react' | 'svelte' | 'vue' | 'cli';
+export type PlaygroundPackage = 'angular' | 'react' | 'solid' | 'svelte' | 'vue' | 'cli';
 export type PlaygroundImageOutput = 'png' | 'webp' | 'gif' | 'jpeg';
 export type PlaygroundOutput = 'svg' | PlaygroundImageOutput | 'canvas';
 /** Options shared by the PNG, WebP, GIF, and JPEG components, plus the JPEG quality. */

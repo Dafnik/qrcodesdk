@@ -1,7 +1,7 @@
 import type {CodeAreaId, FeatureId} from '../areas.ts';
 import type {SizeBundler} from '../report-types.ts';
 
-export type Framework = 'react' | 'vue' | 'svelte' | 'angular';
+export type Framework = 'react' | 'vue' | 'solid' | 'svelte' | 'angular';
 
 /**
  * A minimal application that a real project could ship. Each scenario is built as a production
@@ -479,6 +479,21 @@ createRoot(document.body).render(${component});`,
     ) => `import {createApp, h} from 'vue'; import {${imports}} from '@qrcodesdk/vue';
 createApp({render: () => ${component}}).mount(document.body);`,
   },
+  solid: {
+    empty: `import {render} from '@solidjs/web';
+render(() => {
+  const element = document.createElement('p');
+  element.textContent = ${PAYLOAD};
+  return element;
+}, document.body);`,
+    mount: (
+      component,
+      imports,
+    ) => `import {createComponent} from 'solid-js'; import {render} from '@solidjs/web';
+import {${imports}} from '@qrcodesdk/solid';
+render(() => ${component}, document.body);`,
+    bundlers: ['vite'],
+  },
   svelte: {
     empty: `import {mount} from 'svelte'; import Empty from './empty.svelte'; mount(Empty, {target: document.body, props: {payload: ${PAYLOAD}}});`,
     mount: (
@@ -563,6 +578,8 @@ function renderComponents(framework: Framework, item: FrameworkComponent): strin
         : `createElement('div', null, ${item.components.map((name) => `createElement(${name}, ${props})`).join(', ')})`;
     case 'vue':
       return `h('div', [${item.components.map((name) => `h(${name}, ${props})`).join(', ')}])`;
+    case 'solid':
+      return `[${item.components.map((name) => `createComponent(${name}, ${props})`).join(', ')}]`;
     case 'svelte':
       return item.components
         .map((name) => `mount(${name}, {target: document.body, props: ${props}});`)

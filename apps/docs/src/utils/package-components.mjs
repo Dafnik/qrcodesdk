@@ -65,6 +65,20 @@ const FRAMEWORK_PROPS = {
         'Exposes `download(filename?)` on every component except `QRCodeCanvas`, which exposes nothing.',
     },
   ],
+  '@qrcodesdk/solid': [
+    PAYLOAD_PROP,
+    OPTIONS_PROP,
+    {
+      prop: '`class`, `style`, other `<div>` attributes',
+      type: "`JSX.IntrinsicElements['div']`",
+      description: 'Applied to the wrapper `<div>` that contains the output element.',
+    },
+    {
+      prop: '`ref`',
+      type: '`(handle: QRCodeDownloadHandle) => void`',
+      description: 'Receives a download handle for SVG and image components after mounting.',
+    },
+  ],
   '@qrcodesdk/svelte': [
     PAYLOAD_PROP,
     OPTIONS_PROP,

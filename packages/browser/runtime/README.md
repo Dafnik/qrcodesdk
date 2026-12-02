@@ -12,7 +12,8 @@ Each framework/version pair in `fixtures/` has exact dependency versions and an 
 The fixture directories, named `<framework>-<version>`, define the supported versions. Add or
 remove a directory, and the matching CI matrix entry in `.github/workflows/dev.yml`, to change them.
 The runner copies the shared template and existing smoke component into a temporary consumer,
-runs `npm ci`, then installs the current local tarballs without saving them to the fixture.
+runs `npm ci`, then installs the current local tarballs. The runner records the Solid
+tarballs in the temporary app's manifest so its Vite plugin can compile the package for SSR.
 The tarballs are intentionally absent from the fixture lock files because their contents and
 versions change with the library under test. No application generator runs during CI.
 

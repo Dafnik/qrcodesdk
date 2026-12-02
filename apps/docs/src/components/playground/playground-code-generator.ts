@@ -96,6 +96,11 @@ const IMAGE_PREPARATION: Record<
     file: 'event.target.files?.[0]',
     assign: (source) => `setImageSource(${source})`,
   },
+  solid: {
+    signature: 'async function selectImage(event: Event): Promise<void>',
+    file: '(event.currentTarget as HTMLInputElement).files?.[0]',
+    assign: (source) => `setImageSource(${source})`,
+  },
   vue: {
     signature: 'async function selectImage(event: Event): Promise<void>',
     file: '(event.target as HTMLInputElement).files?.[0]',
@@ -125,6 +130,8 @@ export function generatePlaygroundCode(
       return generateReactCode(playgroundOptionsValue, preparedImage);
     case 'vue':
       return generateVueCode(playgroundOptionsValue, preparedImage);
+    case 'solid':
+      return generateSolidCode(playgroundOptionsValue, preparedImage);
     case 'svelte':
       return generateSvelteCode(playgroundOptionsValue, preparedImage);
     case 'angular':
@@ -260,6 +267,64 @@ ${body}
   );
 }
 ${hasImage ? `\n${fileReaderHelper(playgroundOptionsValue.output === 'svg')}` : ''}`,
+  };
+}
+
+function generateSolidCode(
+  playgroundOptionsValue: PlaygroundOptions,
+  preparedImage?: PlaygroundPreparedImage,
+): CodePreview {
+  const meta = META_BY_OUTPUT[playgroundOptionsValue.output];
+  const hasDownload = meta.downloadLabel !== undefined;
+  const imports = qrcodesdkImports('solid', playgroundOptionsValue, {
+    hasImage: preparedImage !== undefined,
+    types: [meta.optionsType, ...(hasDownload ? ['QRCodeDownloadHandle'] : [])],
+  });
+  const ref = hasDownload ? ' ref={(handle) => (qrcode = handle)}' : '';
+  const component = (options: string) =>
+    `<${meta.componentName}${ref} payload={payload} options={${options}} />`;
+  const button = hasDownload
+    ? `\n<button type="button" onClick={() => qrcode?.download('qrcodesdk')}>${meta.downloadLabel}</button>`
+    : '';
+  const refDeclaration = hasDownload ? '  let qrcode: QRCodeDownloadHandle | undefined;\n' : '';
+  const declaration = preparedImage
+    ? `  const [imageSource, setImageSource] = createSignal<${imageSourceType(playgroundOptionsValue.output)}>();
+  const options = createMemo<${meta.optionsType} | undefined>(() => {
+    const source = imageSource();
+    if (!source) return;
+    return ${formatOptions(playgroundOptionsValue, 3, {source: 'source', preparedImage})};
+  });
+
+${indent(imagePreparation('solid', playgroundOptionsValue.output), 1)}`
+    : `  const options: ${meta.optionsType} = ${formatOptions(playgroundOptionsValue, 2)};`;
+  const body = preparedImage
+    ? `<>
+  <input type="file" accept="image/*" onChange={selectImage} />
+  <Show when={options()} keyed>
+    {(resolvedOptions) => (
+      <>
+${indent(component('resolvedOptions') + button, 4)}
+      </>
+    )}
+  </Show>
+</>`
+    : hasDownload
+      ? `<>\n${indent(component('options') + button, 1)}\n</>`
+      : component('options');
+
+  return {
+    lang: 'tsx',
+    code: `${preparedImage ? "import {Show, createMemo, createSignal} from 'solid-js';\n\n" : ''}${imports}
+
+export function QRCodeExample() {
+  const payload = ${quote(playgroundOptionsValue.payload)};
+${refDeclaration}${declaration}
+
+  return (
+${indent(body, 2)}
+  );
+}
+${preparedImage ? `\n${fileReaderHelper(playgroundOptionsValue.output === 'svg')}` : ''}`,
   };
 }
 
