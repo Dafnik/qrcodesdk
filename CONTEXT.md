@@ -125,7 +125,7 @@ output's own factory, such as `svgCenterImage()`.
 _Avoid_: Logo option, center-image options object
 
 **Framework parity**:
-Equivalent framework-facing capabilities across React, Vue, Svelte, and Angular wherever each
+Equivalent framework-facing capabilities across Angular, React, Svelte, and Vue wherever each
 framework permits them. Parity is an eventual goal and does not require synchronized releases.
 _Avoid_: Identical framework APIs, lockstep delivery
 

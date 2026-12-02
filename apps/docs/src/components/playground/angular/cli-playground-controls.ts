@@ -137,7 +137,7 @@ import {QrEncodingControls, QrMatrixControls} from './qr-matrix-controls.ts';
           [isOpened]="openSections().includes('encoding')"
           (openedChange)="setPlaygroundSectionOpen('encoding', $event)">
           <hlm-accordion-trigger class="w-full text-nowrap" triggerClass="w-full">
-            Advanced Encoding
+            Advanced encoding
           </hlm-accordion-trigger>
           <hlm-accordion-content>
             <qr-encoding-controls

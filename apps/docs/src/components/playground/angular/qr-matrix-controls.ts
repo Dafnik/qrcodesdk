@@ -35,7 +35,7 @@ import {
 } from '../playground-matrix.ts';
 import {type PlaygroundOptions, playgroundOptions, updateQrOptions} from '../playground-options.ts';
 import {QrSwitchField} from './qr-switch-field.ts';
-import {titleCase} from './title-case.ts';
+import {sentenceCase} from './sentence-case.ts';
 
 /** Shared inputs for controls that edit either the playground store or a passed-in copy. */
 @Directive()
@@ -82,7 +82,7 @@ abstract class QrOptionsControls {
           <label [for]="idPrefix() + 'mode'" hlmFieldLabel>Mode</label>
           <hlm-select
             [ngModel]="currentOptions().mode ?? 'auto'"
-            [itemToString]="titleCase"
+            [itemToString]="sentenceCase"
             (ngModelChange)="updateQrOptions({mode: $event})">
             <hlm-select-trigger class="w-full" [buttonId]="idPrefix() + 'mode'">
               <hlm-select-value placeholder="Auto" />
@@ -91,7 +91,7 @@ abstract class QrOptionsControls {
               <hlm-select-group>
                 <hlm-select-label>Modes</hlm-select-label>
                 @for (mode of MODES; track mode) {
-                  <hlm-select-item [value]="mode">{{ titleCase(mode) }}</hlm-select-item>
+                  <hlm-select-item [value]="mode">{{ sentenceCase(mode) }}</hlm-select-item>
                 }
               </hlm-select-group>
             </hlm-select-content>
@@ -99,7 +99,7 @@ abstract class QrOptionsControls {
         </div>
 
         <div hlmField>
-          <label [for]="idPrefix() + 'errorCorrection'" hlmFieldLabel>Error Correction</label>
+          <label [for]="idPrefix() + 'errorCorrection'" hlmFieldLabel>Error correction</label>
           <hlm-select
             [ngModel]="currentOptions().errorCorrectionLevel ?? DEFAULT_ERROR_CORRECTION_LEVEL"
             [itemToString]="errorCorrectionLabel"
@@ -109,7 +109,7 @@ abstract class QrOptionsControls {
             </hlm-select-trigger>
             <hlm-select-content *hlmSelectPortal>
               <hlm-select-group>
-                <hlm-select-label>Error Correction Levels</hlm-select-label>
+                <hlm-select-label>Error correction levels</hlm-select-label>
                 @for (level of errorCorrectionLevels(); track level) {
                   <hlm-select-item [value]="level">
                     {{ errorCorrectionLabel(level) }}
@@ -152,7 +152,7 @@ export class QrMatrixControls extends QrOptionsControls {
   /** Defaults to the quiet zone that core uses for the selected symbol. */
   readonly defaultQuietZone = input<number>();
 
-  protected readonly titleCase = titleCase;
+  protected readonly sentenceCase = sentenceCase;
   protected readonly MODES = QR_CODE_MODES;
   protected readonly DEFAULT_ERROR_CORRECTION_LEVEL = DEFAULT_ERROR_CORRECTION_LEVEL;
   protected readonly symbolQuietZone = computed(() =>
@@ -162,7 +162,7 @@ export class QrMatrixControls extends QrOptionsControls {
     this.currentOptions().rmqr ? RMQR_ERROR_CORRECTION_LEVELS : ERROR_CORRECTION_LEVELS,
   );
   protected readonly errorCorrectionLabel = (level: QRCodeErrorCorrectionLevel): string =>
-    level === DEFAULT_ERROR_CORRECTION_LEVEL ? `${level} (Default)` : level;
+    level === DEFAULT_ERROR_CORRECTION_LEVEL ? `${level} (default)` : level;
 
   protected setErrorCorrectionLevel(level: QRCodeErrorCorrectionLevel): void {
     this.updateQrOptions({
@@ -411,7 +411,7 @@ export class QrEncodingControls extends QrOptionsControls {
       ? 'Micro QR code'
       : symbol === 'rmqr'
         ? 'Rectangular Micro QR (rMQR) code'
-        : 'QR code (Default)';
+        : 'QR code (default)';
   protected readonly rmqrVersionLabel = (
     version: QRCodeRMQRVersion | QRCodeRMQRHeight | undefined,
   ): string =>

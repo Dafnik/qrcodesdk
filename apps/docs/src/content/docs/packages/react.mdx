@@ -20,6 +20,8 @@ related:
   - ../playground.mdx?package=react
 ---
 
+import {TabItem, Tabs} from '@astrojs/starlight/components';
+
 import QRCodeCanvas from '../../../components/astro/react-examples/qrcode-canvas.astro';
 import QRCodeDownloadPNG from '../../../components/astro/react-examples/qrcode-download-png.astro';
 import QRCodeGIF from '../../../components/astro/react-examples/qrcode-gif.astro';
@@ -27,6 +29,7 @@ import QRCodeJPEG from '../../../components/astro/react-examples/qrcode-jpeg.ast
 import QRCodePNG from '../../../components/astro/react-examples/qrcode-png.astro';
 import QRCodeSVG from '../../../components/astro/react-examples/qrcode-svg.astro';
 import QRCodeWebP from '../../../components/astro/react-examples/qrcode-webp.astro';
+
 import PackageManagerTabs from '../../../components/package-manager-tabs.astro';
 import PackageComponents from '../../../components/packages/package-components.astro';
 
@@ -95,33 +98,29 @@ See [Image element renderers](/reference/renderers/image/) for details.
 
 ## Live examples
 
-### SVG component
-
-<QRCodeSVG />
-
-### PNG component
-
-<QRCodePNG />
-
-### WebP component
-
-<QRCodeWebP />
-
-### GIF component
-
-<QRCodeGIF />
-
-### JPEG component
-
-<QRCodeJPEG />
-
-### Canvas component
-
-<QRCodeCanvas />
-
-### PNG download
-
-<QRCodeDownloadPNG />
+<Tabs syncKey="live-example-output">
+  <TabItem label="SVG">
+    <QRCodeSVG />
+  </TabItem>
+  <TabItem label="PNG">
+    <QRCodePNG />
+  </TabItem>
+  <TabItem label="WebP">
+    <QRCodeWebP />
+  </TabItem>
+  <TabItem label="GIF">
+    <QRCodeGIF />
+  </TabItem>
+  <TabItem label="JPEG">
+    <QRCodeJPEG />
+  </TabItem>
+  <TabItem label="Canvas">
+    <QRCodeCanvas />
+  </TabItem>
+  <TabItem label="PNG download">
+    <QRCodeDownloadPNG />
+  </TabItem>
+</Tabs>
 
 ## Center images
 

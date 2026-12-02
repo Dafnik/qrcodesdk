@@ -38,7 +38,9 @@ import {QrEncodingControls, QrMatrixControls} from './qr-matrix-controls.ts';
 @Component({
   template: `
     <div class="grid gap-4">
-      <div class="flex justify-end">
+      <div class="flex items-center justify-between gap-4">
+        <!-- The page hides Starlight's title, so this is the page heading (see PageTitle.astro). -->
+        <h1 class="text-foreground m-0 text-3xl leading-tight" id="_top">Playground</h1>
         <button (click)="resetOptions()" type="button" hlmBtn variant="outline">
           Reset
           <ng-icon name="lucideRotateCcw" />
@@ -71,7 +73,7 @@ import {QrEncodingControls, QrMatrixControls} from './qr-matrix-controls.ts';
         }
         <div class="grid gap-4 md:grid-cols-2">
           <div hlmField>
-            <label hlmFieldLabel for="darkColor">Dark Color</label>
+            <label hlmFieldLabel for="darkColor">Dark color</label>
             <playground-color-input
               [presets]="DARK_COLOR_PRESETS"
               [color]="foreground()"
@@ -80,7 +82,7 @@ import {QrEncodingControls, QrMatrixControls} from './qr-matrix-controls.ts';
           </div>
 
           <div hlmField>
-            <label hlmFieldLabel for="lightColor">Light Color</label>
+            <label hlmFieldLabel for="lightColor">Light color</label>
             <playground-color-input
               [presets]="LIGHT_COLOR_PRESETS"
               [color]="background()"
@@ -97,7 +99,7 @@ import {QrEncodingControls, QrMatrixControls} from './qr-matrix-controls.ts';
             [isOpened]="openSections().includes('image')"
             (openedChange)="setPlaygroundSectionOpen('image', $event)">
             <hlm-accordion-trigger class="w-full text-nowrap" triggerClass="w-full">
-              Center Image
+              Center image
             </hlm-accordion-trigger>
             <hlm-accordion-content>
               <playground-image-controls />
@@ -108,7 +110,7 @@ import {QrEncodingControls, QrMatrixControls} from './qr-matrix-controls.ts';
             [isOpened]="openSections().includes('styling')"
             (openedChange)="setPlaygroundSectionOpen('styling', $event)">
             <hlm-accordion-trigger class="w-full text-nowrap" triggerClass="w-full">
-              Advanced Styling
+              Advanced styling
             </hlm-accordion-trigger>
             <hlm-accordion-content>
               <div class="grid gap-4 py-2 md:grid-cols-2">
@@ -199,7 +201,7 @@ import {QrEncodingControls, QrMatrixControls} from './qr-matrix-controls.ts';
             [isOpened]="openSections().includes('encoding')"
             (openedChange)="setPlaygroundSectionOpen('encoding', $event)">
             <hlm-accordion-trigger class="w-full text-nowrap" triggerClass="w-full">
-              Advanced Encoding
+              Advanced encoding
             </hlm-accordion-trigger>
             <hlm-accordion-content>
               <qr-encoding-controls class="block py-2" />

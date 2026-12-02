@@ -4,6 +4,8 @@ description: Choose the QRCodeSDK package for your output format, runtime or fra
 docType: setup
 ---
 
+import {TabItem, Tabs} from '@astrojs/starlight/components';
+
 import PackageManagerTabs from '../../../components/package-manager-tabs.astro';
 
 Install the smallest set of packages that gives you the output you need. Start with Core if SVG or
@@ -16,35 +18,51 @@ terminal text is enough. Every other package builds on it.
 | [`@qrcodesdk/core`](/packages/core/)                 | Runtime-neutral generation and raw matrix access | SVG `string`, terminal text `string`, `QRCodeMatrix`                                         |
 | [`@qrcodesdk/browser`](/packages/browser/)           | Direct DOM output and client-side downloads      | `HTMLCanvasElement`, PNG, WebP, GIF, or JPEG `HTMLImageElement`, SVG or image download       |
 | [`@qrcodesdk/node`](/packages/node/)                 | Server-side raster output                        | PNG, WebP, GIF, or JPEG `Buffer`                                                             |
+| [`@qrcodesdk/angular`](/packages/angular/)           | Standalone Angular components                    | `QRCodeSVG`, `QRCodePNG`, `QRCodeWebP`, `QRCodeGIF`, `QRCodeJPEG`, `QRCodeCanvas`, downloads |
 | [`@qrcodesdk/react`](/packages/react/)               | React and Next.js components                     | `QRCodeSVG`, `QRCodePNG`, `QRCodeWebP`, `QRCodeGIF`, `QRCodeJPEG`, `QRCodeCanvas`, downloads |
 | [`@qrcodesdk/react-native`](/packages/react-native/) | React Native and Expo components                 | `QRCodeSVG`, `QRCodePNG`, `QRCodeWebP`, `QRCodeGIF`, `QRCodeJPEG`                            |
-| [`@qrcodesdk/vue`](/packages/vue/)                   | Vue components                                   | `QRCodeSVG`, `QRCodePNG`, `QRCodeWebP`, `QRCodeGIF`, `QRCodeJPEG`, `QRCodeCanvas`, downloads |
 | [`@qrcodesdk/svelte`](/packages/svelte/)             | Svelte components                                | `QRCodeSVG`, `QRCodePNG`, `QRCodeWebP`, `QRCodeGIF`, `QRCodeJPEG`, `QRCodeCanvas`, downloads |
-| [`@qrcodesdk/angular`](/packages/angular/)           | Standalone Angular components                    | `QRCodeSVG`, `QRCodePNG`, `QRCodeWebP`, `QRCodeGIF`, `QRCodeJPEG`, `QRCodeCanvas`, downloads |
+| [`@qrcodesdk/vue`](/packages/vue/)                   | Vue components                                   | `QRCodeSVG`, `QRCodePNG`, `QRCodeWebP`, `QRCodeGIF`, `QRCodeJPEG`, `QRCodeCanvas`, downloads |
 | [`@qrcodesdk/cli`](/packages/cli/)                   | Terminal, shell, and CI workflows                | Terminal text, SVG, PNG, WebP, GIF, or JPEG file                                             |
 
 - Compare outputs and exact return types in [Renderer outputs](/reference/renderers/).
 - Compare QRCodeSDK with other libraries in [Compare with other libraries](/learn/comparison/).
 
-## Install Core
+## Install
+
+Pick your runtime or framework. Every tab installs only what that setup needs.
+
+<Tabs syncKey="getting-started-runtime">
+  <TabItem label="Core">
 
 For SVG, terminal text, or raw matrix output.
 
 <PackageManagerTabs packages={['@qrcodesdk/core']} mode="add" />
 
-## Install browser output
+  </TabItem>
+  <TabItem label="Browser">
 
 For Canvas elements, PNG, WebP, GIF, and JPEG Image elements, and browser downloads.
 
 <PackageManagerTabs packages={['@qrcodesdk/core', '@qrcodesdk/browser']} mode="add" />
 
-## Install Node.js PNG, WebP, GIF, and JPEG output
+  </TabItem>
+  <TabItem label="Node.js">
 
-Requires Node.js 22.0.0 or newer.
+For PNG, WebP, GIF, and JPEG output on the server. Requires Node.js 22.0.0 or newer.
 
 <PackageManagerTabs packages={['@qrcodesdk/core', '@qrcodesdk/node']} mode="add" />
 
-## Install React components
+  </TabItem>
+  <TabItem label="Angular">
+
+<PackageManagerTabs packages={['@qrcodesdk/angular']} mode="add" />
+
+`@angular/core` and `@angular/common` are peer dependencies. Angular 20, 21, and 22 are supported.
+Keep the versions your app already uses.
+
+  </TabItem>
+  <TabItem label="React">
 
 <PackageManagerTabs packages={['@qrcodesdk/react']} mode="add" />
 
@@ -54,33 +72,30 @@ Next.js Server Components that import style factories also need Core as a direct
 [Add Core to a framework project](#add-core-to-a-framework-project) and
 [Next.js client boundary](/packages/react/#nextjs-client-boundary).
 
-## Install React Native components
+  </TabItem>
+  <TabItem label="React Native">
 
 <PackageManagerTabs packages={['@qrcodesdk/react-native', 'react-native-svg']} mode="add" />
 
 React Native 0.79 or newer, React, and react-native-svg are peer dependencies. In an Expo app,
 install react-native-svg with `npx expo install react-native-svg`.
 
-## Install Vue components
-
-<PackageManagerTabs packages={['@qrcodesdk/vue']} mode="add" />
-
-Vue 3 is a peer dependency. Keep the version your app already uses.
-
-## Install Svelte components
+  </TabItem>
+  <TabItem label="Svelte">
 
 <PackageManagerTabs packages={['@qrcodesdk/svelte']} mode="add" />
 
 Svelte 5 is a peer dependency. Keep the version your app already uses.
 
-## Install Angular components
+  </TabItem>
+  <TabItem label="Vue">
 
-<PackageManagerTabs packages={['@qrcodesdk/angular']} mode="add" />
+<PackageManagerTabs packages={['@qrcodesdk/vue']} mode="add" />
 
-`@angular/core` and `@angular/common` are peer dependencies. Angular 20, 21, and 22 are supported.
-Keep the versions your app already uses.
+Vue 3 is a peer dependency. Keep the version your app already uses.
 
-## Install the CLI
+  </TabItem>
+  <TabItem label="CLI">
 
 Requires Node.js 22.12.0 or newer.
 
@@ -89,9 +104,12 @@ Requires Node.js 22.12.0 or newer.
 Yarn 2 and newer have no global install. Add the CLI to a project or run it with `yarn dlx`. See
 [Install](/packages/cli/#install) on the CLI page.
 
+  </TabItem>
+</Tabs>
+
 ## Add Core to a framework project
 
-The React, React Native, Vue, Svelte, and Angular packages depend on Core. They re-export:
+The Angular, React, React Native, Svelte, and Vue packages depend on Core. They re-export:
 
 - shape and center-image factories
 - `automaticSegmenter` and the `kanji` table

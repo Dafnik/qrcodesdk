@@ -118,7 +118,7 @@ See [Image element renderers](https://qrcodesdk.dev/reference/renderers/image/) 
 
 ## Live examples
 
-### SVG component
+### SVG
 
 ```tsx
 import {useMemo} from 'react';
@@ -140,7 +140,7 @@ export default function QRCodeSVGExample() {
 }
 ```
 
-### PNG component
+### PNG
 
 ```tsx
 import {useMemo} from 'react';
@@ -162,7 +162,7 @@ export default function QRCodePNGExample() {
 }
 ```
 
-### WebP component
+### WebP
 
 ```tsx
 import {useMemo} from 'react';
@@ -184,7 +184,7 @@ export default function QRCodeWebPExample() {
 }
 ```
 
-### GIF component
+### GIF
 
 ```tsx
 import {useMemo} from 'react';
@@ -206,7 +206,7 @@ export default function QRCodeGIFExample() {
 }
 ```
 
-### JPEG component
+### JPEG
 
 ```tsx
 import {useMemo} from 'react';
@@ -229,7 +229,7 @@ export default function QRCodeJPEGExample() {
 }
 ```
 
-### Canvas component
+### Canvas
 
 ```tsx
 import {useMemo} from 'react';

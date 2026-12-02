@@ -27,6 +27,8 @@ googlechrome
 JSDOM
 vitesse
 Vuedotjs
+Firefoxbrowser
+Nodedotjs
 nums
 rehype
 Barcodes

@@ -280,6 +280,24 @@ async function transformComponent(node, context) {
     return createPackageManagerNodes(readStaticAttributes(node, context.sourcePath));
   }
 
+  // Starlight tabs have no README equivalent: their panels render one after another, each under
+  // a third-level heading with the tab label.
+  if (componentName === 'Tabs') {
+    return transformChildren(node.children, context);
+  }
+
+  if (componentName === 'TabItem') {
+    const label = requireString(
+      readStaticAttributes(node, context.sourcePath).label,
+      'TabItem label',
+    );
+
+    return [
+      {type: 'heading', depth: 3, children: [{type: 'text', value: label}]},
+      ...(await transformChildren(node.children, context)),
+    ];
+  }
+
   if (componentName === 'PackageComponents') {
     return createPackageComponentNodes(
       readStaticAttributes(node, context.sourcePath),
@@ -396,10 +414,14 @@ function collectDefaultImports(tree, sourcePath) {
     if (node.type !== 'mdxjsEsm') continue;
 
     const importPattern = /import\s+([A-Za-z_$][\w$]*)\s+from\s+(['"])([^'"]+)\2\s*;?/g;
-    const matches = [...node.value.matchAll(importPattern)];
-    const unsupportedEsm = node.value.replace(importPattern, '').trim();
+    // Starlight's Tabs and TabItem are transformed by name, so their named import needs no path.
+    const starlightImportPattern =
+      /import\s+\{\s*(?:TabItem|Tabs)(?:\s*,\s*(?:TabItem|Tabs))*\s*\}\s+from\s+(['"])@astrojs\/starlight\/components\1\s*;?/g;
+    const esm = node.value.replace(starlightImportPattern, '');
+    const matches = [...esm.matchAll(importPattern)];
+    const unsupportedEsm = esm.replace(importPattern, '').trim();
 
-    if (matches.length === 0 || unsupportedEsm.length > 0) {
+    if ((matches.length === 0 && esm.trim().length > 0) || unsupportedEsm.length > 0) {
       throw new Error(
         `Only default MDX imports are supported at ${formatPosition(node, sourcePath)}.`,
       );

@@ -21,7 +21,7 @@ Render a QR code in the browser, add it to the page, and keep it accessible and 
 - Install `@qrcodesdk/core`. Image and Canvas output also need `@qrcodesdk/browser`. See
   [Choose your setup](/getting-started/choose-your-setup/).
 - Run the code in the browser, after the DOM exists.
-- Using React, Vue, Svelte, or Angular? Their
+- Using Angular, React, Svelte, or Vue? Their
   [framework components](/getting-started/choose-your-setup/#choose-a-package) do this for you.
 - Write a short label for the QR code, such as "Scan to open qrcodesdk.dev".
 
@@ -296,13 +296,13 @@ Renderers set a fixed `width` and `height`. Let CSS shrink the output and keep i
 
 This CSS also works with framework components:
 
-- **React:** pass `className="qrcode-container"`. It lands on the wrapper `<div>`.
-- **Vue and Svelte:** pass `class="qrcode-container"`. It lands on the wrapper `<div>`.
 - **Angular:** pass `class="qrcode-container"`. It lands on the host element, such as
   `<qrcode-svg>`.
+- **React:** pass `className="qrcode-container"`. It lands on the wrapper `<div>`.
+- **Svelte and Vue:** pass `class="qrcode-container"`. It lands on the wrapper `<div>`.
 
-See the component props on each package page, for example [React](/packages/react/#components) or
-[Angular](/packages/angular/#components).
+See the component props on each package page, for example
+[Angular](/packages/angular/#components) or [React](/packages/react/#components).
 
 SVG stays sharp at any size. Image and Canvas output stays sharp only up to its pixel size. Set
 `style.moduleSize` so the output is at least as wide as the largest CSS width × the device pixel

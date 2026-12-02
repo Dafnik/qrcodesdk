@@ -57,7 +57,7 @@ try {
 `details` can contain user input. For example, `INVALID_PAYLOAD` puts the rejected payload in
 `details.payload`. Only log a `details` key after you check that it holds nothing sensitive.
 
-React, Vue, Svelte, and Angular components report errors through the framework. See
+Angular, React, Svelte, and Vue components report errors through the framework. See
 [Check errors from framework packages](/reference/errors/#check-errors-from-framework-packages).
 
 ## The payload does not fit

@@ -1,4 +1,3 @@
-import {TitleCasePipe} from '@angular/common';
 import {Component, DestroyRef, computed, inject, signal} from '@angular/core';
 import {toSignal} from '@angular/core/rxjs-interop';
 import {DomSanitizer} from '@angular/platform-browser';
@@ -13,6 +12,7 @@ import {cliPreview} from '../cli-playground.ts';
 import {type CodePreview, generatePlaygroundCode} from '../playground-code-generator.ts';
 import {playgroundOptions, playgroundPreparedImage} from '../playground-options.ts';
 import {createCodeHighlighter} from './code-highlighter.ts';
+import {sentenceCase} from './sentence-case.ts';
 
 @Component({
   host: {
@@ -22,12 +22,8 @@ import {createCodeHighlighter} from './code-highlighter.ts';
     <div class="border-border bg-card text-card-foreground overflow-hidden rounded-md border">
       <div
         class="border-border bg-muted/40 sticky top-0 z-10 flex items-center justify-between gap-3 border-b px-3 py-2">
-        @let packageName =
-          currentOptions().packageName === 'cli'
-            ? 'CLI'
-            : (currentOptions().packageName | titlecase);
         <h6 class="text-foreground text-sm font-semibold">
-          {{ packageName }}
+          {{ packageLabel() }}
         </h6>
         <button
           [attr.aria-label]="copyLabel()"
@@ -58,7 +54,7 @@ import {createCodeHighlighter} from './code-highlighter.ts';
     </div>
   `,
   providers: [provideIcons({lucideCheck, lucideCopy})],
-  imports: [HlmButton, NgIcon, TitleCasePipe],
+  imports: [HlmButton, NgIcon],
   selector: 'playground-code',
 })
 export class PlaygroundCode {
@@ -83,10 +79,14 @@ export class PlaygroundCode {
     }
     return generatePlaygroundCode(this.currentOptions(), this.preparedImage());
   });
+  protected readonly packageLabel = computed(() => {
+    const {packageName} = this.currentOptions();
+    return packageName === 'cli' ? 'CLI' : sentenceCase(packageName);
+  });
   protected readonly copyLabel = computed(() =>
     this.currentOptions().packageName === 'cli'
       ? 'Copy CLI command'
-      : `Copy ${this.currentOptions().packageName} code`,
+      : `Copy ${this.packageLabel()} code`,
   );
   protected readonly highlightedCode = computed(() => {
     const preview = this.preview();

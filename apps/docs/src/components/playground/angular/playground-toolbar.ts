@@ -214,10 +214,10 @@ export class PlaygroundToolbar {
   protected readonly updateCliOptions = updateCliOptions;
 
   protected readonly packages: PlaygroundToolbarOption<PlaygroundPackage>[] = [
-    {value: 'react', label: 'React', icon: 'simpleReact', color: '#61DAFB'},
-    {value: 'vue', label: 'Vue', icon: 'simpleVuedotjs', color: '#4FC08D'},
-    {value: 'svelte', label: 'Svelte', icon: 'simpleSvelte', color: '#FF3E00'},
     {value: 'angular', label: 'Angular', icon: 'simpleAngular', color: '#DD0031'},
+    {value: 'react', label: 'React', icon: 'simpleReact', color: '#61DAFB'},
+    {value: 'svelte', label: 'Svelte', icon: 'simpleSvelte', color: '#FF3E00'},
+    {value: 'vue', label: 'Vue', icon: 'simpleVuedotjs', color: '#4FC08D'},
     {value: 'cli', label: 'CLI', icon: 'lucideSquareTerminal'},
   ];
   protected readonly packageByValue = Object.fromEntries(

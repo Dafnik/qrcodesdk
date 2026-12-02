@@ -2,14 +2,11 @@
 import Default from '@astrojs/starlight/components/PageTitle.astro';
 
 const {docType, hideTitle} = Astro.locals.starlightRoute.entry.data;
+// Pages with `hideTitle` render their own h1 (with id="_top"), so only a marker is left here.
 ---
 
 {hideTitle ? (
-  <div class="page-title-hidden sr-only">
-    <Default {...Astro.props}>
-      <slot />
-    </Default>
-  </div>
+  <div class="page-title-hidden" hidden />
 ) : (
   <div class="page-title-content" data-doc-type={docType}>
     <Default {...Astro.props}>

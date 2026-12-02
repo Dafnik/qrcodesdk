@@ -54,8 +54,8 @@ browser support policy.
 | --------- | --------------------------------------------- | ---------------------- |
 | Angular   | Every upstream-supported major                | 20, 21, and 22         |
 | React     | Selected widely used stable majors            | 18 and 19              |
-| Vue       | The current major from a tested minimum minor | 3.3 and newer          |
 | Svelte    | The current major                             | 5                      |
+| Vue       | The current major from a tested minimum minor | 3.3 and newer          |
 
 ## Generated artifacts
 

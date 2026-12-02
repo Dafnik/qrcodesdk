@@ -167,7 +167,6 @@ export default defineConfig({
         Hero: './src/components/Hero.astro',
         PageTitle: './src/components/PageTitle.astro',
         Sidebar: './src/components/Sidebar.astro',
-        SiteTitle: './src/components/SiteTitle.astro',
         TableOfContents: './src/components/TableOfContents.astro',
       },
       social: [

@@ -2,7 +2,7 @@ export const DOCUMENTATION_SIDEBAR = [
   {
     label: 'Start here',
     items: [
-      {label: 'Overview', slug: ''},
+      {label: 'Introduction', slug: ''},
       {label: 'Choose your setup', slug: 'getting-started/choose-your-setup'},
       {label: 'Playground', slug: 'playground'},
     ],
@@ -52,7 +52,7 @@ export const DOCUMENTATION_SIDEBAR = [
       {
         label: 'Renderer outputs',
         items: [
-          {label: 'Overview', slug: 'reference/renderers'},
+          {label: 'Renderers overview', slug: 'reference/renderers'},
           {label: 'SVG string', slug: 'reference/renderers/svg'},
           {label: 'Terminal text', slug: 'reference/renderers/text'},
           {label: 'Canvas element', slug: 'reference/renderers/canvas'},

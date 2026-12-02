@@ -7,6 +7,7 @@
 
 @import '@spartan-ng/brain/hlm-tailwind-preset.css';
 @import '@fontsource-variable/jetbrains-mono';
+@import '@fontsource/montserrat/latin-900.css';
 @import './theme.css';
 
 /*
@@ -21,11 +22,14 @@
   --font-mono:
     'JetBrains Mono Variable', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas,
     'Liberation Mono', 'Courier New', monospace;
-  /* Brushed silver accent palette. */
-  --color-accent-200: #e1e4e9;
-  --color-accent-600: #5f646d;
-  --color-accent-900: #272a2f;
-  --color-accent-950: #181a1e;
+  /*
+   * Signal yellow accent palette, taken from the logo. Starlight reads 200 as the dark theme's text
+   * accent and 600 as the light theme's, so 600 is a darker gold that stays readable on white.
+   */
+  --color-accent-200: #f8dc3d;
+  --color-accent-600: #806800;
+  --color-accent-900: #3d3200;
+  --color-accent-950: #1f1a00;
   /* Space gray neutral palette. */
   --color-gray-100: #f5f5f6;
   --color-gray-200: #e5e5e7;
@@ -35,6 +39,16 @@
   --color-gray-700: #383b41;
   --color-gray-800: #24272c;
   --color-gray-900: #15171a;
+}
+
+:root {
+  --brand-yellow: #f8dc3d;
+  --brand-ink: #000;
+  --brand-wordmark-font: Montserrat, Gotham, 'Proxima Nova', Arial, sans-serif;
+  /* Link underlines: the logo yellow on dark, the darker gold on light. */
+  --link-underline: var(--sl-color-text-accent);
+  /* A smaller h3 keeps it clearly below h2 (Starlight's default is 1.8rem on wide screens). */
+  --sl-text-h3: 1.375rem;
 }
 
 body {
@@ -87,7 +101,8 @@ body {
 }
 
 .sl-markdown-content {
-  ul {
+  /* Starlight's tab lists are `ul`s too; they keep their own layout. */
+  ul:where(:not([role='tablist'])) {
     list-style-type: disc;
     padding-left: 1.5rem;
   }
@@ -114,5 +129,83 @@ body {
 @media (width < 72rem) {
   [data-has-toc] .content-panel .sl-container {
     max-width: none;
+  }
+}
+
+/* Page titles use the logo's wordmark face. Body headings stay in the system font. */
+h1#_top:not(.landing-wordmark) {
+  font-family: var(--brand-wordmark-font);
+  font-weight: 900;
+  letter-spacing: -0.025em;
+}
+
+/*
+ * Links keep the text color and carry a yellow underline, so they stand out from body copy
+ * without turning every paragraph yellow.
+ */
+.sl-markdown-content a:not(:where(.not-content *)) {
+  color: var(--sl-color-white);
+  text-decoration-line: underline;
+  text-decoration-color: color-mix(in srgb, var(--link-underline) 65%, transparent);
+  text-decoration-thickness: 0.09em;
+  text-underline-offset: 0.2em;
+  transition: text-decoration-color 120ms ease;
+}
+
+.sl-markdown-content a:hover:not(:where(.not-content *)) {
+  color: var(--sl-color-white);
+  text-decoration-color: var(--link-underline);
+  text-decoration-thickness: 0.14em;
+}
+
+/* Header icons stay neutral; the yellow accent would make them louder than the logo. */
+header .social-icons a {
+  color: var(--sl-color-gray-2);
+}
+
+header .social-icons a:hover {
+  color: var(--sl-color-white);
+}
+
+/* Current sidebar page: the logo yellow with black text in both themes. */
+#starlight__sidebar a[aria-current='page'],
+#starlight__sidebar a[aria-current='page']:hover,
+#starlight__sidebar a[aria-current='page']:focus {
+  color: var(--brand-ink);
+  background-color: var(--brand-yellow);
+}
+
+/*
+ * Fade the right edge of a tab list while more tabs are hidden behind it. The scroll-driven
+ * animation only runs when the list actually scrolls, so lists that fit keep no fade, and the fade
+ * clears once the last tab is reached. Browsers without scroll timelines show no fade.
+ */
+@property --tablist-fade {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+
+@keyframes tablist-fade {
+  0%,
+  90% {
+    --tablist-fade: 3rem;
+  }
+
+  100% {
+    --tablist-fade: 0px;
+  }
+}
+
+starlight-tabs [role='tab'] {
+  white-space: nowrap;
+}
+
+@supports (animation-timeline: scroll()) {
+  starlight-tabs .tablist-wrapper {
+    scrollbar-width: none;
+    mask-image: linear-gradient(to right, #000 calc(100% - var(--tablist-fade)), transparent);
+    animation: tablist-fade linear both;
+    animation-timeline: scroll(self inline);
   }
 }
