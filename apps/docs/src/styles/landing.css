@@ -133,14 +133,14 @@
   }
 
   /*
-   * "QRCode" is about 4.1em wide. On the narrowest heroes the size is capped so the line fits
-   * between the padding and the QR code: the width minus both paddings (1.75rem each) and the code.
+   * "QRCode" is about 4.1em wide. On the narrowest heroes the size is capped so the line fits its
+   * track: the width minus both paddings (1.75rem each), the 1rem gap, and the code.
    */
   .landing-wordmark {
     align-self: center;
     font-size: clamp(
       1.75rem,
-      min(14cqi, (100cqi - 3.5rem - clamp(4.5rem, 24cqi, 8rem)) / 4.3),
+      min(14cqi, (100cqi - 4.5rem - clamp(4.5rem, 24cqi, 8rem)) / 4.3),
       4.5rem
     );
   }
