@@ -263,7 +263,9 @@ Load and decode a browser image, store it in a signal, and pass `canvasCenterIma
 
 ## Download files
 
-Pass a callback to `ref` to receive the handle for an SVG or image component after mounting.
+Pass a variable or callback to `ref` to receive the handle for an SVG or image component. It
+arrives when the component renders in the browser, before `onMount` (Solid 1.9) or `onSettled`
+(Solid 2) runs in a parent.
 Call `download(filename?)` to save the current QR code. The method appends the file extension
 when needed. See [Download from Solid](https://qrcodesdk.dev/guides/download-or-save/#download-from-solid) for an example.
 For Canvas, see
@@ -335,8 +337,8 @@ Components compare those values by identity.
 
 Components throw `QRCodeError` for invalid payloads and options.
 
-The SVG component reports errors while rendering. Canvas and image components report rendering
-errors in a browser effect. Use `ErrorBoundary` in Solid 1.9 or `Errored` in Solid 2 to display
+The SVG component reports errors while rendering. Canvas and image components report invalid
+renderer options during component setup and payload problems in a browser effect. Use `ErrorBoundary` in Solid 1.9 or `Errored` in Solid 2 to display
 a fallback. Validate user-controlled payloads before server rendering, and catch download errors
 in the event handler that calls `download()`.
 

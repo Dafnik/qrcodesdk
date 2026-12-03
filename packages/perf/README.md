@@ -40,9 +40,10 @@ components". Every app reads its payload at runtime, so bundlers cannot fold the
   with one of them than with Vite, the report shows a warning; that usually means it cannot tree
   shake something.
 - **Frameworks.** React and Vue apps use `createElement` and `h`, so they need no compiler plugin.
-  Svelte uses `@sveltejs/vite-plugin-svelte`. Angular runs every dependency through the Angular
-  CLI's JavaScript transformer, which links partially compiled libraries and applies the
-  optimizations of `ng build`. Svelte and Angular build with Vite only.
+  Solid apps use `createComponent`, but `@qrcodesdk/solid` ships JSX, so they build with
+  `@solidjs/vite-plugin`. Svelte uses `@sveltejs/vite-plugin-svelte`. Angular runs every dependency
+  through the Angular CLI's JavaScript transformer, which links partially compiled libraries and
+  applies the optimizations of `ng build`. Solid, Svelte, and Angular build with Vite only.
 - **Published packages.** `npm pack --dry-run` measures the install size of every package.
 
 Sizes are minified, gzip at level 6, and Brotli at quality 11.

@@ -39,7 +39,7 @@
     "@qrcodesdk/vue": "workspace:*",
     "@repo/eslint-config": "workspace:*",
     "@repo/typescript-config": "workspace:*",
-    "@solidjs/vite-plugin": "3.0.1",
+    "@solidjs/vite-plugin": "catalog:",
     "@solidjs/web": "catalog:",
     "@sveltejs/vite-plugin-svelte": "catalog:",
     "@types/node": "catalog:",

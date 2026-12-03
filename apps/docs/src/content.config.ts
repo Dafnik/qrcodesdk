@@ -57,6 +57,11 @@ export const collections = {
       },
       {
         provider: 'changeset',
+        base: 'changelog/solid',
+        changelog: '../../packages/solid/CHANGELOG.md',
+      },
+      {
+        provider: 'changeset',
         base: 'changelog/svelte',
         changelog: '../../packages/svelte/CHANGELOG.md',
       },

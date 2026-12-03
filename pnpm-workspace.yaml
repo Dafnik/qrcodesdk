@@ -24,6 +24,7 @@ catalog:
   '@angular/language-service': 22.3.0
   '@angular/platform-browser': 22.3.0
   '@angular/platform-server': 22.3.0
+  '@solidjs/vite-plugin': 3.0.1
   '@solidjs/web': 2.0.4
   '@sveltejs/vite-plugin-svelte': 7.3.2
   '@types/qrcode': 1.5.6

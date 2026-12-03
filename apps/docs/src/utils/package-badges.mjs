@@ -1,6 +1,22 @@
 const BADGE_COLOR = '24272c';
-const BUNDLE_EXTERNALS =
-  '%22rxjs%22,%22@angular/core%22,%22@angular/common%22,%22react%22,%22react-dom%22,%22react-native%22,%22react-native-svg%22,%22solid-js%22,%22@solidjs/web%22,%22svelte%22,%22vue%22';
+/**
+ * Framework packages that bundlejs leaves out of the bundled size: the SDK packages' framework peer
+ * dependencies, plus `rxjs`, which Angular needs.
+ */
+export const BUNDLE_EXTERNALS = [
+  'rxjs',
+  '@angular/core',
+  '@angular/common',
+  'react',
+  'react-dom',
+  'react-native',
+  'react-native-svg',
+  'solid-js',
+  '@solidjs/web',
+  'svelte',
+  'vue',
+];
+const ENCODED_BUNDLE_EXTERNALS = BUNDLE_EXTERNALS.map((name) => `%22${name}%22`).join(',');
 
 /**
  * @typedef {{
@@ -12,7 +28,7 @@ const BUNDLE_EXTERNALS =
 
 /** @param {string} packageName */
 export function createBundleJsUrl(packageName) {
-  return `https://edge.bundlejs.com?q=${packageName}&treeshake=[*]&config={%22esbuild%22:{%22external%22:[${BUNDLE_EXTERNALS}]}}`;
+  return `https://edge.bundlejs.com?q=${packageName}&treeshake=[*]&config={%22esbuild%22:{%22external%22:[${ENCODED_BUNDLE_EXTERNALS}]}}`;
 }
 
 /**

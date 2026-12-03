@@ -1,3 +1,7 @@
+// A hand-written declaration file that the build copies to dist: tsc drops the `@ts-ignore`
+// comments below when it emits declarations, and consumers need them for whichever major they lack.
+import type {Ref} from 'solid-js';
+
 import type {QRCodePayload} from '@qrcodesdk/core';
 
 // Solid 1 owns JSX types in core. Solid 2 moves them to the optional web peer.
@@ -23,5 +27,5 @@ export type QRCodeDownloadHandle = {
 };
 
 export type QRCodeDownloadProps<TOptions> = QRCodeBaseProps<TOptions> & {
-  ref?: (handle: QRCodeDownloadHandle) => void;
+  ref?: Ref<QRCodeDownloadHandle>;
 };

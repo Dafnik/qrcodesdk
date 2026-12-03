@@ -17,4 +17,4 @@ jobs:
     with:
       lib: solid
     secrets:
-      npm_token: ${{ secrets.npm_token }}
+      npm_token: ${{ secrets.NPM_TOKEN }}

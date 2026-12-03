@@ -24,27 +24,71 @@ const fixturesDirectory = path.join(runtimeDirectory, 'fixtures');
 // Every `<framework>-<version>` fixture directory is a supported version.
 const supportedVersions = await readFixtureVersions(fixturesDirectory);
 
+const repositoryDirectory = path.resolve(runtimeDirectory, '..', '..', '..');
+
+/**
+ * How each framework consumer is built and checked. By default a consumer tests
+ * `@qrcodesdk/<framework>`, starts from `fixtures/templates/<framework>`, copies `sourceFiles` from
+ * that package's `runtime` directory, and builds to `dist`.
+ */
+const frameworks = {
+  angular: {
+    name: 'Angular',
+    sourceFiles: [['smoke-consumer.ts', 'src/app.ts']],
+    outputDirectory: ['dist', 'angular-consumer', 'browser'],
+  },
+  next: {
+    name: 'Next.js',
+    packageName: 'react',
+    templateDirectory: path.join(repositoryDirectory, 'packages', 'react', 'runtime', 'next-app'),
+    sourceFiles: [],
+    outputDirectory: ['out'],
+    // Every Next.js fixture runs on React 19.
+    rendered: {name: 'React', version: '19'},
+    checkInitialHTML: checkNextInitialHTML,
+    checkMountedPage: checkNextMountedPage,
+  },
+  react: {
+    name: 'React',
+    sourceFiles: [['smoke-consumer.tsx', 'src/main.tsx']],
+  },
+  solid: {
+    name: 'Solid',
+    sourceFiles: [['smoke-consumer.tsx', 'src/smoke-consumer.tsx']],
+    // Solid's compiler discovers JSX packages from the consumer manifest.
+    saveInstalledPackages: true,
+    checkInitialHTML: checkSolidInitialHTML,
+    checkInteractions: checkSolidUpdates,
+  },
+  svelte: {
+    name: 'Svelte',
+    sourceFiles: [
+      ['smoke-consumer.svelte', 'src/smoke-consumer.svelte'],
+      ['smoke-main.ts', 'src/main.ts'],
+    ],
+    checkMountedPage: checkSvelteMountedPage,
+  },
+  vue: {
+    name: 'Vue',
+    sourceFiles: [['smoke-consumer.ts', 'src/main.ts']],
+  },
+};
+
 assert.ok(framework && supportedVersions.has(framework), `Unsupported framework: ${framework}`);
+assert.ok(Object.hasOwn(frameworks, framework), `Missing consumer configuration for ${framework}`);
 assert.ok(
   frameworkVersion && supportedVersions.get(framework).has(frameworkVersion),
   `Unsupported ${framework} version: ${frameworkVersion}`,
 );
 assert.ok(packageDirectory, 'QRCODESDK_PACKAGES must point to the packed package directory');
 
-const frameworkName = {
-  angular: 'Angular',
-  next: 'Next.js',
-  react: 'React',
-  solid: 'Solid',
-  svelte: 'Svelte',
-  vue: 'Vue',
-}[framework];
-const packageName = framework === 'next' ? 'react' : framework;
+const consumer = frameworks[framework];
+const frameworkName = consumer.name;
+const packageName = consumer.packageName ?? framework;
 globalThis.console.log(
   `Testing installed @qrcodesdk/${packageName} package with ${frameworkName} ${frameworkVersion}`,
 );
 
-const repositoryDirectory = path.resolve(runtimeDirectory, '..', '..', '..');
 const temporaryDirectory = await mkdtemp(
   path.join(tmpdir(), `qrcodesdk-${framework}-${frameworkVersion}-`),
 );
@@ -57,31 +101,17 @@ try {
   logSuccess('found exactly one packed tarball for each required QRCodeSDK package');
 
   const templateDirectory =
-    framework === 'next'
-      ? path.join(repositoryDirectory, 'packages', 'react', 'runtime', 'next-app')
-      : path.join(fixturesDirectory, 'templates', framework);
+    consumer.templateDirectory ?? path.join(fixturesDirectory, 'templates', framework);
   await cp(templateDirectory, consumerDirectory, {recursive: true});
   await cp(path.join(fixturesDirectory, `${framework}-${frameworkVersion}`), consumerDirectory, {
     recursive: true,
   });
 
-  if (framework !== 'next') {
-    const sourceFiles = {
-      angular: [['smoke-consumer.ts', 'src/app.ts']],
-      react: [['smoke-consumer.tsx', 'src/main.tsx']],
-      solid: [['smoke-consumer.tsx', 'src/smoke-consumer.tsx']],
-      svelte: [
-        ['smoke-consumer.svelte', 'src/smoke-consumer.svelte'],
-        ['smoke-main.ts', 'src/main.ts'],
-      ],
-      vue: [['smoke-consumer.ts', 'src/main.ts']],
-    };
-    for (const [source, target] of sourceFiles[framework]) {
-      await copyFile(
-        path.join(repositoryDirectory, 'packages', framework, 'runtime', source),
-        path.join(consumerDirectory, target),
-      );
-    }
+  for (const [source, target] of consumer.sourceFiles) {
+    await copyFile(
+      path.join(repositoryDirectory, 'packages', packageName, 'runtime', source),
+      path.join(consumerDirectory, target),
+    );
   }
 
   const npmEnvironment = {npm_config_yes: 'true'};
@@ -89,8 +119,7 @@ try {
     cwd: consumerDirectory,
     env: npmEnvironment,
   });
-  // Solid's compiler discovers JSX packages from the consumer manifest.
-  const save = framework === 'solid' ? '--save-exact' : '--no-save';
+  const save = consumer.saveInstalledPackages ? '--save-exact' : '--no-save';
   await run(
     'npm',
     [
@@ -110,12 +139,7 @@ try {
   await run('npm', ['run', 'build'], {cwd: consumerDirectory, env: npmEnvironment});
   logSuccess('framework consumer builds successfully');
 
-  const outputDirectory =
-    framework === 'angular'
-      ? path.join(consumerDirectory, 'dist', 'angular-consumer', 'browser')
-      : framework === 'next'
-        ? path.join(consumerDirectory, 'out')
-        : path.join(consumerDirectory, 'dist');
+  const outputDirectory = path.join(consumerDirectory, ...(consumer.outputDirectory ?? ['dist']));
   const staticServer = await serve(outputDirectory);
   server = staticServer.server;
   browser = await chromium.launch({headless: true});
@@ -130,24 +154,7 @@ try {
 
   const initialResponse = await globalThis.fetch(staticServer.origin);
   const initialHTML = await initialResponse.text();
-  if (framework === 'next') {
-    assert.match(initialHTML, /data-testid="qrcode-svg"[^]*<svg/);
-    assert.match(initialHTML, /data-testid="qrcode-server-svg"[^]*<svg/);
-    assert.match(initialHTML, /data-testid="qrcode-styled-svg"[^]*<svg/);
-    assert.match(initialHTML, /<image href="data:image\/svg\+xml/);
-    assert.doesNotMatch(initialHTML, /data-testid="qrcode-image"[^]*<img/);
-    assert.doesNotMatch(initialHTML, /data-testid="qrcode-jpeg"[^]*<img/);
-    assert.doesNotMatch(initialHTML, /data-testid="qrcode-canvas"[^]*<canvas/);
-    logSuccess('Next.js initial HTML contains SVG markup and permanent image and canvas wrappers');
-  }
-
-  if (framework === 'solid') {
-    assert.match(initialHTML, /<div[^>]*data-testid="solid-svg-wrapper"[^>]*>\s*<svg/u);
-    for (const id of ['solid-canvas-wrapper', 'solid-png-wrapper']) {
-      assert.match(initialHTML, new RegExp(`<div[^>]*data-testid="${id}"[^>]*></div>`, 'u'));
-    }
-    logSuccess('Solid server-renders SVG and leaves permanent wrappers for Canvas and PNG');
-  }
+  consumer.checkInitialHTML?.(initialHTML);
 
   await page.goto(staticServer.origin, {waitUntil: 'networkidle'});
   await page.locator('[data-testid="qrcode-svg"] svg').waitFor();
@@ -155,24 +162,7 @@ try {
   await page.locator('[data-testid="qrcode-image"] img').waitFor();
   await page.locator('[data-testid="qrcode-jpeg"] img').waitFor();
   await page.locator('[data-testid="qrcode-kanji-svg"] svg').waitFor();
-  if (framework === 'next') {
-    await page.locator('[data-testid="qrcode-server-svg"] svg').waitFor();
-    await page.locator('[data-testid="qrcode-styled-svg"] svg image').waitFor();
-    assert.equal(
-      await page.locator('[data-testid="qrcode-styled-svg"] path[fill="#ff0000"]').count(),
-      1,
-    );
-    logSuccess(
-      'Next.js supports direct server component imports and client-owned style and center-image factories',
-    );
-  }
-  if (framework === 'svelte') {
-    const section = page.locator('[data-testid="qrcode-reactive-svg"]');
-    await section.locator('svg image').waitFor();
-    await section.getByRole('button', {name: 'Update options'}).click();
-    await section.locator('svg image').waitFor();
-    logSuccess('Svelte preserves opaque center images in deep reactive options');
-  }
+  await consumer.checkMountedPage?.(page);
   logSuccess('built consumer loads in Chromium and mounts all QR renderers');
 
   const result = await page.evaluate(async () => {
@@ -247,8 +237,8 @@ try {
     };
   });
 
-  const renderedFrameworkName = framework === 'next' ? 'React' : frameworkName;
-  const renderedFrameworkVersion = framework === 'next' ? '19' : frameworkVersion;
+  const renderedFrameworkName = consumer.rendered?.name ?? frameworkName;
+  const renderedFrameworkVersion = consumer.rendered?.version ?? frameworkVersion;
   const versionPattern = renderedFrameworkVersion.replaceAll('.', '\\.');
   assert.match(
     result.frameworkVersion ?? '',
@@ -285,9 +275,7 @@ try {
   assert.ok(result.kanjiSvgPaths > 0, 'Expected Kanji SVG QR paths');
   logSuccess('re-exported Kanji table enables Kanji mode in the SVG component');
 
-  if (framework === 'solid') {
-    await checkSolidUpdates(page, result.imageSource);
-  }
+  await consumer.checkInteractions?.(page, result);
 
   assert.deepEqual(browserErrors, [], `Unexpected browser errors:\n${browserErrors.join('\n')}`);
   logSuccess('browser reports no page or console errors');
@@ -300,7 +288,46 @@ try {
   await rm(temporaryDirectory, {recursive: true, force: true});
 }
 
-async function checkSolidUpdates(page, originalImageSource) {
+function checkNextInitialHTML(initialHTML) {
+  assert.match(initialHTML, /data-testid="qrcode-svg"[^]*<svg/);
+  assert.match(initialHTML, /data-testid="qrcode-server-svg"[^]*<svg/);
+  assert.match(initialHTML, /data-testid="qrcode-styled-svg"[^]*<svg/);
+  assert.match(initialHTML, /<image href="data:image\/svg\+xml/);
+  assert.doesNotMatch(initialHTML, /data-testid="qrcode-image"[^]*<img/);
+  assert.doesNotMatch(initialHTML, /data-testid="qrcode-jpeg"[^]*<img/);
+  assert.doesNotMatch(initialHTML, /data-testid="qrcode-canvas"[^]*<canvas/);
+  logSuccess('Next.js initial HTML contains SVG markup and permanent image and canvas wrappers');
+}
+
+async function checkNextMountedPage(page) {
+  await page.locator('[data-testid="qrcode-server-svg"] svg').waitFor();
+  await page.locator('[data-testid="qrcode-styled-svg"] svg image').waitFor();
+  assert.equal(
+    await page.locator('[data-testid="qrcode-styled-svg"] path[fill="#ff0000"]').count(),
+    1,
+  );
+  logSuccess(
+    'Next.js supports direct server component imports and client-owned style and center-image factories',
+  );
+}
+
+function checkSolidInitialHTML(initialHTML) {
+  assert.match(initialHTML, /<div[^>]*data-testid="solid-svg-wrapper"[^>]*>\s*<svg/u);
+  for (const id of ['solid-canvas-wrapper', 'solid-png-wrapper']) {
+    assert.match(initialHTML, new RegExp(`<div[^>]*data-testid="${id}"[^>]*></div>`, 'u'));
+  }
+  logSuccess('Solid server-renders SVG and leaves permanent wrappers for Canvas and PNG');
+}
+
+async function checkSvelteMountedPage(page) {
+  const section = page.locator('[data-testid="qrcode-reactive-svg"]');
+  await section.locator('svg image').waitFor();
+  await section.getByRole('button', {name: 'Update options'}).click();
+  await section.locator('svg image').waitFor();
+  logSuccess('Svelte preserves opaque center images in deep reactive options');
+}
+
+async function checkSolidUpdates(page, {imageSource: originalImageSource}) {
   for (const [testId, mime] of [
     ['qrcode-gif', 'gif'],
     ['qrcode-webp', 'webp'],

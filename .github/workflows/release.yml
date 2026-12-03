@@ -35,59 +35,23 @@ jobs:
         shell: bash
         env:
           PACKAGE_LIB: ${{ inputs.lib }}
+        # Only SDK workspaces (`packages/*` named `@qrcodesdk/*`) can be released.
         run: |
-          case "$PACKAGE_LIB" in
-            angular)
-              package_name="@qrcodesdk/angular"
-              package_dir="packages/angular"
-              ;;
-            browser)
-              package_name="@qrcodesdk/browser"
-              package_dir="packages/browser"
-              ;;
-            cli)
-              package_name="@qrcodesdk/cli"
-              package_dir="packages/cli"
-              ;;
-            core)
-              package_name="@qrcodesdk/core"
-              package_dir="packages/core"
-              ;;
-            node)
-              package_name="@qrcodesdk/node"
-              package_dir="packages/node"
-              ;;
-            react)
-              package_name="@qrcodesdk/react"
-              package_dir="packages/react"
-              ;;
-            react-native)
-              package_name="@qrcodesdk/react-native"
-              package_dir="packages/react-native"
-              ;;
-            vue)
-              package_name="@qrcodesdk/vue"
-              package_dir="packages/vue"
-              ;;
-            solid)
-              package_name="@qrcodesdk/solid"
-              package_dir="packages/solid"
-              ;;
-            svelte)
-              package_name="@qrcodesdk/svelte"
-              package_dir="packages/svelte"
-              ;;
-            *)
-              echo "Unknown package: $PACKAGE_LIB" >&2
-              exit 1
-              ;;
-          esac
+          node --input-type=module - <<'EOF'
+          import {appendFileSync, readFileSync} from 'node:fs';
+          import process from 'node:process';
 
-          package_version="$(node -p "require('./${package_dir}/package.json').version")"
+          import {SDK_SCOPE, readSdkPackageDirectories} from './scripts/sdk-packages.mjs';
 
-          echo "name=${package_name}" >> "$GITHUB_OUTPUT"
-          echo "dir=${package_dir}" >> "$GITHUB_OUTPUT"
-          echo "version=${package_version}" >> "$GITHUB_OUTPUT"
+          const name = `${SDK_SCOPE}${process.env.PACKAGE_LIB}`;
+          const directory = (await readSdkPackageDirectories()).get(name);
+          if (!directory) {
+            console.error(`Unknown package: ${process.env.PACKAGE_LIB}`);
+            process.exit(1);
+          }
+          const {version} = JSON.parse(readFileSync(`${directory}/package.json`, 'utf8'));
+          appendFileSync(process.env.GITHUB_OUTPUT, `name=${name}\ndir=${directory}\nversion=${version}\n`);
+          EOF
 
       - name: Validate release tag
         shell: bash

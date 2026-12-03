@@ -1,0 +1,11 @@
+{
+  "compilerOptions": {
+    "emitDeclarationOnly": false,
+    "noEmit": true,
+    "noPropertyAccessFromIndexSignature": false,
+    "noUncheckedIndexedAccess": false,
+    "rootDir": "."
+  },
+  "extends": "./tsconfig.json",
+  "include": ["src", "tests"]
+}
