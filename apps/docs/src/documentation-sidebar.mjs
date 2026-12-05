@@ -37,6 +37,7 @@ export const DOCUMENTATION_SIDEBAR = [
           {label: 'Angular', slug: 'packages/angular'},
           {label: 'React & Next.js', slug: 'packages/react'},
           {label: 'React Native', slug: 'packages/react-native'},
+          {label: 'Solid', slug: 'packages/solid'},
           {label: 'Svelte', slug: 'packages/svelte'},
           {label: 'Vue', slug: 'packages/vue'},
         ],

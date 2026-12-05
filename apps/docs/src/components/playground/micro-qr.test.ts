@@ -150,7 +150,7 @@ describe('playground Micro QR code generation', () => {
       errorCorrectionLevel: 'L',
     };
 
-    for (const packageName of ['react', 'vue', 'svelte', 'angular'] as const) {
+    for (const packageName of ['react', 'vue', 'solid', 'svelte', 'angular'] as const) {
       const {code} = generatePlaygroundCode({...options, packageName});
       assert.match(
         code,
@@ -163,7 +163,7 @@ describe('playground Micro QR code generation', () => {
   });
 
   test('passes the Kanji table to microQR matrix options', () => {
-    for (const packageName of ['react', 'vue', 'svelte', 'angular'] as const) {
+    for (const packageName of ['react', 'vue', 'solid', 'svelte', 'angular'] as const) {
       const {code} = generatePlaygroundCode({...microOptions, kanji: true, packageName});
       assert.match(
         code,

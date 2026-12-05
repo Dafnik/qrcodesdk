@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import {execFile as execFileCallback} from 'node:child_process';
+import {existsSync} from 'node:fs';
 import {cp, mkdtemp, readFile, rm} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import path from 'node:path';
@@ -17,11 +18,13 @@ import {
 
 const execFile = promisify(execFileCallback);
 const packageDirectory = process.cwd();
+// Web framework adapters build on the browser package.
+const webFrameworkAdapterPolicy = {
+  dependencies: ['@qrcodesdk/browser', '@qrcodesdk/core'],
+};
 const sdkDependencyPolicy = {
   '@qrcodesdk/core': {},
-  '@qrcodesdk/angular': {
-    dependencies: ['@qrcodesdk/browser', '@qrcodesdk/core'],
-  },
+  '@qrcodesdk/angular': webFrameworkAdapterPolicy,
   '@qrcodesdk/browser': {
     peerDependencies: ['@qrcodesdk/core'],
   },
@@ -31,18 +34,13 @@ const sdkDependencyPolicy = {
   '@qrcodesdk/node': {
     peerDependencies: ['@qrcodesdk/core'],
   },
-  '@qrcodesdk/react': {
-    dependencies: ['@qrcodesdk/browser', '@qrcodesdk/core'],
-  },
+  '@qrcodesdk/react': webFrameworkAdapterPolicy,
   '@qrcodesdk/react-native': {
     dependencies: ['@qrcodesdk/core'],
   },
-  '@qrcodesdk/svelte': {
-    dependencies: ['@qrcodesdk/browser', '@qrcodesdk/core'],
-  },
-  '@qrcodesdk/vue': {
-    dependencies: ['@qrcodesdk/browser', '@qrcodesdk/core'],
-  },
+  '@qrcodesdk/solid': webFrameworkAdapterPolicy,
+  '@qrcodesdk/svelte': webFrameworkAdapterPolicy,
+  '@qrcodesdk/vue': webFrameworkAdapterPolicy,
 };
 
 async function readManifest(directory = packageDirectory) {
@@ -252,13 +250,24 @@ test('React publishes a client entry', onlyFor('@qrcodesdk/react'), async () => 
   assert.doesNotMatch(declarations, /^\s*['"]use client['"]/u);
 });
 
-// The source entry of each web framework adapter. They re-export the same core and browser API.
-const webFrameworkEntries = {
-  '@qrcodesdk/angular': 'packages/angular/src/public-api.ts',
-  '@qrcodesdk/react': 'packages/react/src/index.ts',
-  '@qrcodesdk/svelte': 'packages/svelte/src/lib/index.ts',
-  '@qrcodesdk/vue': 'packages/vue/src/index.ts',
-};
+// Web framework adapters re-export the same core and browser API from their source entry.
+const webFrameworkAdapters = Object.keys(sdkDependencyPolicy).filter((name) =>
+  sdkDependencyPolicy[name].dependencies?.includes('@qrcodesdk/browser'),
+);
+// Source entry conventions: Angular's `public-api.ts`, SvelteKit's `lib/index.ts`, otherwise
+// `index.ts`. The root turbo.json lists the same paths as `test` inputs.
+const sourceEntryCandidates = ['src/public-api.ts', 'src/lib/index.ts', 'src/index.ts'];
+
+/** Finds the workspace-relative source entry of an SDK package. */
+function findSourceEntry(sdkPackages, name) {
+  const directory = sdkPackages.get(name);
+  assert.ok(directory, `${name} must be a workspace package`);
+  const entry = sourceEntryCandidates
+    .map((candidate) => path.posix.join(directory, candidate))
+    .find((candidate) => existsSync(path.join(WORKSPACE_ROOT, candidate)));
+  assert.ok(entry, `${name} must have one of ${sourceEntryCandidates.join(', ')}`);
+  return entry;
+}
 
 /** Lists the names, including type names, that an entry re-exports from SDK packages. */
 async function readSdkReexports(entry) {
@@ -286,14 +295,15 @@ async function readSdkReexports(entry) {
 
 test(
   'web framework adapters re-export the same core and browser API',
-  {skip: manifest.name in webFrameworkEntries ? false : 'not a web framework adapter'},
+  {skip: webFrameworkAdapters.includes(manifest.name) ? false : 'not a web framework adapter'},
   async () => {
-    const own = await readSdkReexports(webFrameworkEntries[manifest.name]);
+    const sdkPackages = await readSdkPackageDirectories();
+    const own = await readSdkReexports(findSourceEntry(sdkPackages, manifest.name));
     assert.ok(own.length > 0, `${manifest.name} must re-export the SDK API`);
-    for (const [name, entry] of Object.entries(webFrameworkEntries)) {
+    for (const name of webFrameworkAdapters) {
       assert.deepEqual(
         own,
-        await readSdkReexports(entry),
+        await readSdkReexports(findSourceEntry(sdkPackages, name)),
         `${manifest.name} and ${name} must re-export the same SDK names`,
       );
     }

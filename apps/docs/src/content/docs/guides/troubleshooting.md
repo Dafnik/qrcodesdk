@@ -57,7 +57,7 @@ try {
 `details` can contain user input. For example, `INVALID_PAYLOAD` puts the rejected payload in
 `details.payload`. Only log a `details` key after you check that it holds nothing sensitive.
 
-Angular, React, Svelte, and Vue components report errors through the framework. See
+Angular, React, Solid, Svelte, and Vue components report errors through the framework. See
 [Check errors from framework packages](/reference/errors/#check-errors-from-framework-packages).
 
 ## The payload does not fit
@@ -122,6 +122,13 @@ template can call it.
 // React
 const url = data?.url;
 return isQRCodePayload(url) ? <QRCodeSVG payload={url} /> : <p>Loading</p>;
+```
+
+```tsx
+// Solid
+<Show when={isQRCodePayload(url())} fallback={<p>Loading</p>}>
+  <QRCodeSVG payload={url() as QRCodePayload} />
+</Show>
 ```
 
 ```vue

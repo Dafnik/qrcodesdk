@@ -1,0 +1,100 @@
+{
+  "name": "@qrcodesdk/solid",
+  "type": "module",
+  "version": "0.0.0",
+  "description": "@qrcodesdk/solid provides SolidJS components for rendering QR codes as SVG, images, and canvas elements.",
+  "sideEffects": false,
+  "private": false,
+  "license": "MIT",
+  "author": {
+    "name": "Dafnik",
+    "email": "contact@dafnik.me",
+    "url": "https://dafnik.me"
+  },
+  "keywords": [
+    "typescript",
+    "types",
+    "qr-code",
+    "qrcode",
+    "qr",
+    "code",
+    "esm",
+    "modules",
+    "module",
+    "solid",
+    "solidjs",
+    "jsx"
+  ],
+  "homepage": "https://qrcodesdk.dev/packages/solid",
+  "repository": {
+    "type": "git",
+    "url": "git@github.com:Dafnik/qrcodesdk.git",
+    "directory": "packages/solid"
+  },
+  "bugs": {
+    "url": "https://github.com/Dafnik/qrcodesdk/issues"
+  },
+  "funding": [
+    {
+      "type": "github",
+      "url": "https://github.com/sponsors/Dafnik"
+    },
+    {
+      "type": "liberapay",
+      "url": "https://liberapay.com/Dafnik"
+    }
+  ],
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  },
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "solid": "./dist/index.js",
+      "default": "./dist/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "CHANGELOG.md",
+    "LICENSE",
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsc",
+    "postbuild": "cp ../../LICENSE . && cp src/types.d.ts dist/types.d.ts",
+    "watch": "tsc --watch",
+    "test": "vitest --watch false && node ../core-testing/scripts/verify-package-artifact.mjs",
+    "test:coverage:raw": "vitest --coverage --watch false",
+    "check-types": "tsc --noEmit && tsc -p tsconfig.spec.json",
+    "lint": "eslint src tests runtime --max-warnings 0",
+    "clean": "rm -rf .turbo dist",
+    "prepublishOnly": "pnpm run build"
+  },
+  "peerDependencies": {
+    "solid-js": "^1.9.0 || ^2.0.0",
+    "@solidjs/web": "^2.0.0"
+  },
+  "dependencies": {
+    "@qrcodesdk/browser": "workspace:*",
+    "@qrcodesdk/core": "workspace:*"
+  },
+  "devDependencies": {
+    "@repo/core-testing": "workspace:*",
+    "@repo/eslint-config": "workspace:*",
+    "@repo/typescript-config": "workspace:*",
+    "@solidjs/vite-plugin": "catalog:",
+    "@solidjs/web": "catalog:",
+    "jsdom": "catalog:",
+    "solid-js": "catalog:",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
+  },
+  "peerDependenciesMeta": {
+    "@solidjs/web": {
+      "optional": true
+    }
+  }
+}

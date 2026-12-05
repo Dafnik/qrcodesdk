@@ -109,7 +109,7 @@ components you import.
 | `class`, `style`, other host attributes      | Host element attributes    | Apply to the `<qrcode-*>` host element. There is no wrapper `<div>`. The output element is a direct child of the host, which is inline by default. |
 | Template reference variable or `viewChild()` | Component instance         | Every component except `QRCodeCanvas` implements `QRCodeDownloadHandle` and has `download(filename?)`.                                             |
 
-Unlike the React, Svelte, and Vue components, the Angular components render no wrapper `<div>`. Set
+Unlike the React, Solid, Svelte, and Vue components, the Angular components render no wrapper `<div>`. Set
 `display: block` on the host element, such as `<qrcode-svg>`, to size the QR code with CSS.
 
 ## Choose an image format

@@ -336,7 +336,7 @@ export function renderQRCode(payload: string): {svg: string} | {error: string} {
 
 ## Check errors from framework packages
 
-The Angular, React, Svelte, and Vue packages do not re-export `QRCodeError`. You have two options.
+Use Core to work with `QRCodeError` in Angular, React, Solid, Svelte, or Vue.
 
 **Use `instanceof`:** add `@qrcodesdk/core` as a direct dependency, at the same version your
 framework package uses. See
@@ -355,17 +355,21 @@ export function isQRCodeError(error: unknown): error is QRCodeErrorLike {
 
 ### Where components throw
 
-| Framework    | SVG component throws during | Image and Canvas components throw during                                                | Catch it in the browser with                                                  |
-| ------------ | --------------------------- | --------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------- |
-| Angular      | An `effect()`               | An `effect()`                                                                           | Angular's `ErrorHandler`; there is no component boundary                      |
-| React        | Rendering                   | Rendering for invalid renderer options; a `useEffect` after commit for payload problems | An error boundary above the component                                         |
-| React Native | Rendering                   | Rendering                                                                               | An error boundary above the component                                         |
-| Svelte       | Rendering, in a `$derived`  | An `$effect`                                                                            | `<svelte:boundary>` with a `failed` snippet or `onerror`, Svelte 5.3 or newer |
-| Vue          | Rendering, in a `computed`  | A watcher after mounting                                                                | `onErrorCaptured()` in a parent or `app.config.errorHandler`                  |
+| Framework    | SVG component throws during    | Image and Canvas components throw during                                                                  | Catch it in the browser with                                                  |
+| ------------ | ------------------------------ | --------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------- |
+| Angular      | An `effect()`                  | An `effect()`                                                                                             | Angular's `ErrorHandler`; there is no component boundary                      |
+| React        | Rendering                      | Rendering for invalid renderer options; a `useEffect` after commit for payload problems                   | An error boundary above the component                                         |
+| React Native | Rendering                      | Rendering                                                                                                 | An error boundary above the component                                         |
+| Solid        | Rendering, in a `createMemo()` | Component setup, in a `createMemo()`, for invalid renderer options; a browser effect for payload problems | `ErrorBoundary` in Solid 1.9 or `Errored` in Solid 2                          |
+| Svelte       | Rendering, in a `$derived`     | An `$effect`                                                                                              | `<svelte:boundary>` with a `failed` snippet or `onerror`, Svelte 5.3 or newer |
+| Vue          | Rendering, in a `computed`     | A watcher after mounting                                                                                  | `onErrorCaptured()` in a parent or `app.config.errorHandler`                  |
 
 - **React:** components create their renderer with `useMemo()`. Invalid renderer options, such as
   `style.moduleSize: 0`, throw during render. Payload problems throw later, in the effect that
   generates the image. Error boundaries catch both in the browser.
+- **Solid:** components create their renderer in a `createMemo()`. Invalid renderer options, such as
+  `style.moduleSize: 0`, throw when the component is set up. Payload problems throw later, in the
+  browser effect that generates the image or canvas. `ErrorBoundary` or `Errored` catches both.
 - **Svelte:** `<svelte:boundary>` needs Svelte 5.3.0 and a `failed` snippet or an `onerror`
   handler. Without one, Svelte rethrows the error. `@qrcodesdk/svelte` supports Svelte 5.0 and
   newer. On 5.0 to 5.2, [validate before rendering](#validate-before-rendering).
@@ -430,8 +434,8 @@ export function UserQRCode({payload}: {payload: string}) {
 }
 ```
 
-- `getPayloadError()` has no React dependency. Call it from an Angular `computed()`, a Svelte
-  `$derived`, or a Vue `computed()`. Render the QR code only when it returns `undefined`.
+- `getPayloadError()` has no React dependency. Call it from an Angular `computed()`, a Solid
+  `createMemo()`, a Svelte `$derived`, or a Vue `computed()`. Render the QR code only when it returns `undefined`.
 - The component builds its matrix again, so the check costs one extra matrix generation.
 - Renderer options such as `style` usually come from your own code, not from users. Cover them with
   tests instead.

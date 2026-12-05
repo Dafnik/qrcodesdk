@@ -281,25 +281,19 @@ describe('playground open sections query synchronization', () => {
 });
 
 describe('playground package query synchronization', () => {
-  test('round-trips Vue and Svelte and rejects unknown packages', () => {
-    const vue = readQrOptionsFromSearchParams(new URLSearchParams('package=vue'));
-    const svelte = readQrOptionsFromSearchParams(new URLSearchParams('package=svelte'));
-    const unknown = readQrOptionsFromSearchParams(new URLSearchParams('package=solid'));
+  test('round-trips Vue, Solid, and Svelte and rejects unknown packages', () => {
+    for (const packageName of ['vue', 'solid', 'svelte'] as const) {
+      const options = readQrOptionsFromSearchParams(new URLSearchParams({package: packageName}));
+      assert.equal(options.packageName, packageName);
+      assert.equal(
+        writeQrOptionsToSearchParams(new URLSearchParams(), options, defaultPlaygroundOptions).get(
+          'package',
+        ),
+        packageName,
+      );
+    }
 
-    assert.equal(vue.packageName, 'vue');
-    assert.equal(
-      writeQrOptionsToSearchParams(new URLSearchParams(), vue, defaultPlaygroundOptions).get(
-        'package',
-      ),
-      'vue',
-    );
-    assert.equal(svelte.packageName, 'svelte');
-    assert.equal(
-      writeQrOptionsToSearchParams(new URLSearchParams(), svelte, defaultPlaygroundOptions).get(
-        'package',
-      ),
-      'svelte',
-    );
+    const unknown = readQrOptionsFromSearchParams(new URLSearchParams('package=unknown'));
     assert.equal(unknown.packageName, defaultPlaygroundOptions.packageName);
   });
 });

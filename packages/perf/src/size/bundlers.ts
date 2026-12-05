@@ -146,6 +146,10 @@ async function frameworkPlugins(
   framework: Framework | undefined,
   appDir: string,
 ): Promise<VitePlugin[]> {
+  if (framework === 'solid') {
+    const {default: solid} = await import('@solidjs/vite-plugin');
+    return solid();
+  }
   if (framework === 'svelte') {
     const {svelte} = await import('@sveltejs/vite-plugin-svelte');
     return svelte({configFile: false}) as VitePlugin[];

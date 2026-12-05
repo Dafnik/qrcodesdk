@@ -47,6 +47,11 @@ export const STARLIGHT_SIDEBAR = [
             items: getPackageChangelogsSidebarLinks('react-native'),
           },
           {
+            label: '@qrcodesdk/solid',
+            collapsed: true,
+            items: getPackageChangelogsSidebarLinks('solid'),
+          },
+          {
             label: '@qrcodesdk/svelte',
             collapsed: true,
             items: getPackageChangelogsSidebarLinks('svelte'),

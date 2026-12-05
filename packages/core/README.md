@@ -89,7 +89,7 @@ See [Customize appearance](https://qrcodesdk.dev/guides/customize/) for every st
 ## Encode common values
 
 Typed [payload helpers](https://qrcodesdk.dev/reference/payloads/) turn contact, calendar, email, phone, SMS, geographic, and Wi-Fi data
-into payload strings. Import them from `@qrcodesdk/core/payload`. The Angular, React, React Native, Svelte, and Vue
+into payload strings. Import them from `@qrcodesdk/core/payload`. The Angular, React, React Native, Solid, Svelte, and Vue
 packages re-export them.
 
 ## Runtime compatibility
@@ -123,6 +123,7 @@ Add a runtime or framework package for other outputs:
 | [`@qrcodesdk/angular`](https://qrcodesdk.dev/packages/angular/)           | Angular SVG, PNG, WebP, GIF, JPEG, and Canvas components                   | Angular component                                  |
 | [`@qrcodesdk/react`](https://qrcodesdk.dev/packages/react/)               | React SVG, PNG, WebP, GIF, JPEG, and Canvas components                     | React element                                      |
 | [`@qrcodesdk/react-native`](https://qrcodesdk.dev/packages/react-native/) | React Native SVG, PNG, WebP, GIF, and JPEG components                      | React Native element                               |
+| [`@qrcodesdk/solid`](https://qrcodesdk.dev/packages/solid/)               | SolidJS SVG, PNG, WebP, GIF, JPEG, and Canvas components                   | Solid component                                    |
 | [`@qrcodesdk/svelte`](https://qrcodesdk.dev/packages/svelte/)             | Svelte SVG, PNG, WebP, GIF, JPEG, and Canvas components                    | Svelte component                                   |
 | [`@qrcodesdk/vue`](https://qrcodesdk.dev/packages/vue/)                   | Vue SVG, PNG, WebP, GIF, JPEG, and Canvas components                       | Vue component                                      |
 

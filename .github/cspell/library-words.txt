@@ -50,3 +50,5 @@ plutil
 lipo
 gradlew
 fontsource
+solidjs
+prerender

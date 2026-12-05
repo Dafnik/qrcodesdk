@@ -27,6 +27,7 @@
         "@qrcodesdk/react-native#build",
         "@qrcodesdk/angular#build",
         "@qrcodesdk/vue#build",
+        "@qrcodesdk/solid#build",
         "@qrcodesdk/svelte#build"
       ],
       "env": ["QRCODESDK_PACKAGES"]
@@ -67,11 +68,10 @@
       "env": ["UPDATE_FILE_SNAPSHOTS"],
       "inputs": [
         "$TURBO_DEFAULT$",
-        "$TURBO_ROOT$/packages/angular/src/public-api.ts",
+        "$TURBO_ROOT$/packages/*/src/index.ts",
+        "$TURBO_ROOT$/packages/*/src/lib/index.ts",
+        "$TURBO_ROOT$/packages/*/src/public-api.ts",
         "$TURBO_ROOT$/packages/core-testing/scripts/verify-package-artifact.mjs",
-        "$TURBO_ROOT$/packages/react/src/index.ts",
-        "$TURBO_ROOT$/packages/svelte/src/lib/index.ts",
-        "$TURBO_ROOT$/packages/vue/src/index.ts",
         "$TURBO_ROOT$/scripts/sdk-packages.mjs"
       ]
     },

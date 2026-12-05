@@ -138,7 +138,7 @@ describe('playground rMQR code generation', () => {
       errorCorrectionLevel: 'H',
     };
 
-    for (const packageName of ['react', 'vue', 'svelte', 'angular'] as const) {
+    for (const packageName of ['react', 'vue', 'solid', 'svelte', 'angular'] as const) {
       const {code} = generatePlaygroundCode({...options, packageName});
       assert.match(
         code,

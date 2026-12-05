@@ -12,6 +12,7 @@ test('describes the wrapper and download handle of each framework package', () =
   assert.match(props('@qrcodesdk/react'), /`className`.*wrapper `<div>`/);
   assert.match(props('@qrcodesdk/react'), /`ref`.*`QRCodeCanvas` does not accept a `ref`/);
   assert.match(props('@qrcodesdk/vue'), /Template `ref`/);
+  assert.match(props('@qrcodesdk/solid'), /`ref` Receives a download handle/);
   assert.match(props('@qrcodesdk/svelte'), /`bind:this`/);
   assert.match(props('@qrcodesdk/angular'), /no wrapper `<div>`/);
   assert.throws(() => getPackageComponentProps('@qrcodesdk/core'), /No component props/);

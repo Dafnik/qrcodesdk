@@ -5,6 +5,7 @@ import {PlaygroundToolbar} from '../playground/angular/playground-toolbar.ts';
 import {PlaygroundCode} from '../playground/angular/playground-code.ts';
 import {CliPlaygroundPreview} from '../playground/angular/cli-playground-preview.ts';
 import QRCodeReactPlaygroundPreview from '../playground/QRCodeReactPlaygroundPreview';
+import QRCodeSolidPlaygroundPreview from '../solid/qrcode-solid-playground-preview';
 import QRCodeSveltePlaygroundPreview from '../playground/QRCodeSveltePlaygroundPreview.svelte';
 import QRCodeVuePlaygroundPreview from '../playground/QRCodeVuePlaygroundPreview.vue';
 ---
@@ -40,6 +41,9 @@ import QRCodeVuePlaygroundPreview from '../playground/QRCodeVuePlaygroundPreview
           <div class="qr-preview-surface grid min-h-104 content-center place-items-center overflow-auto rounded-[0.5rem] border border-dashed border-(--sl-color-gray-5) p-4">
             <div class="min-w-0" data-playground-package="react" hidden>
               <QRCodeReactPlaygroundPreview client:only="react" />
+            </div>
+            <div class="min-w-0" data-playground-package="solid" hidden>
+              <QRCodeSolidPlaygroundPreview client:only="solid-js" />
             </div>
             <div class="min-w-0" data-playground-package="svelte" hidden>
               <QRCodeSveltePlaygroundPreview client:only="svelte" />

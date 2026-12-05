@@ -1,0 +1,24 @@
+{
+  "name": "qrcodesdk-solid-1.9.0-consumer",
+  "private": true,
+  "type": "module",
+  "imports": {
+    "#renderer": "solid-js/web"
+  },
+  "scripts": {
+    "build": "tsc --noEmit && vite build && vite build --ssr src/server.tsx --outDir dist-server && node prerender.mjs"
+  },
+  "dependencies": {
+    "solid-js": "1.9.0"
+  },
+  "devDependencies": {
+    "@types/node": "24.19.2",
+    "solid-vite-plugin": "npm:vite-plugin-solid@2.11.17",
+    "typescript": "5.9.3",
+    "vite": "8.4.0"
+  },
+  "overrides": {
+    "babel-preset-solid": "1.9.0",
+    "babel-plugin-jsx-dom-expressions": "0.39.0"
+  }
+}

@@ -1,0 +1,20 @@
+name: release @qrcodesdk/solid
+
+on:
+  push:
+    tags:
+      - '@qrcodesdk/solid@**'
+
+permissions:
+  contents: read
+
+jobs:
+  solid:
+    permissions:
+      contents: write # Required for GitHub release action
+      id-token: write # Required for npm provenance
+    uses: ./.github/workflows/release.yml
+    with:
+      lib: solid
+    secrets:
+      npm_token: ${{ secrets.NPM_TOKEN }}

@@ -1,6 +1,7 @@
 // @ts-check
 import angular from '@analogjs/astro-angular';
 import react from '@astrojs/react';
+import solid from '@astrojs/solid-js';
 import starlight from '@astrojs/starlight';
 import svelte from '@astrojs/svelte';
 import vue from '@astrojs/vue';
@@ -185,7 +186,14 @@ export default defineConfig({
         baseUrl: 'https://github.com/Dafnik/qrcodesdk/edit/main/apps/docs/',
       },
     }),
-    react(),
+    react({include: ['**/components/react/**', '**/QRCodeReactPlaygroundPreview.tsx']}),
+    solid({
+      include: [
+        '**/components/solid/**',
+        '**/packages/solid/dist/**',
+        '**/@qrcodesdk/solid/dist/**',
+      ],
+    }),
     svelte(),
     vue(),
     angular({
