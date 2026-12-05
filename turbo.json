@@ -14,7 +14,7 @@
       "cache": false
     },
     "//#lint:scripts": {
-      "inputs": ["eslint.config.mjs", "packages/eslint-config/**", "scripts/**"]
+      "inputs": ["vite.config.mts", "scripts/**"]
     },
     "//#pack:runtime": {
       "cache": false,

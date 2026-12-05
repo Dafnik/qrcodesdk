@@ -1,6 +1,6 @@
 import {PassThrough} from 'node:stream';
 import {stripVTControlCharacters} from 'node:util';
-import {describe, expect, test} from 'vitest';
+import {describe, expect, test} from 'vite-plus/test';
 
 import {cancel, isCancel, select, text} from '../src/prompts';
 

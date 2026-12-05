@@ -61,6 +61,10 @@
     {
       "groupName": "major-update",
       "matchUpdateTypes": ["major"]
+    },
+    {
+      "extends": ["packages:vitePlus"],
+      "groupName": "Vite+ packages"
     }
   ],
   "semanticCommitScope": "deps",

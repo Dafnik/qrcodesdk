@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {describe, test} from 'vitest';
+import {describe, test} from 'vite-plus/test';
 
 import {kanji} from '@qrcodesdk/core/kanji';
 

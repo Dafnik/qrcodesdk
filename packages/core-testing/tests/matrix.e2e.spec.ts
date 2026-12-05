@@ -1,6 +1,6 @@
 import {create} from 'qrcode';
 import qrcodeGenerator from 'qrcode-generator';
-import {describe, expect, test} from 'vitest';
+import {describe, expect, test} from 'vite-plus/test';
 
 import {qrcode} from '@qrcodesdk/core';
 import type {QRCodeErrorCorrectionLevel, QRCodeMask, QRCodeRenderer} from '@qrcodesdk/core';

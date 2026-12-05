@@ -1,6 +1,6 @@
 import {matrixFromRows} from '@repo/core-testing';
 import sharp from 'sharp';
-import {describe, expect, test} from 'vitest';
+import {describe, expect, test} from 'vite-plus/test';
 
 import {QRCodeError, type QRCodeFinderStyle, qrcode} from '@qrcodesdk/core';
 import type {ɵQRCodeStylePart as QRCodeStylePart} from '@qrcodesdk/core/internal';

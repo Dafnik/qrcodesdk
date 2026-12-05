@@ -1,6 +1,6 @@
 import {mockCanvasRendering} from '@repo/core-testing';
 import {mount} from '@vue/test-utils';
-import {beforeEach, describe, expect, expectTypeOf, test, vi} from 'vitest';
+import {beforeEach, describe, expect, expectTypeOf, test, vi} from 'vite-plus/test';
 import {reactive} from 'vue';
 
 import * as vueApi from '../src';

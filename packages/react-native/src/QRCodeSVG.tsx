@@ -1,3 +1,7 @@
+import {type ReactElement, useMemo} from 'react';
+import {View} from 'react-native';
+import Svg, {Image, Path} from 'react-native-svg';
+
 import {
   type QRCodeColor,
   type QRCodeMatrix,
@@ -9,9 +13,6 @@ import {
   ɵcreateQRCodeStyler as createQRCodeStyler,
   ɵtoQRCodePathData as toQRCodePathData,
 } from '@qrcodesdk/core/internal';
-import {type ReactElement, useMemo} from 'react';
-import {View} from 'react-native';
-import Svg, {Image, Path} from 'react-native-svg';
 
 import {accessibilityProps} from './accessibility';
 import {type QRCodeSVGCenterImage, svgCenterImages} from './center-image';

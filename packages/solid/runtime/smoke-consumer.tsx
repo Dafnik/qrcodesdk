@@ -1,3 +1,6 @@
+import {createSignal} from 'solid-js';
+import {version} from 'solid-js/package.json';
+
 import {
   QRCodeCanvas,
   type QRCodeDownloadHandle,
@@ -8,8 +11,6 @@ import {
   QRCodeWebP,
   kanji,
 } from '@qrcodesdk/solid';
-import {createSignal} from 'solid-js';
-import {version} from 'solid-js/package.json';
 
 const options = {style: {moduleSize: 2, quietZone: 1}};
 const kanjiOptions = {...options, matrix: {kanji}};

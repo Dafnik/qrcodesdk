@@ -1,4 +1,4 @@
-import {describe, expect, test} from 'vitest';
+import {describe, expect, test} from 'vite-plus/test';
 
 import {BCH_15_5, BCH_18_6, augmentBCH} from '../../src/matrix/augment-bch';
 import {augmentECCs} from '../../src/matrix/augment-eccs';

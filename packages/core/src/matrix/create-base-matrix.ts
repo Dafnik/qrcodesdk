@@ -37,8 +37,8 @@ function buildStandardBaseMatrix(version: QRCodeVersion): QRCodeBaseMatrix {
     const positions = getAlignmentPatternPositions(version);
     const m = positions.length;
     for (let i = 0; i < m; i++) {
-      const minJ = i == 0 || i == m - 1 ? 1 : 0,
-        maxJ = i == 0 ? m - 1 : m;
+      const minJ = i === 0 || i === m - 1 ? 1 : 0,
+        maxJ = i === 0 ? m - 1 : m;
       for (let j = minJ; j < maxJ; j++) drawAlignment(set, positions[j]!, positions[i]!);
     }
 

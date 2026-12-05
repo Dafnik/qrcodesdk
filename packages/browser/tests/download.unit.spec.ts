@@ -1,5 +1,5 @@
 import {captureDownloads, matrixFromRows} from '@repo/core-testing';
-import {afterEach, beforeEach, describe, expect, test, vi} from 'vitest';
+import {afterEach, beforeEach, describe, expect, test, vi} from 'vite-plus/test';
 
 import {
   QRCodeDownloadImageRenderer,

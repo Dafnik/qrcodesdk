@@ -11,7 +11,7 @@ export type QRCodeTextRules = {
 
 // TAB is permitted in text, and CR and LF where line breaks are. All other C0 controls and DEL are
 // rejected.
-// eslint-disable-next-line no-control-regex -- Deliberately reject unsupported controls.
+// oxlint-disable-next-line no-control-regex -- Deliberately reject unsupported controls.
 const CONTROL_REGEXP = /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/u;
 
 /**

@@ -53,7 +53,7 @@
     "test": "ng test --watch false && node ../core-testing/scripts/verify-package-artifact.mjs",
     "test:coverage:raw": "ng test --coverage --watch false",
     "check-types": "tsc -p tsconfig.spec.json --noEmit",
-    "lint": "eslint src runtime --max-warnings 0",
+    "lint": "vp lint src runtime --max-warnings 0",
     "clean": "rm -rf .turbo dist .angular"
   },
   "exports": {
@@ -75,14 +75,19 @@
     "@angular/compiler": "catalog:",
     "@angular/compiler-cli": "catalog:",
     "@angular/core": "catalog:",
+    "@angular-eslint/eslint-plugin": "22.8.0",
+    "@angular-eslint/eslint-plugin-template": "22.8.0",
+    "@angular-eslint/template-parser": "22.8.0",
     "@angular/platform-browser": "catalog:",
     "@angular/platform-server": "catalog:",
     "@repo/core-testing": "workspace:*",
-    "@repo/eslint-config": "workspace:*",
     "@repo/typescript-config": "workspace:*",
-    "angular-eslint": "22.8.0",
+    "eslint": "catalog:",
     "jsdom": "catalog:",
+    "oxlint": "1.96.0",
+    "oxlint-plugin-angular-template": "0.1.2",
     "typescript": "catalog:angular-typescript",
+    "vite-plus": "catalog:",
     "vitest": "catalog:"
   }
 }

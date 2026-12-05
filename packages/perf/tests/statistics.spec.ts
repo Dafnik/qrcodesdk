@@ -1,4 +1,4 @@
-import {describe, expect, test} from 'vitest';
+import {describe, expect, test} from 'vite-plus/test';
 
 import type {SpeedStatistics} from '../src/report-types.ts';
 import {compare, summarize} from '../src/speed/statistics.ts';

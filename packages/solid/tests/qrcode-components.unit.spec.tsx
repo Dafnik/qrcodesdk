@@ -1,6 +1,6 @@
 import {mockCanvasRendering} from '@repo/core-testing';
 import {onSettled} from 'solid-js';
-import {afterEach, beforeEach, describe, expect, expectTypeOf, test, vi} from 'vitest';
+import {afterEach, beforeEach, describe, expect, expectTypeOf, test, vi} from 'vite-plus/test';
 
 import * as solidApi from '../src/index.js';
 import {cleanup, mount, renderedElement} from './render.js';
@@ -43,6 +43,7 @@ describe('Solid QR code component handles', () => {
   });
 
   test('exposes SVG and image download handles', () => {
+    // oxlint-disable-next-line no-unassigned-vars -- Solid assigns the variable ref when the component mounts.
     let svgQRCode: QRCodeDownloadHandle | undefined;
     let imageQRCode: QRCodeDownloadHandle | undefined;
 
@@ -79,8 +80,8 @@ describe('Solid QR code component handles', () => {
 
       return (
         <>
-          <QRCodeSVG payload="HELLO" ref={svgQRCode} />
-          <QRCodePNG payload="HELLO" ref={imageQRCode} />
+          <QRCodeSVG payload="HELLO" ref={(handle) => (svgQRCode = handle)} />
+          <QRCodePNG payload="HELLO" ref={(handle) => (imageQRCode = handle)} />
         </>
       );
     }

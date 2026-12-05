@@ -1,4 +1,3 @@
-import {cleanup, render} from '@testing-library/react';
 import {
   LOGO_IMAGE,
   QR_CODE_STYLING_FIXTURES,
@@ -6,9 +5,10 @@ import {
   fixtureImageDataURL,
 } from '@repo/core-testing';
 import {decodeQRCode} from '@repo/core-testing/decoder/node';
+import {cleanup, render} from '@testing-library/react';
 import {createRef} from 'react';
 import sharp from 'sharp';
-import {afterEach, describe, expect, expectTypeOf, test} from 'vitest';
+import {afterEach, describe, expect, expectTypeOf, test} from 'vite-plus/test';
 
 import {QRCodeSVGRenderer, qrcode, svgCenterImage as coreSVGCenterImage} from '@qrcodesdk/core';
 import {QRCodeError} from '@qrcodesdk/core/error';

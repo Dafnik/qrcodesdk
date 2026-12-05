@@ -1,5 +1,5 @@
 import sharp, {type Sharp} from 'sharp';
-import {describe, expect, test} from 'vitest';
+import {describe, expect, test} from 'vite-plus/test';
 
 import {QRCodeError} from '../../src/error';
 import {encodeGIF, resolveGIFTransparencyThreshold} from '../../src/raster/gif';
@@ -142,12 +142,7 @@ describe('encodeGIF', () => {
   });
 
   test('writes pixels below the transparency threshold as transparent', async () => {
-    const data = new Uint8Array([
-      ...[10, 20, 30, 255],
-      ...[10, 20, 30, 127],
-      ...[10, 20, 30, 128],
-      ...[0, 0, 0, 0],
-    ]);
+    const data = Uint8Array.of(10, 20, 30, 255, 10, 20, 30, 127, 10, 20, 30, 128, 0, 0, 0, 0);
     const image = {width: 4, height: 1, data};
     const alpha = async (options?: Parameters<typeof encodeGIF>[1]) =>
       [...(await decode(encodeGIF(image, options))).data].filter((_, index) => index % 4 === 3);

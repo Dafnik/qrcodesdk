@@ -1,4 +1,4 @@
-import {describe, expect, test} from 'vitest';
+import {describe, expect, test} from 'vite-plus/test';
 
 import type {QRCodeVersion} from '../../src';
 import {applyMaskToMatrix} from '../../src/matrix/apply-mask-to-matrix';

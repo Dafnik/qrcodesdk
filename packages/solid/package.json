@@ -66,10 +66,10 @@
     "build": "tsc",
     "postbuild": "cp ../../LICENSE . && cp src/types.d.ts dist/types.d.ts",
     "watch": "tsc --watch",
-    "test": "vitest --watch false && node ../core-testing/scripts/verify-package-artifact.mjs",
-    "test:coverage:raw": "vitest --coverage --watch false",
+    "test": "vp test run && node ../core-testing/scripts/verify-package-artifact.mjs",
+    "test:coverage:raw": "vp test run --coverage",
     "check-types": "tsc --noEmit && tsc -p tsconfig.spec.json",
-    "lint": "eslint src tests runtime --max-warnings 0",
+    "lint": "vp lint src tests runtime --max-warnings 0",
     "clean": "rm -rf .turbo dist",
     "prepublishOnly": "pnpm run build"
   },
@@ -83,14 +83,13 @@
   },
   "devDependencies": {
     "@repo/core-testing": "workspace:*",
-    "@repo/eslint-config": "workspace:*",
     "@repo/typescript-config": "workspace:*",
     "@solidjs/vite-plugin": "catalog:",
     "@solidjs/web": "catalog:",
     "jsdom": "catalog:",
     "solid-js": "catalog:",
     "typescript": "catalog:",
-    "vitest": "catalog:"
+    "vite-plus": "catalog:"
   },
   "peerDependenciesMeta": {
     "@solidjs/web": {

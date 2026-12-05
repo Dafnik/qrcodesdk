@@ -19,7 +19,7 @@ const executable = path.join(
 );
 const outputDirectory = await mkdtemp(path.join(tmpdir(), 'qrcodesdk-cli-runtime-'));
 // CI runs this script directly with Node or Bun, outside Turbo.
-// eslint-disable-next-line turbo/no-undeclared-env-vars
+// oxlint-disable-next-line turbo/no-undeclared-env-vars
 const runtime = process.env['QRCODESDK_RUNTIME'] ?? 'node';
 
 function logSuccess(message) {

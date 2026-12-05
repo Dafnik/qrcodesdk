@@ -1,5 +1,3 @@
-import {QRCodeDownloadImageRenderer} from '@qrcodesdk/browser/download';
-import {type QRCodeMatrixOptions, type QRCodeRenderer, qrcode} from '@qrcodesdk/core';
 import {
   type ForwardRefExoticComponent,
   type RefAttributes,
@@ -9,6 +7,9 @@ import {
   useMemo,
   useRef,
 } from 'react';
+
+import {QRCodeDownloadImageRenderer} from '@qrcodesdk/browser/download';
+import {type QRCodeMatrixOptions, type QRCodeRenderer, qrcode} from '@qrcodesdk/core';
 
 import type {QRCodeBaseProps, QRCodeDownloadHandle} from './types';
 import {useQRCodeOptions} from './use-qrcode-options';

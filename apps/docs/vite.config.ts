@@ -1,4 +1,4 @@
-import {defineConfig} from 'vitest/config';
+import {defineConfig} from 'vite-plus';
 
 // Only the QR code explanation tests run in Vitest: they import private core source modules
 // with imports that omit file extensions, which the Node test runner cannot resolve.

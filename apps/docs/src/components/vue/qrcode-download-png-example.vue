@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import {QRCodePNG, type QRCodeDownloadHandle, type QRCodePNGImageOptions} from '@qrcodesdk/vue';
 import {ref} from 'vue';
+
+import {QRCodePNG, type QRCodeDownloadHandle, type QRCodePNGImageOptions} from '@qrcodesdk/vue';
 
 const qrcode = ref<QRCodeDownloadHandle | null>(null);
 const options: QRCodePNGImageOptions = {

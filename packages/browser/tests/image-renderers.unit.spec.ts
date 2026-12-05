@@ -1,5 +1,5 @@
 import {QR_CODE_TEST_FIXTURES, fixtureMatrixOptions, matrixFromRows} from '@repo/core-testing';
-import {describe, expect, test} from 'vitest';
+import {describe, expect, test} from 'vite-plus/test';
 
 import {type QRCodeColor, qrcode} from '@qrcodesdk/core';
 

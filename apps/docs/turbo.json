@@ -20,7 +20,7 @@
       "cache": false
     },
     "lint": {
-      "dependsOn": ["check-readmes"]
+      "dependsOn": ["$TURBO_EXTENDS$", "check-readmes"]
     },
     "preview": {
       "cache": false,
@@ -34,7 +34,11 @@
     },
     "test": {
       "dependsOn": ["$TURBO_EXTENDS$", "@qrcodesdk/cli#build"],
-      "inputs": ["$TURBO_EXTENDS$", "$TURBO_ROOT$/packages/core/src/**"]
+      "inputs": [
+        "$TURBO_EXTENDS$",
+        "$TURBO_ROOT$/packages/core/src/**",
+        "$TURBO_ROOT$/vite.config.mts"
+      ]
     }
   }
 }

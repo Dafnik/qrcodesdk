@@ -164,7 +164,7 @@ describe('CLI commands and real CLI output', () => {
         const rows = createTerminalRows(preview.runs);
         assert.equal(
           rows.map((row) => row.map((cell) => cell.text).join('')).join('\n') + '\n',
-          // eslint-disable-next-line no-control-regex -- Rows must retain the CLI text after ANSI decoding.
+          // oxlint-disable-next-line no-control-regex -- Rows must retain the CLI text after ANSI decoding.
           preview.text!.replace(/\u001b\[[\d;]+m/g, ''),
         );
         assert.ok(
@@ -176,7 +176,7 @@ describe('CLI commands and real CLI output', () => {
         );
         assert.equal(
           preview.runs.map((run) => run.text).join(''),
-          // eslint-disable-next-line no-control-regex -- Compare rendered text without actual ANSI sequences.
+          // oxlint-disable-next-line no-control-regex -- Compare rendered text without actual ANSI sequences.
           preview.text!.replace(/\u001b\[[\d;]+m/g, ''),
         );
         assert.equal(
@@ -296,7 +296,7 @@ describe('terminal text runs', () => {
     assert.ok(result.runs.every((run) => /^[ \n]*$/.test(run.text)));
     assert.equal(
       result.runs.map((run) => run.text).join(''),
-      // eslint-disable-next-line no-control-regex -- Strip actual ANSI ESC sequences from CLI output.
+      // oxlint-disable-next-line no-control-regex -- Strip actual ANSI ESC sequences from CLI output.
       result.text!.replace(/\u001b\[[\d;]+m/g, ''),
     );
   });

@@ -1,4 +1,4 @@
-import {describe, expect, test} from 'vitest';
+import {describe, expect, test} from 'vite-plus/test';
 
 import {rasterizeShapePath} from '../../src/raster/shape';
 import {cubicPoint, parseShapePath, walkShapePath} from '../../src/shape-path';

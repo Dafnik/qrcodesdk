@@ -1,5 +1,5 @@
 import {Buffer} from 'node:buffer';
-import {beforeAll, describe, expect, test, vi} from 'vitest';
+import {beforeAll, describe, expect, test, vi} from 'vite-plus/test';
 
 import {qrcode} from '@qrcodesdk/core/matrix';
 import {microQR} from '@qrcodesdk/core/micro';

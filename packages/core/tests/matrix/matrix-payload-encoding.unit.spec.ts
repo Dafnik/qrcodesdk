@@ -1,4 +1,4 @@
-import {describe, expect, test} from 'vitest';
+import {describe, expect, test} from 'vite-plus/test';
 
 import {encode} from '../../src/matrix/encode';
 import {MODE_ALPHANUMERIC, MODE_NUMERIC, MODE_OCTET, validatePayload} from '../../src/matrix/mode';

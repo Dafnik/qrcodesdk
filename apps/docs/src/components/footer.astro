@@ -1,9 +1,10 @@
 ---
-import {getCollection} from 'astro:content';
 import DefaultFooter from '@astrojs/starlight/components/Footer.astro';
+import {getCollection} from 'astro:content';
+
+import {resolveRelatedPages} from '../utils/related-pages.mjs';
 import PackageCard from './package-card.astro';
 import SupportCard from './support-card.astro';
-import {resolveRelatedPages} from '../utils/related-pages.mjs';
 
 const route = Astro.locals.starlightRoute;
 // The right sidebar (and the cards in it) only exists on pages with a table of contents and is
@@ -49,4 +50,4 @@ const resolvedRelated = resolveRelatedPages(route.entry, docs).resolved.map((pag
 
 <DefaultFooter />
 
-{route.toc && <SupportCard class="mt-8 lg:sl-hidden" />}
+{route.toc && <SupportCard class="lg:sl-hidden mt-8" />}

@@ -121,7 +121,7 @@ export function createTerminalRows(runs: readonly TerminalRun[]): TerminalRun[][
 /** Only interpret the true-color and reset SGR sequences emitted by the core renderer. */
 export function parseTerminalRuns(text: string): TerminalRun[] {
   const runs: TerminalRun[] = [];
-  // eslint-disable-next-line no-control-regex -- ANSI output contains the ESC control character.
+  // oxlint-disable-next-line no-control-regex -- ANSI output contains the ESC control character.
   const sequence = /\u001b\[(0|(?:38|48);2;\d+;\d+;\d+)m/g;
   let foreground: string | undefined;
   let background: string | undefined;

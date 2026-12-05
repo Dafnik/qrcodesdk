@@ -61,13 +61,13 @@
     "dist"
   ],
   "scripts": {
-    "build": "tsdown",
+    "build": "vp pack",
     "postbuild": "cp ../../LICENSE .",
-    "watch": "tsdown --watch",
-    "test": "vitest --watch false && node ../core-testing/scripts/verify-package-artifact.mjs",
-    "test:coverage:raw": "vitest --coverage --watch false",
+    "watch": "vp pack --watch",
+    "test": "vp test run && node ../core-testing/scripts/verify-package-artifact.mjs",
+    "test:coverage:raw": "vp test run --coverage",
     "check-types": "tsc --noEmit && tsc -p tsconfig.spec.json",
-    "lint": "eslint src tests runtime --max-warnings 0",
+    "lint": "vp lint src tests runtime --max-warnings 0",
     "clean": "rm -rf .turbo dist",
     "prepublishOnly": "pnpm run build",
     "test:react-native-runtime": "node runtime/smoke-package.mjs"
@@ -82,7 +82,6 @@
   },
   "devDependencies": {
     "@repo/core-testing": "workspace:*",
-    "@repo/eslint-config": "workspace:*",
     "@repo/typescript-config": "workspace:*",
     "@testing-library/react": "16.3.3",
     "@types/react": "catalog:",
@@ -92,8 +91,7 @@
     "react-native": "catalog:",
     "react-native-svg": "catalog:",
     "sharp": "catalog:",
-    "tsdown": "catalog:",
     "typescript": "catalog:",
-    "vitest": "catalog:"
+    "vite-plus": "catalog:"
   }
 }

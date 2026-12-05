@@ -11,6 +11,13 @@ The root `package.json` keeps shortcuts for common workspace commands and releas
 Shared task defaults live in the root `turbo.json`. Package-specific tasks and overrides live
 in each package's `package.json` and `turbo.json`.
 
+The workspace installs Vite Plus with pnpm. Turbo runs the package scripts, which use `vp pack`
+for bundled libraries, `vp test` for Vitest suites, and `vp lint` and `vp fmt` for linting and
+formatting. The root `vite.config.mts` holds the shared lint and format settings. Angular CLI
+runs the Angular library tests. Oxlint runs the Angular TypeScript and template rules through
+plugins. The Angular template plugin uses ESLint internally, and Svelte runs ESLint for `.svelte`
+components.
+
 Use a filter to work on one package. Turbo builds its dependencies first:
 
 ```sh
@@ -44,6 +51,8 @@ pnpm turbo run cspell
 pnpm turbo run terminology
 pnpm turbo run check-types
 ```
+
+Run `pnpm turbo run format` to apply the formatter.
 
 ### Testing
 

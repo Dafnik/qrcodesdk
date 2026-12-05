@@ -1,5 +1,5 @@
 import {isServer, renderToString} from '@solidjs/web';
-import {describe, expect, test, vi} from 'vitest';
+import {describe, expect, test, vi} from 'vite-plus/test';
 
 import {
   QRCodeCanvas,

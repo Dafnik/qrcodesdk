@@ -1,9 +1,19 @@
 import {fileURLToPath} from 'node:url';
-import {defineConfig} from 'vitest/config';
+import {defineConfig} from 'vite-plus';
 
 const mock = (name: string) => fileURLToPath(new URL(`tests/mocks/${name}.tsx`, import.meta.url));
 
 export default defineConfig({
+  pack: {
+    dts: {
+      generator: 'tsgo',
+    },
+    exports: true,
+    fixedExtension: true,
+    format: 'es',
+    platform: 'neutral',
+    target: 'es2020',
+  },
   resolve: {
     // Host components stand in for the native views, so tests run in jsdom.
     alias: {

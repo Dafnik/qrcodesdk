@@ -1,6 +1,6 @@
 import {readdirSync} from 'node:fs';
 import {fileURLToPath} from 'node:url';
-import {describe, expect, test} from 'vitest';
+import {describe, expect, test} from 'vite-plus/test';
 
 import {QR_CODE_RENDER_FIXTURES, QR_CODE_RENDER_FIXTURE_GROUPS} from '../src';
 

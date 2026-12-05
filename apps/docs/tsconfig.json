@@ -25,7 +25,7 @@
       "@spartan-ng/helm/utils": ["./src/libs/ui/utils/src/index.ts"]
     }
   },
-  "exclude": ["dist", "eslint.config.mjs", "src/libs"],
+  "exclude": ["dist", "src/libs"],
   "extends": "astro/tsconfigs/strict",
   "include": [".astro/types.d.ts", "**/*"]
 }

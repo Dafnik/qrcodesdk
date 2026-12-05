@@ -7,7 +7,12 @@ import type {
 import {circle, diagonal, finder, rounded} from '@qrcodesdk/core/style';
 
 export type QRCodeFixtureModuleShape =
-  'square' | 'circle' | 'rounded' | 'extra-rounded' | 'diagonal' | 'diagonal-rounded';
+  | 'square'
+  | 'circle'
+  | 'rounded'
+  | 'extra-rounded'
+  | 'diagonal'
+  | 'diagonal-rounded';
 export type QRCodeFixtureFinderShape = 'square' | 'rounded' | 'extra-rounded' | 'circle';
 
 /** A serializable description of a fixture style, for adapters that need shape names. */

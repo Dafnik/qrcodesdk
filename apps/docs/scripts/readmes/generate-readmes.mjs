@@ -1,14 +1,15 @@
 import {readFile, writeFile} from 'node:fs/promises';
 import path from 'node:path';
 import {URL, fileURLToPath, pathToFileURL} from 'node:url';
-import {format, resolveConfig} from 'prettier';
 import remarkGfm from 'remark-gfm';
 import remarkMdx from 'remark-mdx';
 import remarkParse from 'remark-parse';
 import remarkStringify from 'remark-stringify';
 import {unified} from 'unified';
+import {format} from 'vite-plus/fmt';
 import {parse as parseYaml} from 'yaml';
 
+import viteConfig from '../../../../vite.config.mts';
 import {
   PACKAGE_COMPONENTS,
   createExampleContent,
@@ -142,12 +143,12 @@ export async function generateReadme(mapping, options = {}) {
   );
 
   const markdown = markdownProcessor.stringify(tree);
-  const prettierConfig = (await resolveConfig(outputPath)) ?? {};
-  const content = await format(markdown, {
-    ...prettierConfig,
-    filepath: outputPath,
-    parser: 'markdown',
-  });
+  const {code: content, errors} = await format(outputPath, markdown, viteConfig.fmt);
+  if (errors.length > 0) {
+    throw new Error(
+      `Could not format ${outputPath}: ${errors.map(({message}) => message).join('\n')}`,
+    );
+  }
 
   return {content, mapping, outputPath, sourcePath};
 }

@@ -1,4 +1,4 @@
-import {describe, expect, test} from 'vitest';
+import {describe, expect, test} from 'vite-plus/test';
 
 import {QRCodeError} from '../src';
 import {emailPayload, geoPayload, phonePayload, smsPayload, wifiPayload} from '../src/payload';

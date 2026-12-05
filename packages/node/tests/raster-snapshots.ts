@@ -2,7 +2,7 @@ import {QR_CODE_RENDER_FIXTURES, encodeFixturePNG} from '@repo/core-testing';
 import {expectFileSnapshot} from '@repo/core-testing/snapshots';
 import {join} from 'node:path';
 import {fileURLToPath} from 'node:url';
-import {describe, test} from 'vitest';
+import {describe, test} from 'vite-plus/test';
 
 import {type QRCodeRenderer, qrcode} from '@qrcodesdk/core';
 
