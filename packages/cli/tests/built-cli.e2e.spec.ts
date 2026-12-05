@@ -4,7 +4,7 @@ import {tmpdir} from 'node:os';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {promisify} from 'node:util';
-import {afterEach, beforeEach, expect, test} from 'vitest';
+import {afterEach, beforeEach, expect, test} from 'vite-plus/test';
 
 const execFile = promisify(execFileCallback);
 const executable = fileURLToPath(new URL('../dist/bin.mjs', import.meta.url));

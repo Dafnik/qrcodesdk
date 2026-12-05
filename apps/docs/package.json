@@ -9,8 +9,8 @@
     "check-readmes": "node scripts/readmes/generate-readmes.mjs --check",
     "generate-readmes": "node scripts/readmes/generate-readmes.mjs --write",
     "preview": "astro preview",
-    "lint": "eslint *.mjs scripts src --ext .js,.mjs,.ts --max-warnings 0",
-    "test": "node --test scripts/readmes/*.test.mjs src/components/playground/*.test.ts src/utils/*.test.mjs && vitest run",
+    "lint": "vp lint *.mjs scripts src --max-warnings 0",
+    "test": "node --test scripts/readmes/*.test.mjs src/components/playground/*.test.ts src/utils/*.test.mjs && vp test run",
     "astro": "astro",
     "clean": "rm -rf .turbo dist .astro"
   },
@@ -78,7 +78,6 @@
     "@angular/compiler-cli": "catalog:",
     "@angular/language-service": "catalog:",
     "@astrojs/starlight": "0.43.2",
-    "@repo/eslint-config": "workspace:*",
     "@repo/perf": "workspace:*",
     "@spartan-ng/cli": "1.11.0",
     "@types/culori": "4.0.1",
@@ -86,7 +85,6 @@
     "@types/react-dom": "catalog:",
     "astro": "7.4.13",
     "nx": "23.3.3",
-    "prettier": "catalog:",
     "remark-gfm": "4.0.1",
     "remark-mdx": "3.1.1",
     "remark-parse": "11.0.0",
@@ -96,7 +94,7 @@
     "typescript": "catalog:angular-typescript",
     "unified": "11.0.5",
     "vite": "catalog:",
-    "vitest": "catalog:",
+    "vite-plus": "catalog:",
     "yaml": "2.9.1"
   }
 }

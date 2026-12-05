@@ -1,13 +1,13 @@
 ---
 import {AngularPlaygroundPreview} from '../playground/angular/angular-playground-preview.ts';
+import {CliPlaygroundPreview} from '../playground/angular/cli-playground-preview.ts';
+import {PlaygroundCode} from '../playground/angular/playground-code.ts';
 import {PlaygroundControls} from '../playground/angular/playground-controls.ts';
 import {PlaygroundToolbar} from '../playground/angular/playground-toolbar.ts';
-import {PlaygroundCode} from '../playground/angular/playground-code.ts';
-import {CliPlaygroundPreview} from '../playground/angular/cli-playground-preview.ts';
 import QRCodeReactPlaygroundPreview from '../playground/QRCodeReactPlaygroundPreview';
-import QRCodeSolidPlaygroundPreview from '../solid/qrcode-solid-playground-preview';
 import QRCodeSveltePlaygroundPreview from '../playground/QRCodeSveltePlaygroundPreview.svelte';
 import QRCodeVuePlaygroundPreview from '../playground/QRCodeVuePlaygroundPreview.vue';
+import QRCodeSolidPlaygroundPreview from '../solid/qrcode-solid-playground-preview';
 ---
 
 <script>
@@ -38,7 +38,7 @@ import QRCodeVuePlaygroundPreview from '../playground/QRCodeVuePlaygroundPreview
       <div class="grid min-w-0 grid-cols-1 gap-2">
         <PlaygroundToolbar client:load />
         <div class="min-w-0" data-playground-view="preview">
-          <div class="qr-preview-surface grid min-h-104 content-center place-items-center overflow-auto rounded-[0.5rem] border border-dashed border-(--sl-color-gray-5) p-4">
+          <div class="qr-preview-surface grid min-h-104 place-items-center content-center overflow-auto rounded-[0.5rem] border border-dashed border-(--sl-color-gray-5) p-4">
             <div class="min-w-0" data-playground-package="react" hidden>
               <QRCodeReactPlaygroundPreview client:only="react" />
             </div>

@@ -1,9 +1,7 @@
-import {config as baseConfig} from '@repo/eslint-config/base';
 import svelte from 'eslint-plugin-svelte';
 import tseslint from 'typescript-eslint';
 
 export default [
-  ...baseConfig,
   ...svelte.configs['flat/recommended'],
   ...svelte.configs['flat/prettier'],
   {

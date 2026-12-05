@@ -1,5 +1,5 @@
 import {matrixFromRows} from '@repo/core-testing';
-import {describe, expect, test} from 'vitest';
+import {describe, expect, test} from 'vite-plus/test';
 
 import {QRCodeError, qrcode} from '@qrcodesdk/core';
 import {circle, finder} from '@qrcodesdk/core/style';

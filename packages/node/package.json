@@ -60,17 +60,17 @@
     "dist"
   ],
   "scripts": {
-    "build": "tsdown",
+    "build": "vp pack",
     "postbuild": "cp ../../LICENSE .",
-    "watch": "tsdown --watch",
-    "test": "vitest --watch false --exclude '**/*.roundtrip.spec.ts' && node ../core-testing/scripts/verify-package-artifact.mjs",
-    "test:coverage:raw": "vitest --coverage --mode coverage --watch false",
-    "test:roundtrips": "vitest --watch false .roundtrip.spec.ts",
+    "watch": "vp pack --watch",
+    "test": "vp test run --exclude '**/*.roundtrip.spec.ts' && node ../core-testing/scripts/verify-package-artifact.mjs",
+    "test:coverage:raw": "vp test run --coverage --mode coverage",
+    "test:roundtrips": "vp test run .roundtrip.spec.ts",
     "check-types": "tsc --noEmit && tsc -p tsconfig.spec.json",
-    "lint": "eslint src tests runtime --max-warnings 0",
+    "lint": "vp lint src tests runtime --max-warnings 0",
     "clean": "rm -rf .turbo dist",
     "prepublishOnly": "pnpm run build",
-    "test:snapshots": "vitest run snapshot.e2e.spec.ts"
+    "test:snapshots": "vp test run snapshot.e2e.spec.ts"
   },
   "peerDependencies": {
     "@qrcodesdk/core": "workspace:*"
@@ -78,12 +78,10 @@
   "devDependencies": {
     "@qrcodesdk/core": "workspace:*",
     "@repo/core-testing": "workspace:*",
-    "@repo/eslint-config": "workspace:*",
     "@repo/typescript-config": "workspace:*",
     "@types/node": "catalog:",
     "sharp": "catalog:",
-    "tsdown": "catalog:",
     "typescript": "catalog:",
-    "vitest": "catalog:"
+    "vite-plus": "catalog:"
   }
 }

@@ -1,6 +1,6 @@
 import {join} from 'node:path';
 import {fileURLToPath} from 'node:url';
-import {describe, test} from 'vitest';
+import {describe, test} from 'vite-plus/test';
 
 import {QRCodeSVGRenderer, qrcode, svgCenterImage} from '@qrcodesdk/core';
 

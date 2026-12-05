@@ -1,5 +1,5 @@
 import {fileURLToPath} from 'node:url';
-import {defineConfig} from 'vitest/config';
+import {defineConfig} from 'vite-plus';
 
 /** Core entry points by import path, mapped to their source files for coverage runs. */
 const CORE_SOURCE_ENTRIES = {
@@ -8,10 +8,14 @@ const CORE_SOURCE_ENTRIES = {
   '@qrcodesdk/core/internal': 'internal.ts',
   '@qrcodesdk/core/internal/gif': 'internal-gif.ts',
   '@qrcodesdk/core/internal/jpeg': 'internal-jpeg.ts',
+  '@qrcodesdk/core/internal/raster': 'internal-raster.ts',
   '@qrcodesdk/core/internal/webp': 'internal-webp.ts',
+  '@qrcodesdk/core/internal/zlib': 'internal-zlib.ts',
   '@qrcodesdk/core/kanji': 'kanji.ts',
   '@qrcodesdk/core/matrix': 'matrix.ts',
+  '@qrcodesdk/core/micro': 'micro.ts',
   '@qrcodesdk/core/payload': 'payload.ts',
+  '@qrcodesdk/core/rmqr': 'rmqr.ts',
   '@qrcodesdk/core/segmenter': 'segmenter.ts',
   '@qrcodesdk/core/style': 'style/index.ts',
   '@qrcodesdk/core/svg': 'svg.ts',
@@ -25,6 +29,18 @@ const coreSourceAliases = Object.entries(CORE_SOURCE_ENTRIES).map(([entry, sourc
 }));
 
 export default defineConfig(({mode}) => ({
+  pack: {
+    entry: {
+      index: 'src/index.ts',
+      'decoder/index': 'src/decoder/index.ts',
+      'decoder/node': 'src/decoder/node.ts',
+      snapshots: 'src/snapshots.ts',
+    },
+    dts: {
+      generator: 'tsgo',
+    },
+    exports: true,
+  },
   resolve: {
     alias: mode === 'coverage' ? coreSourceAliases : [],
   },

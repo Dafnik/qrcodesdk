@@ -1,3 +1,4 @@
+import {useStore} from '@nanostores/react';
 import {useMemo, useRef} from 'react';
 
 import {
@@ -10,7 +11,6 @@ import {
   QRCodeWebP,
 } from '@qrcodesdk/react';
 
-import {useStore} from '@nanostores/react';
 import {
   isPlaygroundImageOutput,
   playgroundOptions,

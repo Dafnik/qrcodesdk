@@ -1,6 +1,6 @@
 import {mockCanvasRendering} from '@repo/core-testing';
 import {fireEvent, render} from '@testing-library/svelte';
-import {beforeEach, describe, expect, test, vi} from 'vitest';
+import {beforeEach, describe, expect, test, vi} from 'vite-plus/test';
 
 import * as svelteApi from '../src/lib/index.js';
 import ReactiveCenterImage from './ReactiveCenterImage.svelte';

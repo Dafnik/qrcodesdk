@@ -1,4 +1,4 @@
-import {describe, expect, test} from 'vitest';
+import {describe, expect, test} from 'vite-plus/test';
 
 import {type QRCodeMatrixOptions, type QRCodeSVGOptions, QRCodeSVGRenderer, qrcode} from '../src';
 import {ɵcreateQRCodeOptionsSplitter as createQRCodeOptionsSplitter} from '../src/internal';

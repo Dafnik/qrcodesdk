@@ -15,7 +15,7 @@ import {
   QR_CODE_STYLE_VARIANT_FIXTURES,
   QR_CODE_STYLING_FIXTURES,
 } from '@repo/core-testing';
-import {describe, expect, test} from 'vitest';
+import {describe, expect, test} from 'vite-plus/test';
 
 import {type QRCodeRenderer, qrcode} from '@qrcodesdk/core';
 

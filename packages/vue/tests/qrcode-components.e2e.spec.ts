@@ -1,7 +1,7 @@
 import {captureDownloads, mockCanvasRendering} from '@repo/core-testing';
 import {renderToString} from '@vue/server-renderer';
 import {mount} from '@vue/test-utils';
-import {beforeEach, describe, expect, test, vi} from 'vitest';
+import {beforeEach, describe, expect, test, vi} from 'vite-plus/test';
 import {createSSRApp, defineComponent, h, nextTick, reactive, ref} from 'vue';
 
 import type {QRCodeCanvasOptions, QRCodePNGImageOptions} from '@qrcodesdk/browser';

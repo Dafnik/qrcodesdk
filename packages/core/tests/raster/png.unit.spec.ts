@@ -1,6 +1,6 @@
 import {crc32, deflateSync, inflateSync} from 'node:zlib';
 import sharp from 'sharp';
-import {describe, expect, test, vi} from 'vitest';
+import {describe, expect, test, vi} from 'vite-plus/test';
 
 import {createRasterCenterImage} from '../../src/raster/center-image';
 import {type Inflate, decodePNG as decodeWith, encodePNG} from '../../src/raster/png';

@@ -1,4 +1,4 @@
-import {describe, expect, test} from 'vitest';
+import {describe, expect, test} from 'vite-plus/test';
 
 import {QRCodeSVGRenderer, type QRCodeShape, qrcode} from '../src';
 import {ɵcreateQRCodeStyler as createQRCodeStyler} from '../src/internal';
@@ -114,7 +114,8 @@ describe('factory style values', () => {
       const piece = shape[key];
       expect(shape[key]).toBe(piece);
       const paths = (Array.isArray(piece) ? piece : [piece]) as readonly (
-        PreparedShapePath | undefined
+        | PreparedShapePath
+        | undefined
       )[];
       for (const path of paths) {
         if (path) expect(path).toEqual(prepareShapePath('test', path.data));

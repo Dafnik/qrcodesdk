@@ -1,8 +1,8 @@
-import {cleanup, render} from '@testing-library/react';
 import {mockCanvasRendering} from '@repo/core-testing';
+import {cleanup, render} from '@testing-library/react';
 import {createRef} from 'react';
 import {renderToString} from 'react-dom/server';
-import {afterEach, beforeEach, describe, expect, expectTypeOf, test, vi} from 'vitest';
+import {afterEach, beforeEach, describe, expect, expectTypeOf, test, vi} from 'vite-plus/test';
 
 import * as reactApi from '../src';
 

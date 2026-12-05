@@ -1,4 +1,4 @@
-import {describe, expect, test} from 'vitest';
+import {describe, expect, test} from 'vite-plus/test';
 
 import {qrcode} from '../../src';
 import {QR_CODE_MODULE_ROLES} from '../../src/matrix';

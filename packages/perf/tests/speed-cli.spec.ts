@@ -1,4 +1,4 @@
-import {beforeEach, expect, test, vi} from 'vitest';
+import {beforeEach, expect, test, vi} from 'vite-plus/test';
 
 import type {SpeedReport} from '../src/report-types.ts';
 import {type SpeedDependencies, main, parseOptions} from '../src/speed/cli.ts';

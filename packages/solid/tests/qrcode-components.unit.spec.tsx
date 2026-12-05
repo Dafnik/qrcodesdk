@@ -1,6 +1,6 @@
 import {mockCanvasRendering} from '@repo/core-testing';
 import {onSettled} from 'solid-js';
-import {afterEach, beforeEach, describe, expect, expectTypeOf, test, vi} from 'vitest';
+import {afterEach, beforeEach, describe, expect, expectTypeOf, test, vi} from 'vite-plus/test';
 
 import * as solidApi from '../src/index.js';
 import {cleanup, mount, renderedElement} from './render.js';

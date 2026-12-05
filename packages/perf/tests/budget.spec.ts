@@ -1,4 +1,4 @@
-import {expect, test} from 'vitest';
+import {expect, test} from 'vite-plus/test';
 
 import type {SizeReport, SizeScenarioResult} from '../src/report-types.ts';
 import {allowedGrowth, checkBudgets} from '../src/size/budget.ts';

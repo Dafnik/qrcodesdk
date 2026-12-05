@@ -7,7 +7,7 @@ import {
   getAllRMQRCodeCombinations,
 } from '@repo/core-testing';
 import {type QRCodeScan, type QRCodeScanFormat, decodeQRCode} from '@repo/core-testing/decoder';
-import {expect} from 'vitest';
+import {expect} from 'vite-plus/test';
 import {prepareZXingModule} from 'zxing-wasm/reader';
 import wasmUrl from 'zxing-wasm/reader/zxing_reader.wasm?url';
 

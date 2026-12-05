@@ -5,10 +5,10 @@ import type {Ref} from 'solid-js';
 import type {QRCodePayload} from '@qrcodesdk/core';
 
 // Solid 1 owns JSX types in core. Solid 2 moves them to the optional web peer.
-// eslint-disable-next-line @typescript-eslint/ban-ts-comment -- The module depends on the consumer's installed major.
+// oxlint-disable-next-line typescript/ban-ts-comment -- The module depends on the consumer's installed major.
 // @ts-ignore -- Solid 1 does not have this module.
 type Solid2DivProps = import('@solidjs/web').JSX.IntrinsicElements['div'];
-// eslint-disable-next-line @typescript-eslint/ban-ts-comment -- The namespace depends on the consumer's installed major.
+// oxlint-disable-next-line typescript/ban-ts-comment -- The namespace depends on the consumer's installed major.
 // @ts-ignore -- Solid 2 does not export a JSX namespace.
 type Solid1DivProps = import('solid-js').JSX.IntrinsicElements['div'];
 

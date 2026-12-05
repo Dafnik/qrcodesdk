@@ -1,4 +1,4 @@
-import {expect, test} from 'vitest';
+import {expect, test} from 'vite-plus/test';
 
 import {FEATURES, getCodeArea} from '../src/areas.ts';
 import {SIZE_SCENARIOS, validateScenarios} from '../src/size/scenarios.ts';

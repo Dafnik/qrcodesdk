@@ -1,6 +1,7 @@
+import {useEffect, useMemo, useRef} from 'react';
+
 import {type QRCodeCanvasOptions, QRCodeCanvasRenderer} from '@qrcodesdk/browser';
 import {qrcode} from '@qrcodesdk/core';
-import {useEffect, useMemo, useRef} from 'react';
 
 import type {QRCodeBaseProps} from './types';
 import {useQRCodeOptions} from './use-qrcode-options';

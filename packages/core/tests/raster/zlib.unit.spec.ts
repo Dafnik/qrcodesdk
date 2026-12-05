@@ -1,5 +1,5 @@
 import {constants, deflateRawSync, deflateSync, inflateSync} from 'node:zlib';
-import {describe, expect, test} from 'vitest';
+import {describe, expect, test} from 'vite-plus/test';
 
 import {zlibDeflate, zlibInflate} from '../../src/raster/zlib';
 

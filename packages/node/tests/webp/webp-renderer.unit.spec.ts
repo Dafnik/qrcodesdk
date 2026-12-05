@@ -1,6 +1,6 @@
 import {QR_CODE_STYLING_FIXTURES} from '@repo/core-testing';
 import sharp from 'sharp';
-import {describe, expect, test} from 'vitest';
+import {describe, expect, test} from 'vite-plus/test';
 
 import {QRCodeError, qrcode} from '@qrcodesdk/core';
 

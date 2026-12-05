@@ -1,4 +1,4 @@
-import {expect} from 'vitest';
+import {expect} from 'vite-plus/test';
 
 import {BCH_15_5, FORMAT_INFORMATION_MASK, augmentBCH} from '../../src/matrix/augment-bch';
 import {getGF256GeneratorPolynomial} from '../../src/matrix/error-correction';

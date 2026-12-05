@@ -243,7 +243,7 @@ const options: QRCodeCanvasOptions = {
 <script setup lang="ts">
 import {ref} from 'vue';
 
-import {type QRCodeDownloadHandle, QRCodePNG, type QRCodePNGImageOptions} from '@qrcodesdk/vue';
+import {QRCodePNG, type QRCodeDownloadHandle, type QRCodePNGImageOptions} from '@qrcodesdk/vue';
 
 const qrcode = ref<QRCodeDownloadHandle | null>(null);
 const options: QRCodePNGImageOptions = {

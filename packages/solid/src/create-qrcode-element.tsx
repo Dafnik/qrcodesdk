@@ -1,5 +1,6 @@
-import type {QRCodeMatrixOptions, QRCodeRenderer} from '@qrcodesdk/core';
 import type {Component} from 'solid-js';
+
+import type {QRCodeMatrixOptions, QRCodeRenderer} from '@qrcodesdk/core';
 
 import {type QRCodeState, createQRCodeState, forwardDownloadHandle} from './create-qrcode-state.js';
 import {createClientEffect, omitProps} from './solid-compat.js';

@@ -1,4 +1,4 @@
-import {describe, expect, test} from 'vitest';
+import {describe, expect, test} from 'vite-plus/test';
 
 import {QRCodeError, QRCodeSVGRenderer, QRCodeTextRenderer, svgCenterImage} from '../src';
 import {ɵcreateQRCodeStyler as createQRCodeStyler} from '../src/internal';

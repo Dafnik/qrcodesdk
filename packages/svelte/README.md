@@ -212,8 +212,8 @@ See [Image element renderers](https://qrcodesdk.dev/reference/renderers/image/) 
 ```svelte
 <script lang="ts">
   import {
-    type QRCodeDownloadHandle,
     QRCodePNG,
+    type QRCodeDownloadHandle,
     type QRCodePNGImageOptions,
   } from '@qrcodesdk/svelte';
 

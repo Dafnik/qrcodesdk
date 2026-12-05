@@ -1,4 +1,4 @@
-import {describe, expect, test} from 'vitest';
+import {describe, expect, test} from 'vite-plus/test';
 
 import {QRCodeError, qrcode} from '@qrcodesdk/core';
 import {microQR} from '@qrcodesdk/core/micro';

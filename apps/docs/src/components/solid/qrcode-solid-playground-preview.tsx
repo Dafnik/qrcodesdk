@@ -1,3 +1,7 @@
+import {dynamic} from '@solidjs/web';
+import {type ReadableAtom} from 'nanostores';
+import {Match, Switch, createMemo, createSignal, onSettled} from 'solid-js';
+
 import {
   QRCodeCanvas,
   type QRCodeDownloadHandle,
@@ -7,9 +11,6 @@ import {
   QRCodeSVG,
   QRCodeWebP,
 } from '@qrcodesdk/solid';
-import {dynamic} from '@solidjs/web';
-import {type ReadableAtom} from 'nanostores';
-import {Match, Switch, createMemo, createSignal, onSettled} from 'solid-js';
 
 import {playgroundOptions, playgroundPreparedImage} from '../playground/playground-options.ts';
 import {

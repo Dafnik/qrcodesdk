@@ -9,7 +9,7 @@
     "ios": "expo run:ios",
     "android": "expo run:android",
     "check-types": "tsc --noEmit",
-    "lint": "eslint App.tsx center-logo.ts index.js scripts tests --max-warnings 0",
+    "lint": "vp lint App.tsx center-logo.ts index.js scripts tests --max-warnings 0",
     "test": "node --test tests/*.test.mjs",
     "test:native:ios": "node scripts/test-native.mjs ios",
     "test:native:android": "node scripts/test-native.mjs android",
@@ -31,9 +31,7 @@
     "@qrcodesdk/core": "workspace:*",
     "@qrcodesdk/node": "workspace:*",
     "@repo/core-testing": "workspace:*",
-    "@repo/eslint-config": "workspace:*",
     "@types/react": "catalog:",
-    "eslint": "catalog:",
     "sharp": "catalog:",
     "typescript": "catalog:",
     "zxing-wasm": "catalog:"

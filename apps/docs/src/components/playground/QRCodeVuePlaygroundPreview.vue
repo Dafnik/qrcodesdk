@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import {useStore} from '@nanostores/vue';
+import {computed, ref} from 'vue';
+
 import {
   QRCodeCanvas,
   type QRCodeDownloadHandle,
@@ -9,7 +11,6 @@ import {
   QRCodeSVG,
   QRCodeWebP,
 } from '@qrcodesdk/vue';
-import {computed, ref} from 'vue';
 
 import {
   isPlaygroundImageOutput,

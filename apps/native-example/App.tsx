@@ -25,9 +25,9 @@ import {
   svgCenterImage,
 } from '@qrcodesdk/react-native';
 
+import logo from './assets/qrcodesdk-logo.png';
 import {centerLogoPNG} from './center-logo';
 import fixtures from './fixtures.json';
-import logo from './assets/qrcodesdk-logo.png';
 
 type Fixture = {
   readonly format: 'svg' | keyof typeof renderers;

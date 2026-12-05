@@ -1,5 +1,5 @@
 import {encode} from '@jridgewell/sourcemap-codec';
-import {describe, expect, test} from 'vitest';
+import {describe, expect, test} from 'vite-plus/test';
 
 import {codeAreaOf} from '../src/areas.ts';
 import {WORKSPACE_ROOT} from '../src/paths.ts';

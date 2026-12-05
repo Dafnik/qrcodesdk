@@ -1,4 +1,13 @@
 import {
+  type ForwardRefExoticComponent,
+  type RefAttributes,
+  forwardRef,
+  useImperativeHandle,
+  useMemo,
+} from 'react';
+import {Image, View} from 'react-native';
+
+import {
   type QRCodeMatrix,
   type QRCodeMatrixOptions,
   type QRCodeVisualStyle,
@@ -8,14 +17,6 @@ import {
   type ɵRGBAImage as RGBAImage,
   ɵcreateRGBARenderer as createRGBARenderer,
 } from '@qrcodesdk/core/internal/raster';
-import {
-  type ForwardRefExoticComponent,
-  type RefAttributes,
-  forwardRef,
-  useImperativeHandle,
-  useMemo,
-} from 'react';
-import {Image, View} from 'react-native';
 
 import {accessibilityProps} from './accessibility';
 import {encodeBase64} from './base64';

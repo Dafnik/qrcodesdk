@@ -15,32 +15,30 @@
     "dist"
   ],
   "scripts": {
-    "build": "tsdown",
-    "watch": "tsdown --watch",
-    "test": "vitest --watch false --exclude '**/*.roundtrip.spec.ts'",
-    "test:coverage:raw": "vitest --coverage --mode coverage --watch false",
-    "test:roundtrips": "vitest --watch false .roundtrip.spec.ts",
+    "build": "vp pack",
+    "watch": "vp pack --watch",
+    "test": "vp test run --exclude '**/*.roundtrip.spec.ts'",
+    "test:coverage:raw": "vp test run --coverage --mode coverage",
+    "test:roundtrips": "vp test run .roundtrip.spec.ts",
     "check-types": "tsc --noEmit && tsc -p tsconfig.spec.json",
-    "lint": "eslint runtime scripts src tests --max-warnings 0",
+    "lint": "vp lint runtime scripts src tests --max-warnings 0",
     "clean": "rm -rf .turbo dist",
     "generate:fixture-logos": "node scripts/generate-fixture-logos.mjs",
     "generate:rmqr-fixtures": "node scripts/generate-rmqr-fixtures.mjs",
-    "test:snapshots": "vitest run tests/svg/svg-renderer.snapshot.e2e.spec.ts tests/text/text-renderer.snapshot.e2e.spec.ts"
+    "test:snapshots": "vp test run tests/svg/svg-renderer.snapshot.e2e.spec.ts tests/text/text-renderer.snapshot.e2e.spec.ts"
   },
   "dependencies": {
     "@qrcodesdk/core": "workspace:*",
     "zxing-wasm": "catalog:"
   },
   "devDependencies": {
-    "@repo/eslint-config": "workspace:*",
     "@repo/typescript-config": "workspace:*",
     "@types/node": "catalog:",
     "@types/qrcode": "catalog:",
     "qrcode": "catalog:",
     "qrcode-generator": "catalog:",
     "sharp": "catalog:",
-    "tsdown": "catalog:",
     "typescript": "catalog:",
-    "vitest": "catalog:"
+    "vite-plus": "catalog:"
   }
 }

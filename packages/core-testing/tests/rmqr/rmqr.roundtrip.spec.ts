@@ -1,4 +1,4 @@
-import {describe, expect, test} from 'vitest';
+import {describe, expect, test} from 'vite-plus/test';
 
 import {QRCodeSVGRenderer, type QRCodeVisualStyle, qrcode, svgCenterImage} from '@qrcodesdk/core';
 import {type QRCodeRMQRVersion, rMQR} from '@qrcodesdk/core/rmqr';

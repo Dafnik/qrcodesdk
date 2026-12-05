@@ -1,5 +1,5 @@
 import sharp, {type Sharp} from 'sharp';
-import {describe, expect, test} from 'vitest';
+import {describe, expect, test} from 'vite-plus/test';
 
 import {QRCodeError} from '../../src/error';
 import {encodeGIF, resolveGIFTransparencyThreshold} from '../../src/raster/gif';

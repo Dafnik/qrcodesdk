@@ -1,6 +1,6 @@
 import {captureDownloads, mockCanvasRendering} from '@repo/core-testing';
 import {render as renderComponent, waitFor} from '@testing-library/svelte';
-import {beforeEach, describe, expect, test, vi} from 'vitest';
+import {beforeEach, describe, expect, test, vi} from 'vite-plus/test';
 
 import type {QRCodeCanvasOptions, QRCodePNGImageOptions} from '@qrcodesdk/browser';
 import {canvasCenterImage} from '@qrcodesdk/browser';

@@ -1,4 +1,4 @@
-import {describe, expect, test} from 'vitest';
+import {describe, expect, test} from 'vite-plus/test';
 
 import {qrcode} from '@qrcodesdk/core';
 import {ɵcreateQRCodeStyler as createQRCodeStyler} from '@qrcodesdk/core/internal';

@@ -17,14 +17,14 @@
     "report:speed": "node src/speed/cli.ts --target=node",
     "report:speed:browser": "node src/speed/cli.ts --target=browser",
     "check-types": "tsc --noEmit",
-    "lint": "eslint src tests --max-warnings 0",
-    "test": "vitest --watch false",
+    "lint": "vp lint src tests --max-warnings 0",
+    "test": "vp test run",
     "clean": "rm -rf .turbo .cache reports && git worktree prune"
   },
   "devDependencies": {
+    "@angular/build": "catalog:",
     "@angular/common": "catalog:",
     "@angular/compiler": "catalog:",
-    "@angular/build": "catalog:",
     "@angular/compiler-cli": "catalog:",
     "@angular/core": "catalog:",
     "@angular/platform-browser": "catalog:",
@@ -37,7 +37,6 @@
     "@qrcodesdk/solid": "workspace:*",
     "@qrcodesdk/svelte": "workspace:*",
     "@qrcodesdk/vue": "workspace:*",
-    "@repo/eslint-config": "workspace:*",
     "@repo/typescript-config": "workspace:*",
     "@solidjs/vite-plugin": "catalog:",
     "@solidjs/web": "catalog:",
@@ -52,6 +51,7 @@
     "tslib": "catalog:",
     "typescript": "catalog:",
     "vite": "catalog:",
+    "vite-plus": "catalog:",
     "vitest": "catalog:",
     "vue": "catalog:",
     "webpack": "5.113.0"
