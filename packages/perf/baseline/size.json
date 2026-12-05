@@ -1,9 +1,9 @@
 {
   "schemaVersion": 1,
   "kind": "size",
-  "generatedAt": "2026-12-04T02:44:32.582Z",
-  "commit": "26a1f4a4ec6d",
-  "environment": {"os": "Linux 7.0.0-1020-azure x64", "cpu": "AMD EPYC 7763 64-Core Processor", "cores": 4, "memoryGB": 16, "node": "v26.13.1"},
+  "generatedAt": "2026-12-05T09:59:59.454Z",
+  "commit": "3b33fce45a2a",
+  "environment": {"os": "Linux 7.0.0-1018-aws x64", "cpu": "Intel(R) Xeon(R) 6975P-C", "cores": 4, "memoryGB": 15, "node": "v26.13.1"},
   "tools": {"vite": "8.4.0", "esbuild": "0.28.2", "webpack": "5.113.0"},
   "features": [
     {"id": "matrix", "title": "Matrix generation"},
@@ -2941,8 +2941,8 @@
         "chunkCount": 3
       },
       "webpack": {
-        "total": {"min": 19410, "gzip": 8878, "brotli": 8014},
-        "initial": {"min": 13625, "gzip": 6038, "brotli": 5439},
+        "total": {"min": 19410, "gzip": 8878, "brotli": 8020},
+        "initial": {"min": 13625, "gzip": 6038, "brotli": 5445},
         "lazy": {"min": 5785, "gzip": 2840, "brotli": 2575},
         "chunkCount": 2
       },
@@ -3306,18 +3306,18 @@
         "react"
       ],
       "vite": {
-        "total": {"min": 218747, "gzip": 67602, "brotli": 58086},
-        "initial": {"min": 218747, "gzip": 67602, "brotli": 58086},
+        "total": {"min": 218626, "gzip": 67573, "brotli": 58112},
+        "initial": {"min": 218626, "gzip": 67573, "brotli": 58112},
         "lazy": {"min": 0, "gzip": 0, "brotli": 0},
         "sdkBytes": 0,
-        "areas": {"framework:react": 217726, "other": 938, "app": 83},
+        "areas": {"framework:react": 217605, "other": 938, "app": 83},
         "chunks": [
           {
             "name": "assets/index.js",
             "kind": "initial",
-            "sizes": {"min": 218747, "gzip": 67602, "brotli": 58086},
+            "sizes": {"min": 218626, "gzip": 67573, "brotli": 58112},
             "modules": [
-              {"path": "node_modules/react-dom/", "area": "framework:react", "bytes": 206394},
+              {"path": "node_modules/react-dom/", "area": "framework:react", "bytes": 206273},
               {"path": "node_modules/react/", "area": "framework:react", "bytes": 7836},
               {"path": "node_modules/scheduler/", "area": "framework:react", "bytes": 3496},
               {"path": "(unmapped)", "area": "other", "bytes": 938},
@@ -3354,18 +3354,18 @@
       ],
       "baseline": "react-empty",
       "vite": {
-        "total": {"min": 237359, "gzip": 75519, "brotli": 65230},
-        "initial": {"min": 237359, "gzip": 75519, "brotli": 65230},
+        "total": {"min": 237238, "gzip": 75488, "brotli": 65195},
+        "initial": {"min": 237238, "gzip": 75488, "brotli": 65195},
         "lazy": {"min": 0, "gzip": 0, "brotli": 0},
         "sdkBytes": 18270,
-        "areas": {"framework:react": 218018, "core:matrix": 9374, "core:styler": 4341, "core:builder": 1399, "core:svg": 1251, "other": 984, "core:other": 829, "browser:download": 506, "adapter:react": 433, "core:error": 137, "app": 87},
+        "areas": {"framework:react": 217897, "core:matrix": 9374, "core:styler": 4341, "core:builder": 1399, "core:svg": 1251, "other": 984, "core:other": 829, "browser:download": 506, "adapter:react": 433, "core:error": 137, "app": 87},
         "chunks": [
           {
             "name": "assets/index.js",
             "kind": "initial",
-            "sizes": {"min": 237359, "gzip": 75519, "brotli": 65230},
+            "sizes": {"min": 237238, "gzip": 75488, "brotli": 65195},
             "modules": [
-              {"path": "node_modules/react-dom/", "area": "framework:react", "bytes": 206413},
+              {"path": "node_modules/react-dom/", "area": "framework:react", "bytes": 206292},
               {"path": "node_modules/react/", "area": "framework:react", "bytes": 8112},
               {"path": "node_modules/scheduler/", "area": "framework:react", "bytes": 3493},
               {"path": "packages/core/src/drawing/styler.ts", "area": "core:styler", "bytes": 2702},
@@ -3443,18 +3443,18 @@
       ],
       "baseline": "react-svg",
       "vite": {
-        "total": {"min": 240764, "gzip": 76913, "brotli": 66438},
-        "initial": {"min": 240764, "gzip": 76913, "brotli": 66438},
+        "total": {"min": 240643, "gzip": 76884, "brotli": 66472},
+        "initial": {"min": 240643, "gzip": 76884, "brotli": 66472},
         "lazy": {"min": 0, "gzip": 0, "brotli": 0},
         "sdkBytes": 21603,
-        "areas": {"framework:react": 218033, "core:matrix": 9374, "core:styler": 4341, "core:style-patterns": 3236, "core:builder": 1398, "core:svg": 1253, "other": 985, "core:other": 925, "browser:download": 505, "adapter:react": 434, "app": 143, "core:error": 137},
+        "areas": {"framework:react": 217912, "core:matrix": 9374, "core:styler": 4341, "core:style-patterns": 3236, "core:builder": 1398, "core:svg": 1253, "other": 985, "core:other": 925, "browser:download": 505, "adapter:react": 434, "app": 143, "core:error": 137},
         "chunks": [
           {
             "name": "assets/index.js",
             "kind": "initial",
-            "sizes": {"min": 240764, "gzip": 76913, "brotli": 66438},
+            "sizes": {"min": 240643, "gzip": 76884, "brotli": 66472},
             "modules": [
-              {"path": "node_modules/react-dom/", "area": "framework:react", "bytes": 206428},
+              {"path": "node_modules/react-dom/", "area": "framework:react", "bytes": 206307},
               {"path": "node_modules/react/", "area": "framework:react", "bytes": 8112},
               {"path": "node_modules/scheduler/", "area": "framework:react", "bytes": 3493},
               {"path": "packages/core/src/style/patterns.ts", "area": "core:style-patterns", "bytes": 3236},
@@ -3532,18 +3532,18 @@
       ],
       "baseline": "react-empty",
       "vite": {
-        "total": {"min": 236200, "gzip": 74921, "brotli": 64685},
-        "initial": {"min": 236200, "gzip": 74921, "brotli": 64685},
+        "total": {"min": 236079, "gzip": 74890, "brotli": 64611},
+        "initial": {"min": 236079, "gzip": 74890, "brotli": 64611},
         "lazy": {"min": 0, "gzip": 0, "brotli": 0},
         "sdkBytes": 17121,
-        "areas": {"framework:react": 218007, "core:matrix": 9378, "core:styler": 4242, "core:builder": 1400, "other": 985, "core:other": 829, "browser:canvas": 796, "adapter:react": 339, "core:error": 137, "app": 87},
+        "areas": {"framework:react": 217886, "core:matrix": 9378, "core:styler": 4242, "core:builder": 1400, "other": 985, "core:other": 829, "browser:canvas": 796, "adapter:react": 339, "core:error": 137, "app": 87},
         "chunks": [
           {
             "name": "assets/index.js",
             "kind": "initial",
-            "sizes": {"min": 236200, "gzip": 74921, "brotli": 64685},
+            "sizes": {"min": 236079, "gzip": 74890, "brotli": 64611},
             "modules": [
-              {"path": "node_modules/react-dom/", "area": "framework:react", "bytes": 206395},
+              {"path": "node_modules/react-dom/", "area": "framework:react", "bytes": 206274},
               {"path": "node_modules/react/", "area": "framework:react", "bytes": 8116},
               {"path": "node_modules/scheduler/", "area": "framework:react", "bytes": 3496},
               {"path": "packages/core/src/drawing/styler.ts", "area": "core:styler", "bytes": 2703},
@@ -3619,18 +3619,18 @@
       ],
       "baseline": "react-empty",
       "vite": {
-        "total": {"min": 237767, "gzip": 75545, "brotli": 65163},
-        "initial": {"min": 237767, "gzip": 75545, "brotli": 65163},
+        "total": {"min": 237646, "gzip": 75514, "brotli": 65154},
+        "initial": {"min": 237646, "gzip": 75514, "brotli": 65154},
         "lazy": {"min": 0, "gzip": 0, "brotli": 0},
         "sdkBytes": 18688,
-        "areas": {"framework:react": 218007, "core:matrix": 9379, "core:styler": 4242, "core:builder": 1400, "other": 985, "core:other": 829, "browser:canvas": 796, "browser:image": 779, "adapter:react": 544, "browser:download": 527, "core:error": 137, "app": 87, "browser:png": 55},
+        "areas": {"framework:react": 217886, "core:matrix": 9379, "core:styler": 4242, "core:builder": 1400, "other": 985, "core:other": 829, "browser:canvas": 796, "browser:image": 779, "adapter:react": 544, "browser:download": 527, "core:error": 137, "app": 87, "browser:png": 55},
         "chunks": [
           {
             "name": "assets/index.js",
             "kind": "initial",
-            "sizes": {"min": 237767, "gzip": 75545, "brotli": 65163},
+            "sizes": {"min": 237646, "gzip": 75514, "brotli": 65154},
             "modules": [
-              {"path": "node_modules/react-dom/", "area": "framework:react", "bytes": 206395},
+              {"path": "node_modules/react-dom/", "area": "framework:react", "bytes": 206274},
               {"path": "node_modules/react/", "area": "framework:react", "bytes": 8116},
               {"path": "node_modules/scheduler/", "area": "framework:react", "bytes": 3496},
               {"path": "packages/core/src/drawing/styler.ts", "area": "core:styler", "bytes": 2703},
@@ -3715,18 +3715,18 @@
       ],
       "baseline": "react-empty",
       "vite": {
-        "total": {"min": 256412, "gzip": 82831, "brotli": 71716},
-        "initial": {"min": 256412, "gzip": 82831, "brotli": 71716},
+        "total": {"min": 256291, "gzip": 82802, "brotli": 71731},
+        "initial": {"min": 256291, "gzip": 82802, "brotli": 71731},
         "lazy": {"min": 0, "gzip": 0, "brotli": 0},
         "sdkBytes": 37031,
-        "areas": {"framework:react": 218022, "core:matrix": 9377, "core:jpeg-encoder": 6338, "core:styler": 4339, "core:webp-encoder": 3640, "core:raster-shared": 2942, "core:gif-encoder": 2702, "core:builder": 1399, "adapter:react": 1267, "core:svg": 1256, "browser:image": 1027, "other": 1000, "core:other": 829, "browser:canvas": 796, "browser:download": 746, "app": 359, "core:error": 137, "browser:jpeg": 64, "browser:gif": 63, "browser:png": 56, "browser:webp": 53},
+        "areas": {"framework:react": 217901, "core:matrix": 9377, "core:jpeg-encoder": 6338, "core:styler": 4339, "core:webp-encoder": 3640, "core:raster-shared": 2942, "core:gif-encoder": 2702, "core:builder": 1399, "adapter:react": 1267, "core:svg": 1256, "browser:image": 1027, "other": 1000, "core:other": 829, "browser:canvas": 796, "browser:download": 746, "app": 359, "core:error": 137, "browser:jpeg": 64, "browser:gif": 63, "browser:png": 56, "browser:webp": 53},
         "chunks": [
           {
             "name": "assets/index.js",
             "kind": "initial",
-            "sizes": {"min": 256412, "gzip": 82831, "brotli": 71716},
+            "sizes": {"min": 256291, "gzip": 82802, "brotli": 71731},
             "modules": [
-              {"path": "node_modules/react-dom/", "area": "framework:react", "bytes": 206428},
+              {"path": "node_modules/react-dom/", "area": "framework:react", "bytes": 206307},
               {"path": "node_modules/react/", "area": "framework:react", "bytes": 8108},
               {"path": "packages/core/src/raster/jpeg.ts", "area": "core:jpeg-encoder", "bytes": 6338},
               {"path": "packages/core/src/raster/webp.ts", "area": "core:webp-encoder", "bytes": 3640},
@@ -3821,21 +3821,21 @@
         "vue"
       ],
       "vite": {
-        "total": {"min": 62459, "gzip": 24334, "brotli": 22148},
-        "initial": {"min": 62459, "gzip": 24334, "brotli": 22148},
+        "total": {"min": 62471, "gzip": 24353, "brotli": 22194},
+        "initial": {"min": 62471, "gzip": 24353, "brotli": 22194},
         "lazy": {"min": 0, "gzip": 0, "brotli": 0},
         "sdkBytes": 0,
-        "areas": {"framework:vue": 61729, "other": 670, "app": 60},
+        "areas": {"framework:vue": 61741, "other": 670, "app": 60},
         "chunks": [
           {
             "name": "assets/index.js",
             "kind": "initial",
-            "sizes": {"min": 62459, "gzip": 24334, "brotli": 22148},
+            "sizes": {"min": 62471, "gzip": 24353, "brotli": 22194},
             "modules": [
               {"path": "node_modules/@vue/runtime-core/", "area": "framework:vue", "bytes": 36433},
               {"path": "node_modules/@vue/reactivity/", "area": "framework:vue", "bytes": 15726},
               {"path": "node_modules/@vue/runtime-dom/", "area": "framework:vue", "bytes": 6075},
-              {"path": "node_modules/@vue/shared/", "area": "framework:vue", "bytes": 3495},
+              {"path": "node_modules/@vue/shared/", "area": "framework:vue", "bytes": 3507},
               {"path": "(unmapped)", "area": "other", "bytes": 670},
               {"path": "packages/perf/.cache/size/vue-empty/main.js", "area": "app", "bytes": 60}
             ]
@@ -3870,21 +3870,21 @@
       ],
       "baseline": "vue-empty",
       "vite": {
-        "total": {"min": 81059, "gzip": 32089, "brotli": 29217},
-        "initial": {"min": 81059, "gzip": 32089, "brotli": 29217},
+        "total": {"min": 81071, "gzip": 32104, "brotli": 29224},
+        "initial": {"min": 81071, "gzip": 32104, "brotli": 29224},
         "lazy": {"min": 0, "gzip": 0, "brotli": 0},
         "sdkBytes": 18503,
-        "areas": {"framework:vue": 61799, "core:matrix": 9382, "core:styler": 4368, "core:builder": 1404, "core:svg": 1259, "core:other": 829, "other": 676, "adapter:vue": 610, "browser:download": 509, "core:error": 142, "app": 81},
+        "areas": {"framework:vue": 61811, "core:matrix": 9382, "core:styler": 4368, "core:builder": 1404, "core:svg": 1259, "core:other": 829, "other": 676, "adapter:vue": 610, "browser:download": 509, "core:error": 142, "app": 81},
         "chunks": [
           {
             "name": "assets/index.js",
             "kind": "initial",
-            "sizes": {"min": 81059, "gzip": 32089, "brotli": 29217},
+            "sizes": {"min": 81071, "gzip": 32104, "brotli": 29224},
             "modules": [
               {"path": "node_modules/@vue/runtime-core/", "area": "framework:vue", "bytes": 36494},
               {"path": "node_modules/@vue/reactivity/", "area": "framework:vue", "bytes": 15735},
               {"path": "node_modules/@vue/runtime-dom/", "area": "framework:vue", "bytes": 6075},
-              {"path": "node_modules/@vue/shared/", "area": "framework:vue", "bytes": 3495},
+              {"path": "node_modules/@vue/shared/", "area": "framework:vue", "bytes": 3507},
               {"path": "packages/core/src/drawing/styler.ts", "area": "core:styler", "bytes": 2702},
               {"path": "packages/core/src/matrix/resolve-matrix-options.ts", "area": "core:matrix", "bytes": 1475},
               {"path": "packages/core/src/matrix/mode.ts", "area": "core:matrix", "bytes": 1446},
@@ -3960,21 +3960,21 @@
       ],
       "baseline": "vue-svg",
       "vite": {
-        "total": {"min": 84461, "gzip": 33463, "brotli": 30450},
-        "initial": {"min": 84461, "gzip": 33463, "brotli": 30450},
+        "total": {"min": 84473, "gzip": 33473, "brotli": 30378},
+        "initial": {"min": 84473, "gzip": 33473, "brotli": 30378},
         "lazy": {"min": 0, "gzip": 0, "brotli": 0},
         "sdkBytes": 21839,
-        "areas": {"framework:vue": 61809, "core:matrix": 9382, "core:styler": 4368, "core:style-patterns": 3240, "core:builder": 1404, "core:svg": 1259, "core:other": 925, "other": 676, "adapter:vue": 610, "browser:download": 509, "core:error": 142, "app": 137},
+        "areas": {"framework:vue": 61821, "core:matrix": 9382, "core:styler": 4368, "core:style-patterns": 3240, "core:builder": 1404, "core:svg": 1259, "core:other": 925, "other": 676, "adapter:vue": 610, "browser:download": 509, "core:error": 142, "app": 137},
         "chunks": [
           {
             "name": "assets/index.js",
             "kind": "initial",
-            "sizes": {"min": 84461, "gzip": 33463, "brotli": 30450},
+            "sizes": {"min": 84473, "gzip": 33473, "brotli": 30378},
             "modules": [
               {"path": "node_modules/@vue/runtime-core/", "area": "framework:vue", "bytes": 36494},
               {"path": "node_modules/@vue/reactivity/", "area": "framework:vue", "bytes": 15745},
               {"path": "node_modules/@vue/runtime-dom/", "area": "framework:vue", "bytes": 6075},
-              {"path": "node_modules/@vue/shared/", "area": "framework:vue", "bytes": 3495},
+              {"path": "node_modules/@vue/shared/", "area": "framework:vue", "bytes": 3507},
               {"path": "packages/core/src/style/patterns.ts", "area": "core:style-patterns", "bytes": 3240},
               {"path": "packages/core/src/drawing/styler.ts", "area": "core:styler", "bytes": 2702},
               {"path": "packages/core/src/matrix/resolve-matrix-options.ts", "area": "core:matrix", "bytes": 1475},
@@ -4050,21 +4050,21 @@
       ],
       "baseline": "vue-empty",
       "vite": {
-        "total": {"min": 80440, "gzip": 31671, "brotli": 28784},
-        "initial": {"min": 80440, "gzip": 31671, "brotli": 28784},
+        "total": {"min": 80452, "gzip": 31668, "brotli": 28838},
+        "initial": {"min": 80452, "gzip": 31668, "brotli": 28838},
         "lazy": {"min": 0, "gzip": 0, "brotli": 0},
         "sdkBytes": 17411,
-        "areas": {"framework:vue": 62272, "core:matrix": 9382, "core:styler": 4264, "core:builder": 1404, "core:other": 829, "browser:canvas": 799, "other": 676, "adapter:vue": 591, "core:error": 142, "app": 81},
+        "areas": {"framework:vue": 62284, "core:matrix": 9382, "core:styler": 4264, "core:builder": 1404, "core:other": 829, "browser:canvas": 799, "other": 676, "adapter:vue": 591, "core:error": 142, "app": 81},
         "chunks": [
           {
             "name": "assets/index.js",
             "kind": "initial",
-            "sizes": {"min": 80440, "gzip": 31671, "brotli": 28784},
+            "sizes": {"min": 80452, "gzip": 31668, "brotli": 28838},
             "modules": [
               {"path": "node_modules/@vue/runtime-core/", "area": "framework:vue", "bytes": 36544},
               {"path": "node_modules/@vue/reactivity/", "area": "framework:vue", "bytes": 16158},
               {"path": "node_modules/@vue/runtime-dom/", "area": "framework:vue", "bytes": 6075},
-              {"path": "node_modules/@vue/shared/", "area": "framework:vue", "bytes": 3495},
+              {"path": "node_modules/@vue/shared/", "area": "framework:vue", "bytes": 3507},
               {"path": "packages/core/src/drawing/styler.ts", "area": "core:styler", "bytes": 2702},
               {"path": "packages/core/src/matrix/resolve-matrix-options.ts", "area": "core:matrix", "bytes": 1475},
               {"path": "packages/core/src/matrix/mode.ts", "area": "core:matrix", "bytes": 1446},
@@ -4138,21 +4138,21 @@
       ],
       "baseline": "vue-empty",
       "vite": {
-        "total": {"min": 81936, "gzip": 32239, "brotli": 29278},
-        "initial": {"min": 81936, "gzip": 32239, "brotli": 29278},
+        "total": {"min": 81948, "gzip": 32233, "brotli": 29305},
+        "initial": {"min": 81948, "gzip": 32233, "brotli": 29305},
         "lazy": {"min": 0, "gzip": 0, "brotli": 0},
         "sdkBytes": 18907,
-        "areas": {"framework:vue": 62272, "core:matrix": 9382, "core:styler": 4264, "core:builder": 1404, "core:other": 829, "browser:canvas": 799, "browser:image": 784, "adapter:vue": 718, "other": 676, "browser:download": 529, "core:error": 142, "app": 81, "browser:png": 56},
+        "areas": {"framework:vue": 62284, "core:matrix": 9382, "core:styler": 4264, "core:builder": 1404, "core:other": 829, "browser:canvas": 799, "browser:image": 784, "adapter:vue": 718, "other": 676, "browser:download": 529, "core:error": 142, "app": 81, "browser:png": 56},
         "chunks": [
           {
             "name": "assets/index.js",
             "kind": "initial",
-            "sizes": {"min": 81936, "gzip": 32239, "brotli": 29278},
+            "sizes": {"min": 81948, "gzip": 32233, "brotli": 29305},
             "modules": [
               {"path": "node_modules/@vue/runtime-core/", "area": "framework:vue", "bytes": 36544},
               {"path": "node_modules/@vue/reactivity/", "area": "framework:vue", "bytes": 16158},
               {"path": "node_modules/@vue/runtime-dom/", "area": "framework:vue", "bytes": 6075},
-              {"path": "node_modules/@vue/shared/", "area": "framework:vue", "bytes": 3495},
+              {"path": "node_modules/@vue/shared/", "area": "framework:vue", "bytes": 3507},
               {"path": "packages/core/src/drawing/styler.ts", "area": "core:styler", "bytes": 2702},
               {"path": "packages/core/src/matrix/resolve-matrix-options.ts", "area": "core:matrix", "bytes": 1475},
               {"path": "packages/core/src/matrix/mode.ts", "area": "core:matrix", "bytes": 1446},
@@ -4235,23 +4235,23 @@
       ],
       "baseline": "vue-empty",
       "vite": {
-        "total": {"min": 100305, "gzip": 39513, "brotli": 35732},
-        "initial": {"min": 100305, "gzip": 39513, "brotli": 35732},
+        "total": {"min": 100317, "gzip": 39507, "brotli": 35779},
+        "initial": {"min": 100317, "gzip": 39507, "brotli": 35779},
         "lazy": {"min": 0, "gzip": 0, "brotli": 0},
         "sdkBytes": 37102,
-        "areas": {"framework:vue": 62276, "core:matrix": 9382, "core:jpeg-encoder": 6336, "core:styler": 4368, "core:webp-encoder": 3644, "core:raster-shared": 2948, "core:gif-encoder": 2708, "core:builder": 1404, "adapter:vue": 1271, "core:svg": 1259, "browser:image": 1030, "core:other": 829, "browser:canvas": 799, "browser:download": 746, "other": 691, "app": 236, "core:error": 142, "browser:jpeg": 64, "browser:gif": 63, "browser:png": 56, "browser:webp": 53},
+        "areas": {"framework:vue": 62288, "core:matrix": 9382, "core:jpeg-encoder": 6336, "core:styler": 4368, "core:webp-encoder": 3644, "core:raster-shared": 2948, "core:gif-encoder": 2708, "core:builder": 1404, "adapter:vue": 1271, "core:svg": 1259, "browser:image": 1030, "core:other": 829, "browser:canvas": 799, "browser:download": 746, "other": 691, "app": 236, "core:error": 142, "browser:jpeg": 64, "browser:gif": 63, "browser:png": 56, "browser:webp": 53},
         "chunks": [
           {
             "name": "assets/index.js",
             "kind": "initial",
-            "sizes": {"min": 100305, "gzip": 39513, "brotli": 35732},
+            "sizes": {"min": 100317, "gzip": 39507, "brotli": 35779},
             "modules": [
-              {"path": "node_modules/@vue/runtime-core/", "area": "framework:vue", "bytes": 36556},
-              {"path": "node_modules/@vue/reactivity/", "area": "framework:vue", "bytes": 16158},
+              {"path": "node_modules/@vue/runtime-core/", "area": "framework:vue", "bytes": 36552},
+              {"path": "node_modules/@vue/reactivity/", "area": "framework:vue", "bytes": 16162},
               {"path": "packages/core/src/raster/jpeg.ts", "area": "core:jpeg-encoder", "bytes": 6336},
               {"path": "node_modules/@vue/runtime-dom/", "area": "framework:vue", "bytes": 6075},
               {"path": "packages/core/src/raster/webp.ts", "area": "core:webp-encoder", "bytes": 3644},
-              {"path": "node_modules/@vue/shared/", "area": "framework:vue", "bytes": 3487},
+              {"path": "node_modules/@vue/shared/", "area": "framework:vue", "bytes": 3499},
               {"path": "packages/core/src/raster/gif.ts", "area": "core:gif-encoder", "bytes": 2708},
               {"path": "packages/core/src/drawing/styler.ts", "area": "core:styler", "bytes": 2702},
               {"path": "packages/core/src/raster/huffman.ts", "area": "core:raster-shared", "bytes": 1627},
@@ -4774,8 +4774,8 @@
         "angular"
       ],
       "vite": {
-        "total": {"min": 250709, "gzip": 81715, "brotli": 70713},
-        "initial": {"min": 250709, "gzip": 81715, "brotli": 70713},
+        "total": {"min": 250709, "gzip": 81719, "brotli": 70703},
+        "initial": {"min": 250709, "gzip": 81719, "brotli": 70703},
         "lazy": {"min": 0, "gzip": 0, "brotli": 0},
         "sdkBytes": 0,
         "areas": {"framework:angular": 249976, "other": 686, "app": 47},
@@ -4783,7 +4783,7 @@
           {
             "name": "assets/index.js",
             "kind": "initial",
-            "sizes": {"min": 250709, "gzip": 81715, "brotli": 70713},
+            "sizes": {"min": 250709, "gzip": 81719, "brotli": 70703},
             "modules": [
               {"path": "node_modules/@angular/core/", "area": "framework:angular", "bytes": 225820},
               {"path": "node_modules/@angular/platform-browser/", "area": "framework:angular", "bytes": 12087},
@@ -4812,8 +4812,8 @@
       ],
       "baseline": "angular-empty",
       "vite": {
-        "total": {"min": 273447, "gzip": 91030, "brotli": 78820},
-        "initial": {"min": 273447, "gzip": 91030, "brotli": 78820},
+        "total": {"min": 273447, "gzip": 91030, "brotli": 78757},
+        "initial": {"min": 273447, "gzip": 91030, "brotli": 78757},
         "lazy": {"min": 0, "gzip": 0, "brotli": 0},
         "sdkBytes": 18949,
         "areas": {"framework:angular": 253597, "core:matrix": 9389, "core:styler": 4373, "core:builder": 1405, "core:svg": 1259, "adapter:angular": 1047, "core:other": 829, "other": 708, "browser:download": 509, "app": 193, "core:error": 138},
@@ -4821,7 +4821,7 @@
           {
             "name": "assets/index.js",
             "kind": "initial",
-            "sizes": {"min": 273447, "gzip": 91030, "brotli": 78820},
+            "sizes": {"min": 273447, "gzip": 91030, "brotli": 78757},
             "modules": [
               {"path": "node_modules/@angular/core/", "area": "framework:angular", "bytes": 229404},
               {"path": "node_modules/@angular/platform-browser/", "area": "framework:angular", "bytes": 12091},
@@ -4891,8 +4891,8 @@
       ],
       "baseline": "angular-svg",
       "vite": {
-        "total": {"min": 276870, "gzip": 92454, "brotli": 79989},
-        "initial": {"min": 276870, "gzip": 92454, "brotli": 79989},
+        "total": {"min": 276870, "gzip": 92447, "brotli": 80036},
+        "initial": {"min": 276870, "gzip": 92447, "brotli": 80036},
         "lazy": {"min": 0, "gzip": 0, "brotli": 0},
         "sdkBytes": 22272,
         "areas": {"framework:angular": 253627, "core:matrix": 9382, "core:styler": 4368, "core:style-patterns": 3240, "core:builder": 1404, "core:svg": 1259, "adapter:angular": 1047, "core:other": 925, "other": 708, "browser:download": 509, "app": 263, "core:error": 138},
@@ -4900,7 +4900,7 @@
           {
             "name": "assets/index.js",
             "kind": "initial",
-            "sizes": {"min": 276870, "gzip": 92454, "brotli": 79989},
+            "sizes": {"min": 276870, "gzip": 92447, "brotli": 80036},
             "modules": [
               {"path": "node_modules/@angular/core/", "area": "framework:angular", "bytes": 229434},
               {"path": "node_modules/@angular/platform-browser/", "area": "framework:angular", "bytes": 12091},
@@ -4970,8 +4970,8 @@
       ],
       "baseline": "angular-empty",
       "vite": {
-        "total": {"min": 272439, "gzip": 90498, "brotli": 78249},
-        "initial": {"min": 272439, "gzip": 90498, "brotli": 78249},
+        "total": {"min": 272439, "gzip": 90499, "brotli": 78191},
+        "initial": {"min": 272439, "gzip": 90499, "brotli": 78191},
         "lazy": {"min": 0, "gzip": 0, "brotli": 0},
         "sdkBytes": 17933,
         "areas": {"framework:angular": 253597, "core:matrix": 9389, "core:styler": 4269, "core:builder": 1405, "adapter:angular": 1104, "core:other": 829, "browser:canvas": 799, "other": 716, "app": 193, "core:error": 138},
@@ -4979,7 +4979,7 @@
           {
             "name": "assets/index.js",
             "kind": "initial",
-            "sizes": {"min": 272439, "gzip": 90498, "brotli": 78249},
+            "sizes": {"min": 272439, "gzip": 90499, "brotli": 78191},
             "modules": [
               {"path": "node_modules/@angular/core/", "area": "framework:angular", "bytes": 229404},
               {"path": "node_modules/@angular/platform-browser/", "area": "framework:angular", "bytes": 12091},
@@ -5047,8 +5047,8 @@
       ],
       "baseline": "angular-empty",
       "vite": {
-        "total": {"min": 274046, "gzip": 91055, "brotli": 78708},
-        "initial": {"min": 274046, "gzip": 91055, "brotli": 78708},
+        "total": {"min": 274046, "gzip": 91052, "brotli": 78719},
+        "initial": {"min": 274046, "gzip": 91052, "brotli": 78719},
         "lazy": {"min": 0, "gzip": 0, "brotli": 0},
         "sdkBytes": 19532,
         "areas": {"framework:angular": 253597, "core:matrix": 9389, "core:styler": 4269, "core:builder": 1405, "adapter:angular": 1334, "core:other": 829, "browser:canvas": 799, "browser:image": 784, "other": 724, "browser:download": 529, "app": 193, "core:error": 138, "browser:png": 56},
@@ -5056,7 +5056,7 @@
           {
             "name": "assets/index.js",
             "kind": "initial",
-            "sizes": {"min": 274046, "gzip": 91055, "brotli": 78708},
+            "sizes": {"min": 274046, "gzip": 91052, "brotli": 78719},
             "modules": [
               {"path": "node_modules/@angular/core/", "area": "framework:angular", "bytes": 229404},
               {"path": "node_modules/@angular/platform-browser/", "area": "framework:angular", "bytes": 12091},
@@ -5133,8 +5133,8 @@
       ],
       "baseline": "angular-empty",
       "vite": {
-        "total": {"min": 294178, "gzip": 98486, "brotli": 85213},
-        "initial": {"min": 294178, "gzip": 98486, "brotli": 85213},
+        "total": {"min": 294178, "gzip": 98455, "brotli": 85277},
+        "initial": {"min": 294178, "gzip": 98455, "brotli": 85277},
         "lazy": {"min": 0, "gzip": 0, "brotli": 0},
         "sdkBytes": 38712,
         "areas": {"framework:angular": 253599, "core:matrix": 9389, "core:jpeg-encoder": 6376, "core:styler": 4373, "core:webp-encoder": 3644, "core:raster-shared": 2948, "adapter:angular": 2828, "core:gif-encoder": 2712, "core:builder": 1405, "core:svg": 1259, "app": 1088, "browser:image": 1030, "core:other": 829, "browser:canvas": 799, "other": 779, "browser:download": 746, "core:error": 138, "browser:jpeg": 64, "browser:gif": 63, "browser:png": 56, "browser:webp": 53},
@@ -5142,7 +5142,7 @@
           {
             "name": "assets/index.js",
             "kind": "initial",
-            "sizes": {"min": 294178, "gzip": 98486, "brotli": 85213},
+            "sizes": {"min": 294178, "gzip": 98455, "brotli": 85277},
             "modules": [
               {"path": "node_modules/@angular/core/", "area": "framework:angular", "bytes": 229406},
               {"path": "node_modules/@angular/platform-browser/", "area": "framework:angular", "bytes": 12091},
@@ -5227,7 +5227,7 @@
     {"name": "@qrcodesdk/node", "version": "0.0.6", "packed": 8123, "unpacked": 27419, "files": 8},
     {"name": "@qrcodesdk/react", "version": "0.0.6", "packed": 12596, "unpacked": 49998, "files": 8},
     {"name": "@qrcodesdk/vue", "version": "0.0.6", "packed": 12092, "unpacked": 50131, "files": 8},
-    {"name": "@qrcodesdk/svelte", "version": "0.0.6", "packed": 11873, "unpacked": 45077, "files": 31},
+    {"name": "@qrcodesdk/svelte", "version": "0.0.6", "packed": 11874, "unpacked": 45077, "files": 31},
     {"name": "@qrcodesdk/angular", "version": "0.0.6", "packed": 13268, "unpacked": 59033, "files": 7},
     {"name": "@qrcodesdk/cli", "version": "0.0.6", "packed": 14091, "unpacked": 45808, "files": 6}
   ]
