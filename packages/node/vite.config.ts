@@ -1,4 +1,7 @@
 import {defineConfig} from 'vite-plus';
+import {configDefaults} from 'vite-plus/test/config';
+
+import {withPackageSummary} from '../../scripts/vitest-reporters.mjs';
 
 export default defineConfig(({mode}) => ({
   pack: {
@@ -12,6 +15,7 @@ export default defineConfig(({mode}) => ({
     target: 'node22.0.0',
   },
   test: {
+    reporters: withPackageSummary(configDefaults.reporters, import.meta.url),
     testTimeout: mode === 'coverage' ? 30_000 : undefined,
     coverage: {
       clean: false,

@@ -72,7 +72,8 @@
         "$TURBO_ROOT$/packages/*/src/lib/index.ts",
         "$TURBO_ROOT$/packages/*/src/public-api.ts",
         "$TURBO_ROOT$/packages/core-testing/scripts/verify-package-artifact.mjs",
-        "$TURBO_ROOT$/scripts/sdk-packages.mjs"
+        "$TURBO_ROOT$/scripts/sdk-packages.mjs",
+        "$TURBO_ROOT$/scripts/vitest-reporters.mjs"
       ]
     },
     "test:coverage:raw": {
@@ -81,7 +82,8 @@
       "env": ["UPDATE_FILE_SNAPSHOTS"]
     },
     "test:roundtrips": {
-      "dependsOn": ["build"]
+      "dependsOn": ["build"],
+      "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/scripts/vitest-reporters.mjs"]
     },
     "test:snapshots": {
       "cache": false,

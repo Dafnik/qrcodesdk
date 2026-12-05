@@ -1,5 +1,8 @@
 import {fileURLToPath} from 'node:url';
 import {defineConfig} from 'vite-plus';
+import {configDefaults} from 'vite-plus/test/config';
+
+import {withPackageSummary} from '../../scripts/vitest-reporters.mjs';
 
 const mock = (name: string) => fileURLToPath(new URL(`tests/mocks/${name}.tsx`, import.meta.url));
 
@@ -22,6 +25,7 @@ export default defineConfig({
     },
   },
   test: {
+    reporters: withPackageSummary(configDefaults.reporters, import.meta.url),
     coverage: {
       clean: false,
       include: ['src/**/*.{ts,tsx}'],

@@ -1,5 +1,8 @@
 import {fileURLToPath} from 'node:url';
 import {defineConfig} from 'vite-plus';
+import {configDefaults} from 'vite-plus/test/config';
+
+import {withPackageSummary} from '../../scripts/vitest-reporters.mjs';
 
 /** Core entry points by import path, mapped to their source files for coverage runs. */
 const CORE_SOURCE_ENTRIES = {
@@ -45,6 +48,7 @@ export default defineConfig(({mode}) => ({
     alias: mode === 'coverage' ? coreSourceAliases : [],
   },
   test: {
+    reporters: withPackageSummary(configDefaults.reporters, import.meta.url),
     coverage: {
       allowExternal: true,
       clean: false,
