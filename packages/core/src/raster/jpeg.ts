@@ -306,7 +306,7 @@ export function assignOptimalCodes(table: HuffmanTable): void {
   // libjpeg stops at 32 bits, which needs billions of symbols. Any depth is handled here.
   const maxLength = Math.max(...codeSizes);
   // Index 0 is unused, and the header needs a count for every length from 1 to 16.
-  const counts = new Array<number>(Math.max(maxLength, 16) + 1).fill(0);
+  const counts = Array.from({length: Math.max(maxLength, 16) + 1}, () => 0);
   for (const size of codeSizes) if (size > 0) counts[size]!++;
   // Shorten codes above 16 bits: two symbols of the longest length move up, using a shorter code
   // as their prefix.

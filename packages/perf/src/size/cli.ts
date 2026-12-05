@@ -200,7 +200,7 @@ function bundlerWarnings(item: Measured, byId: Map<string, Measured>): string[] 
 }
 
 async function pool<T, R>(items: readonly T[], limit: number, task: (item: T) => Promise<R>) {
-  const results: R[] = new Array(items.length);
+  const results: R[] = [];
   let next = 0;
   await Promise.all(
     Array.from({length: Math.min(limit, items.length)}, async () => {

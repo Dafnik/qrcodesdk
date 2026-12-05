@@ -297,7 +297,7 @@ function readPlacedCodewords(
   codewordBitCount: number,
   codewordBit: (placementBit: number) => number,
 ): number[] {
-  const codewords = new Array<number>(codewordBitCount >> 3).fill(0);
+  const codewords = Array.from({length: codewordBitCount >> 3}, () => 0);
   const placedBitCount = Math.min(placements.length, codewordBitCount);
   for (let placementBit = 0; placementBit < placedBitCount; placementBit++) {
     const bit = codewordBit(placementBit);
@@ -736,7 +736,7 @@ function microSmallerVersion(
   const dataBits = getMicroDataBits(smaller, symbolNumber);
   const requiredBits = getMicroSegmentBitLength(smaller, {
     mode,
-    payload: new Array<number>(segment.count).fill(0),
+    payload: Array.from({length: segment.count}, () => 0),
   });
   return requiredBits > dataBits
     ? {version: label, fits: false, dataBits, requiredBits}

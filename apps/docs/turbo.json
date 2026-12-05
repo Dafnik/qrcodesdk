@@ -20,7 +20,7 @@
       "cache": false
     },
     "lint": {
-      "dependsOn": ["check-readmes"]
+      "dependsOn": ["$TURBO_EXTENDS$", "check-readmes"]
     },
     "preview": {
       "cache": false,

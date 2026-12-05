@@ -23,9 +23,9 @@ function expand(tokens: readonly number[], repeatsLastNonZero: boolean): number[
       if (symbol !== 0) lastNonZero = symbol;
     } else if (symbol === 16) {
       const value = repeatsLastNonZero ? lastNonZero : lengths[lengths.length - 1]!;
-      lengths.push(...new Array<number>(3 + extra).fill(value));
+      lengths.push(...Array.from({length: 3 + extra}, () => value));
     } else {
-      lengths.push(...new Array<number>((symbol === 17 ? 3 : 11) + extra).fill(0));
+      lengths.push(...Array.from({length: (symbol === 17 ? 3 : 11) + extra}, () => 0));
     }
   }
   return lengths;
@@ -35,7 +35,7 @@ describe('runLengthCodeLengths', () => {
   const LENGTHS = [
     [8, 8, 8, 8, 8, 0, 0, 0, 0, 5, 5],
     [3, 3, 3, 3, 0, 0, 3, 3, 3, 3, 3, 3, 3, 3],
-    [...new Array<number>(150).fill(0), 7, ...new Array<number>(12).fill(0), 1, 1],
+    [...new Uint8Array(150), 7, ...new Uint8Array(12), 1, 1],
     [2],
   ];
 

@@ -69,7 +69,9 @@ describe('Solid QR code components', () => {
     let imageQRCode: QRCodeDownloadHandle | undefined;
     const downloads = captureDownloads(vi);
 
-    mount(() => <QRCodePNG payload="HELLO" options={imageOptions} ref={imageQRCode} />);
+    mount(() => (
+      <QRCodePNG payload="HELLO" options={imageOptions} ref={(handle) => (imageQRCode = handle)} />
+    ));
     imageQRCode?.download('qrcodesdk');
 
     expect(downloads).toEqual([
@@ -88,7 +90,7 @@ describe('Solid QR code components', () => {
     let imageQRCode: QRCodeDownloadHandle | undefined;
     const downloads = captureDownloads(vi);
     const container = mount(() => (
-      <Component payload="HELLO" options={imageOptions} ref={imageQRCode} />
+      <Component payload="HELLO" options={imageOptions} ref={(handle) => (imageQRCode = handle)} />
     ));
 
     const image = renderedElement<HTMLImageElement>(container, 'img');
@@ -133,7 +135,9 @@ describe('Solid QR code components', () => {
     vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:qrcode-svg');
     vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => {});
 
-    mount(() => <QRCodeSVG payload="HELLO" options={svgOptions} ref={svgQRCode} />);
+    mount(() => (
+      <QRCodeSVG payload="HELLO" options={svgOptions} ref={(handle) => (svgQRCode = handle)} />
+    ));
     // The SVG download revokes its object URL after a delay.
     vi.useFakeTimers({toFake: ['setTimeout']});
     svgQRCode?.download('qrcodesdk');
@@ -155,7 +159,13 @@ describe('Solid QR code components', () => {
     const [payload, setPayload] = createSignal('HELLO');
     const toDataURL = vi.mocked(HTMLCanvasElement.prototype.toDataURL);
 
-    mount(() => <QRCodePNG payload={payload()} options={imageOptions} ref={imageQRCode} />);
+    mount(() => (
+      <QRCodePNG
+        payload={payload()}
+        options={imageOptions}
+        ref={(handle) => (imageQRCode = handle)}
+      />
+    ));
     const handle = imageQRCode;
     setPayload('WORLD');
     flush();
@@ -326,7 +336,7 @@ describe('Solid QR code components', () => {
     mount(() => (
       <>
         <QRCodeSVG
-          ref={svgQRCode}
+          ref={(handle) => (svgQRCode = handle)}
           payload="CENTER IMAGE"
           options={{
             ...svgOptions,
@@ -334,7 +344,7 @@ describe('Solid QR code components', () => {
           }}
         />
         <QRCodePNG
-          ref={imageQRCode}
+          ref={(handle) => (imageQRCode = handle)}
           payload="CENTER IMAGE"
           options={{...imageOptions, centerImage: canvasCenterImage(source)}}
         />
