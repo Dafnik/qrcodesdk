@@ -1,7 +1,8 @@
-const TOP = 2 ** 30;
-const BOTTOM = 2 ** 24;
-const DISTANCE_FIELD = 64;
-const SIGN_CONTEXT = 128;
+// Exported so that the build can inline them.
+export const TOP = 2 ** 30;
+export const BOTTOM = 2 ** 24;
+export const DISTANCE_FIELD = 64;
+export const SIGN_CONTEXT = 128;
 
 /**
  * Decodes a table written by `scripts/generate-kanji-table.mjs` into 13-bit Kanji mode values plus
@@ -61,7 +62,7 @@ export function decodeKanjiTable(table: string): Uint16Array {
     const negative = bit(SIGN_CONTEXT);
     const distance = number(DISTANCE_FIELD);
     codeUnit += (negative ? -distance - 1 : distance) + 1;
-    values[codeUnit] ||= value + 1;
+    if (!values[codeUnit]) values[codeUnit] = value + 1;
   }
   return values;
 }

@@ -84,10 +84,7 @@ export function reversedCanonicalCodes(lengths: Uint8Array): Uint16Array {
 }
 
 /** Code length symbols as pairs of symbol and repeat count, and how often each symbol occurs. */
-export type CodeLengthTokens = {
-  readonly tokens: readonly number[];
-  readonly frequencies: Uint32Array;
-};
+export type CodeLengthTokens = readonly [tokens: readonly number[], frequencies: Uint32Array];
 
 /**
  * Run-length encodes code lengths with the code length alphabet that Deflate and WebP (VP8L)
@@ -137,7 +134,7 @@ export function runLengthCodeLengths(
 
   const frequencies = new Uint32Array(19);
   for (let index = 0; index < tokens.length; index += 2) frequencies[tokens[index]!]!++;
-  return {tokens, frequencies};
+  return [tokens, frequencies];
 }
 
 /** The number of extra bits after a code length symbol. */
@@ -160,7 +157,7 @@ export function writeCodeLengthCode(
   writer: BitWriter,
   codeLengths: Uint8Array,
   order: readonly number[],
-  count: number,
+  count = codeLengthCodeCount(codeLengths, order),
 ): void {
   writer.write(count - 4, 4);
   for (let index = 0; index < count; index++) writer.write(codeLengths[order[index]!]!, 3);

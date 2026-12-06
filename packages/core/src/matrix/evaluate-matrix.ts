@@ -1,21 +1,22 @@
+// Exported so that the build can inline them.
 // N1+(k-5) points for each consecutive row of k same-colored modules,
 // where k >= 5. no overlapping row counts.
-const PENALTY_CONSECUTIVE = 3;
+export const PENALTY_CONSECUTIVE = 3;
 // N2 points for each 2x2 block of same-colored modules.
 // overlapping block does count.
-const PENALTY_TWO_BY_TWO = 3;
+export const PENALTY_TWO_BY_TWO = 3;
 // N3 points for each finder-like pattern with four light modules on either side.
-const PENALTY_FINDER_LIKE = 40;
+export const PENALTY_FINDER_LIKE = 40;
 // N4*k points for every (5*k)% deviation from 50% black density.
 // i.e. k=1 for 55~60% and 40~45%, k=2 for 60~65% and 35~40%, etc.
-const PENALTY_DENSITY = 10;
-const FINDER_LIKE_LEFT_PADDING = 0x05d;
-const FINDER_LIKE_RIGHT_PADDING = 0x5d0;
-const FINDER_LIKE_WINDOW_MASK = 0x7ff;
+export const PENALTY_DENSITY = 10;
+export const FINDER_LIKE_LEFT_PADDING = 0x05d;
+export const FINDER_LIKE_RIGHT_PADDING = 0x5d0;
+export const FINDER_LIKE_WINDOW_MASK = 0x7ff;
 // Two bits per sum s of four modules: N2 when they form a same-colored 2x2 block (s = 0 or 4).
-const TWO_BY_TWO_PENALTIES = (PENALTY_TWO_BY_TWO << 8) | PENALTY_TWO_BY_TWO;
+export const TWO_BY_TWO_PENALTIES = (PENALTY_TWO_BY_TWO << 8) | PENALTY_TWO_BY_TWO;
 // A vertical pair sum that makes every 2x2 sum miss TWO_BY_TWO_PENALTIES.
-const NO_PAIR = 8;
+export const NO_PAIR = 8;
 // N1 points added by the newest module, indexed by the last six modules of a row or column:
 // a run that reaches five modules adds N1, and every further module adds one point.
 const RUN_PENALTIES = /* @__PURE__ */ (() => {

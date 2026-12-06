@@ -1,6 +1,5 @@
 import {throwInvalid} from '../options';
 import {BitWriter} from './bit-writer';
-import {ByteBuffer, pushASCII, pushUint16LE} from './byte-buffer';
 import {assertRasterDimensions} from './dimensions';
 import type {RGBAImage} from './types';
 
@@ -11,11 +10,11 @@ export type GIFEncodeOptions = {
 
 type ColorCount = [color: number, count: number];
 
-const MAX_DIMENSION = 65_535;
-const MAX_COLORS = 256;
 // The most frequent colors, such as the background and module colors, keep their exact values.
 const EXACT_COLORS = 16;
 const MAX_CODE = 4096;
+// The shifts of the red, green, and blue channels of a color.
+const CHANNEL_SHIFTS = [16, 8, 0];
 
 /** The GIF options of the GIF renderers and components. */
 export type GIFOutputOptions = {
@@ -38,7 +37,7 @@ export function encodeGIF(
   {width, height, data}: RGBAImage,
   options?: GIFEncodeOptions,
 ): Uint8Array {
-  assertRasterDimensions('GIF', width, height, MAX_DIMENSION);
+  assertRasterDimensions('GIF', width, height, 65_535);
   const threshold = resolveGIFTransparencyThreshold(options?.transparencyThreshold);
   const pixelCount = width * height;
 
@@ -63,10 +62,10 @@ export function encodeGIF(
   }
   if (runLength > 0) counts.set(runColor, (counts.get(runColor) ?? 0) + runLength);
 
-  const colorLimit = transparent ? MAX_COLORS - 1 : MAX_COLORS;
+  // The transparent pixels take one of the 256 colors.
+  const colorLimit = transparent ? 255 : 256;
   const palette = counts.size <= colorLimit ? [...counts.keys()] : quantize(counts, colorLimit);
-  const indexOf = new Map<number, number>();
-  palette.forEach((color, index) => indexOf.set(color, index));
+  const indexOf = new Map(palette.map((color, index) => [color, index]));
   const transparentIndex = palette.length;
   const tableBits = Math.max(1, Math.ceil(Math.log2(palette.length + (transparent ? 1 : 0))));
 
@@ -96,28 +95,26 @@ export function encodeGIF(
     indices[index] = previousIndex;
   }
 
-  const output = new ByteBuffer();
+  // The bytes as numbers, which `Uint8Array` reduces to their low byte.
+  const size = [width, width >> 8, height, height >> 8];
   // The signature, then the screen size with a global color table of 8-bit colors.
-  pushASCII(output, 'GIF89a');
-  pushUint16LE(output, width);
-  pushUint16LE(output, height);
-  output.pushBytes([0xf0 | (tableBits - 1), 0, 0]);
+  const output = [...'GIF89a'].map((character) => character.charCodeAt(0));
+  output.push(...size, 0xf0 | (tableBits - 1), 0, 0);
   for (let index = 0; index < 1 << tableBits; index++) {
     const color = palette[index] ?? 0;
-    output.pushBytes([color >> 16, color >> 8, color]);
+    output.push(color >> 16, color >> 8, color);
   }
   if (transparent) {
     // Graphic control extension with a transparent color index.
-    output.pushBytes([0x21, 0xf9, 0x04, 0x01, 0, 0, transparentIndex, 0]);
+    output.push(0x21, 0xf9, 0x04, 0x01, 0, 0, transparentIndex, 0);
   }
   // The image descriptor covers the whole screen.
-  output.pushBytes([0x2c, 0, 0, 0, 0]);
-  pushUint16LE(output, width);
-  pushUint16LE(output, height);
-  output.push(0);
-  writeLZW(output, indices, Math.max(2, tableBits));
-  output.push(0x3b);
-  return output.toUint8Array();
+  const minimumCodeSize = Math.max(2, tableBits);
+  output.push(0x2c, 0, 0, 0, 0, ...size, 0, minimumCodeSize);
+  const writer = new BitWriter(output);
+  writeLZW(writer, indices, minimumCodeSize);
+  writer.push(0x3b);
+  return writer.finish();
 }
 
 /** Validates the alpha value below which GIF pixels become transparent. */
@@ -129,24 +126,23 @@ export function resolveGIFTransparencyThreshold(value: number | undefined): numb
   return threshold;
 }
 
+/** The colors of a box, and the shift and range of its widest channel. */
+type Box = readonly [colors: ColorCount[], shift: number, range: number];
+
+/**
+ * Reduces more than `limit` colors to `limit`: the most frequent colors keep their values, and the
+ * others are split into boxes with median cut, which are replaced by their weighted average colors.
+ */
 function quantize(counts: Map<number, number>, limit: number): number[] {
-  const colors = [...counts].sort((left, right) => right[1] - left[1]);
-  const exact = colors.slice(0, EXACT_COLORS).map(([color]) => color);
-  return [...exact, ...medianCut(colors.slice(EXACT_COLORS), limit - exact.length)];
-}
-
-type Box = {readonly colors: ColorCount[]; readonly shift: number; readonly range: number};
-
-/** Splits the colors into at most `target` boxes and returns their weighted average colors. */
-function medianCut(colors: ColorCount[], target: number): number[] {
-  const boxes = [describeBox(colors)];
-  while (boxes.length < target) {
+  const sorted = [...counts].sort((left, right) => right[1] - left[1]);
+  const boxes = [describeBox(sorted.slice(EXACT_COLORS))];
+  while (boxes.length < limit - EXACT_COLORS) {
     let selected = -1;
     for (let index = 0; index < boxes.length; index++) {
-      if (boxes[index]!.range > (boxes[selected]?.range ?? 0)) selected = index;
+      if (boxes[index]![2] > (boxes[selected]?.[2] ?? 0)) selected = index;
     }
     if (selected < 0) break;
-    const {colors: boxColors, shift} = boxes[selected]!;
+    const [boxColors, shift] = boxes[selected]!;
     boxColors.sort((left, right) => ((left[0] >>> shift) & 0xff) - ((right[0] >>> shift) & 0xff));
     const total = boxColors.reduce((sum, [, count]) => sum + count, 0);
     let split = 0;
@@ -161,27 +157,28 @@ function medianCut(colors: ColorCount[], target: number): number[] {
       describeBox(boxColors.slice(split)),
     );
   }
-  return boxes.map(({colors: boxColors}) => {
-    let red = 0;
-    let green = 0;
-    let blue = 0;
-    let total = 0;
-    for (const [color, count] of boxColors) {
-      red += ((color >>> 16) & 0xff) * count;
-      green += ((color >>> 8) & 0xff) * count;
-      blue += (color & 0xff) * count;
-      total += count;
-    }
-    return (
-      (Math.round(red / total) << 16) | (Math.round(green / total) << 8) | Math.round(blue / total)
-    );
-  });
+  return [
+    ...sorted.slice(0, EXACT_COLORS).map(([color]) => color),
+    ...boxes.map(([boxColors]) => {
+      let average = 0;
+      for (const shift of CHANNEL_SHIFTS) {
+        let sum = 0;
+        let total = 0;
+        for (const [color, count] of boxColors) {
+          sum += ((color >>> shift) & 0xff) * count;
+          total += count;
+        }
+        average |= Math.round(sum / total) << shift;
+      }
+      return average;
+    }),
+  ];
 }
 
 function describeBox(colors: ColorCount[]): Box {
   let shift = 0;
   let range = 0;
-  for (const channelShift of [16, 8, 0]) {
+  for (const channelShift of CHANNEL_SHIFTS) {
     let minimum = 255;
     let maximum = 0;
     for (const [color] of colors) {
@@ -194,7 +191,7 @@ function describeBox(colors: ColorCount[]): Box {
       shift = channelShift;
     }
   }
-  return {colors, shift, range};
+  return [colors, shift, range];
 }
 
 function nearestColor(palette: readonly number[], color: number): number {
@@ -215,8 +212,8 @@ function nearestColor(palette: readonly number[], color: number): number {
 }
 
 /** Writes variable-width LZW image data in sub-blocks of up to 255 bytes. */
-function writeLZW(output: ByteBuffer, indices: Uint8Array, minimumCodeSize: number): void {
-  const stream = new BitWriter();
+function writeLZW(output: BitWriter, indices: Uint8Array, minimumCodeSize: number): void {
+  const writer = new BitWriter();
   const clearCode = 1 << minimumCodeSize;
   const endCode = clearCode + 1;
   // Maps `prefix code << minimumCodeSize | index` to the code of that string. Codes 0 to `endCode`
@@ -226,7 +223,7 @@ function writeLZW(output: ByteBuffer, indices: Uint8Array, minimumCodeSize: numb
   let keyCount = 0;
   let nextCode = endCode + 1;
   let codeSize = minimumCodeSize + 1;
-  const emit = (code: number) => stream.write(code, codeSize);
+  const emit = (code: number) => writer.write(code, codeSize);
 
   emit(clearCode);
   let current = indices[0]!;
@@ -256,13 +253,14 @@ function writeLZW(output: ByteBuffer, indices: Uint8Array, minimumCodeSize: numb
   }
   emit(current);
   emit(endCode);
+  writer.write(0, 7);
+  const bytes = writer.finish();
 
-  output.push(minimumCodeSize);
-  const bytes = stream.finish();
-  for (let offset = 0; offset < bytes.length; offset += 255) {
-    const block = bytes.subarray(offset, offset + 255);
-    output.push(block.length);
-    output.pushBytes(block);
+  for (let start = 0; start < bytes.length; start += 255) {
+    // Each sub-block starts with its length.
+    const end = Math.min(start + 255, bytes.length);
+    output.push(end - start);
+    for (let index = start; index < end; index++) output.push(bytes[index]!);
   }
   output.push(0);
 }

@@ -15,14 +15,15 @@ export type QRCodeSymbolInput = {
 /**
  * Resolves the matrix options of an alternative symbol type, such as Micro QR: rejects the
  * standard-only options, resolves the error-correction level among `levels` (described by
- * `expectedLevels`), and encodes the payload as one segment in the requested or detected mode.
+ * `expectedLevels`; both default to every level), and encodes the payload as one segment in the
+ * requested or detected mode.
  */
 export function resolveSymbolInput(
   payload: QRCodePayload,
   options: QRCodeMatrixOptions,
   symbolName: string,
-  levels: readonly QRCodeErrorCorrectionLevel[],
-  expectedLevels: string,
+  levels?: readonly QRCodeErrorCorrectionLevel[],
+  expectedLevels?: string,
 ): QRCodeSymbolInput {
   const standardOnly = `unset for ${symbolName} codes`;
   if (options.segmenter !== undefined) throwInvalid('segmenter', standardOnly, options.segmenter);

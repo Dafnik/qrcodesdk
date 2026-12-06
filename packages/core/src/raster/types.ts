@@ -10,10 +10,11 @@ export type RGBAImage = {
  * the words depends on the platform, so they are only compared, and the channels are read from
  * `bytes`, which is a copy when the data is not 4-byte aligned.
  */
-export function pixelWords({width, height, data}: RGBAImage): {
-  bytes: RGBAImage['data'];
-  words: Int32Array;
-} {
+export function pixelWords({
+  width,
+  height,
+  data,
+}: RGBAImage): [bytes: RGBAImage['data'], words: Int32Array] {
   const bytes = data.byteOffset & 3 ? Uint8Array.from(data) : data;
-  return {bytes, words: new Int32Array(bytes.buffer, bytes.byteOffset, width * height)};
+  return [bytes, new Int32Array(bytes.buffer, bytes.byteOffset, width * height)];
 }

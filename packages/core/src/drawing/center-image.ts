@@ -41,18 +41,21 @@ export function createQRCodeCenterImagePlacement(
     throwInvalid('centerImage.aspectRatio', 'a positive finite number', aspectRatio);
   }
   // Image box in matrix coordinates.
-  const box = (moduleWidth: number, moduleHeight: number): QRCodeCenterImageBox => {
+  const box = (
+    moduleWidth: number,
+    moduleHeight: number,
+  ): [x: number, y: number, width: number, height: number] => {
     const side = Math.min(moduleWidth, moduleHeight) * size;
     const ratio = typeof aspectRatio === 'function' ? aspectRatio() : aspectRatio;
     const width = side * Math.min(1, ratio);
     const height = side / Math.max(1, ratio);
-    return {x: (moduleWidth - width) / 2, y: (moduleHeight - height) / 2, width, height};
+    return [(moduleWidth - width) / 2, (moduleHeight - height) / 2, width, height];
   };
 
   return {
     part(context) {
       if (!clearBackground) return;
-      const {x, y, width, height} = box(context.matrix.width, context.matrix.height);
+      const [x, y, width, height] = box(context.matrix.width, context.matrix.height);
       // Whole modules that the image or its padding touches.
       const startX = Math.floor(x - padding);
       const startY = Math.floor(y - padding);
@@ -64,7 +67,7 @@ export function createQRCodeCenterImagePlacement(
       );
     },
     place({moduleWidth, moduleHeight, quietZone}) {
-      const {x, y, width, height} = box(moduleWidth, moduleHeight);
+      const [x, y, width, height] = box(moduleWidth, moduleHeight);
       return {x: quietZone + x, y: quietZone + y, width, height};
     },
   };

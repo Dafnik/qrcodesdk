@@ -10,7 +10,7 @@ import {
 import {arrayStorage} from '../matrix/public-array';
 import {throwInvalid} from '../options';
 import type {PreparedShapePath} from '../shape-path';
-import {type ModulePaths, fromModuleShape, fromStylePart} from '../style/brand';
+import type {ModulePaths} from '../style/brand';
 import {
   calculateQRCodeOutputSize,
   resolveColor,
@@ -21,12 +21,16 @@ import type {QRCodeColor, QRCodeMatrix, QRCodeVisualStyle} from '../types';
 import type {QRCodeDrawContext, QRCodeDrawLayer, QRCodeStylePart} from './types';
 import type {QRCodeDrawingLayer, QRCodeStyler} from './types';
 
-type Layer = QRCodeDrawLayer & {
-  readonly color: QRCodeColor;
-  readonly rects: number[];
-  readonly tiles: Map<string, [PreparedShapePath, number[]]>;
-  fractional: boolean;
-};
+type Tile = [path: PreparedShapePath, positions: number[]];
+/**
+ * A drawing layer as it is collected: the output fields before its tiles, the layer that parts
+ * draw into, and the tiles by path data.
+ */
+type Layer = [
+  fields: {readonly color: QRCodeColor; readonly rects: number[]; fractional: boolean},
+  draw: QRCodeDrawLayer,
+  tiles: Map<string, Tile>,
+];
 
 // Bit masks of module roles. They are built from constants, so bundlers fold them into numbers.
 // Roles that take the module shape. Finder modules stay square unless a finder part draws them.
@@ -54,21 +58,25 @@ export function createQRCodeStyler(
   const {moduleSize, quietZone: requestedQuietZone} = resolveQRCodeTextStyle(style);
   const foreground = resolveColor('style.foreground', style?.foreground ?? '#000000');
   const background = resolveColor('style.background', style?.background ?? '#ffffff');
-  const tiles = fromModuleShape(style?.modules?.module);
-  const neighbors = isModulePaths(tiles) ? tiles : undefined;
-  const constant = isModulePaths(tiles) ? undefined : tiles;
-  const allParts = [
-    ...rendererParts,
-    fromStylePart(style?.finder),
-    fromStylePart(style?.alignment),
-  ];
+  // Module paths by neighbor mask for a pattern, or one path for a piece.
+  const tiles = style?.modules?.module as unknown as ModulePaths | PreparedShapePath | undefined;
+  // The public finder and alignment styles are style parts.
+  const allParts = [...rendererParts, style?.finder, style?.alignment] as unknown as readonly (
+    QRCodeStylePart | undefined
+  )[];
 
   return (matrix: QRCodeMatrix) => {
     const quietZone = resolveQuietZone(requestedQuietZone, matrix);
-    const outputSize = calculateQRCodeOutputSize(matrix, {moduleSize, quietZone});
+    const [outputWidth, outputHeight] = calculateQRCodeOutputSize(matrix, moduleSize, quietZone);
     const layers = new Map<QRCodeColor, Layer>();
     let claimedRoles = 0;
     const areas: number[] = [];
+    const layer = (color: QRCodeColor = foreground): Layer => {
+      color = resolveColor('layer.color', color);
+      let layer = layers.get(color);
+      if (!layer) layers.set(color, (layer = createLayer(color, quietZone)));
+      return layer;
+    };
     const context: QRCodeDrawContext = {
       matrix,
       claimRoles(...roles) {
@@ -100,23 +108,14 @@ export function createQRCodeStyler(
         }
         return true;
       },
-      layer(color = foreground) {
-        color = resolveColor('layer.color', color);
-        let layer = layers.get(color);
-        if (!layer) layers.set(color, (layer = createLayer(color, quietZone)));
-        return layer;
-      },
+      layer: (color) => layer(color)[1],
     };
     for (const part of allParts) part?.(context);
-    drawModules(
-      matrix,
-      claimedRoles,
-      areas,
-      neighbors,
-      constant,
-      context.layer() as Layer,
-      quietZone,
-    );
+    drawModules(matrix, claimedRoles, areas, tiles, layer(), quietZone);
+    const output: QRCodeDrawingLayer[] = [];
+    for (const [fields, , tiles] of layers.values()) {
+      if (fields.rects.length || tiles.size) output.push({...fields, tiles: [...tiles.values()]});
+    }
 
     return {
       moduleWidth: matrix.width,
@@ -125,17 +124,10 @@ export function createQRCodeStyler(
       quietZone,
       viewWidth: matrix.width + 2 * quietZone,
       viewHeight: matrix.height + 2 * quietZone,
-      outputWidth: outputSize.width,
-      outputHeight: outputSize.height,
+      outputWidth,
+      outputHeight,
       background,
-      layers: [...layers.values()]
-        .filter(({rects, tiles}) => rects.length || tiles.size)
-        .map(({color, rects, fractional, tiles}): QRCodeDrawingLayer => ({
-          color,
-          rects,
-          fractional,
-          tiles: [...tiles.values()],
-        })),
+      layers: output,
     };
   };
 }
@@ -154,32 +146,28 @@ function isModuleInAreas(areas: readonly number[], x: number, y: number): boolea
   return false;
 }
 
-function isModulePaths(tiles: ModulePaths | PreparedShapePath | undefined): tiles is ModulePaths {
-  return Array.isArray(tiles);
-}
-
 function createLayer(color: QRCodeColor, offset: number): Layer {
   const rects: number[] = [];
-  const tiles = new Map<string, [PreparedShapePath, number[]]>();
-  const layer: Layer = {
-    color,
-    rects,
+  const tiles = new Map<string, Tile>();
+  const fields: Layer[0] = {color, rects, fractional: false};
+  return [
+    fields,
+    {
+      rect(x, y, width, height) {
+        if (width === 0 || height === 0) return;
+        x += offset;
+        y += offset;
+        if (![x, y, width, height].every(Number.isInteger)) fields.fractional = true;
+        rects.push(x, y, width, height);
+      },
+      tile(path, x, y) {
+        let tile = tiles.get(path.data);
+        if (!tile) tiles.set(path.data, (tile = [path, []]));
+        tile[1].push(x + offset, y + offset);
+      },
+    },
     tiles,
-    fractional: false,
-    rect(x, y, width, height) {
-      if (width === 0 || height === 0) return;
-      x += offset;
-      y += offset;
-      if (![x, y, width, height].every(Number.isInteger)) layer.fractional = true;
-      rects.push(x, y, width, height);
-    },
-    tile(path, x, y) {
-      let tile = tiles.get(path.data);
-      if (!tile) tiles.set(path.data, (tile = [path, []]));
-      tile[1].push(x + offset, y + offset);
-    },
-  };
-  return layer;
+  ];
 }
 
 /**
@@ -190,29 +178,24 @@ function drawModules(
   {width: w, height: h, modules: publicModules, roles: publicRoles}: QRCodeMatrix,
   claimedRoles: number,
   areas: readonly number[],
-  neighbors: ModulePaths | undefined,
-  constant: PreparedShapePath | undefined,
-  layer: Layer,
+  tiles: ModulePaths | PreparedShapePath | undefined,
+  [{rects}, layer]: Layer,
   offset: number,
 ): void {
-  const {rects} = layer;
   const modules = arrayStorage.get(publicModules);
   const roles = arrayStorage.get(publicRoles) ?? publicRoles;
+  const neighbors = Array.isArray(tiles) ? (tiles as ModulePaths) : undefined;
+  const constant = neighbors ? undefined : (tiles as PreparedShapePath | undefined);
   const stride = w + 2;
-  const shapedRoles =
-    !neighbors && !constant ? 0 : w === h ? SHAPED_ROLES : RECTANGULAR_SHAPED_ROLES;
+  const shapedRoles = !tiles ? 0 : w === h ? SHAPED_ROLES : RECTANGULAR_SHAPED_ROLES;
   // 0 not drawn, 1 filled, 2 shaped. A light border keeps neighbor reads in bounds.
   const cells = new Uint8Array(stride * (h + 2));
-  if (modules) {
-    for (let y = 0; y < h; y++) {
-      cells.set(modules.subarray(y * w, (y + 1) * w), (y + 1) * stride + 1);
-    }
-  } else {
-    for (let y = 0; y < h; y++) {
-      for (let x = 0, source = y * w, target = (y + 1) * stride + 1; x < w; x++) {
-        cells[target + x] = publicModules[source + x]!;
-      }
-    }
+  for (let y = 0; y < h; y++) {
+    // Typed arrays also copy plain arrays, from matrices built outside the SDK.
+    cells.set(
+      modules ? modules.subarray(y * w, (y + 1) * w) : publicModules.slice(y * w, (y + 1) * w),
+      (y + 1) * stride + 1,
+    );
   }
   if (claimedRoles || shapedRoles) {
     for (let y = 0; y < h; y++) {

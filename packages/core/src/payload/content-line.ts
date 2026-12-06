@@ -1,21 +1,24 @@
 import {getUTF8ByteLength} from '../utf8';
 import {throwInvalidPayload} from './error';
-import {validateText} from './text';
+import {ALLOW_LINE_BREAKS, REQUIRE_CONTENT, validateText} from './text';
 
-/** TEXT (RFC 6350 and RFC 5545) with a non-whitespace character, or empty when allowed. */
-export function textValue(field: string, value: string, allowEmpty = false): string {
-  validateText(field, value, {allowEmpty, requireContent: true, allowLineBreaks: true});
+/**
+ * TEXT (RFC 6350 and RFC 5545) with a non-whitespace character, or empty when `rules` includes
+ * `ALLOW_EMPTY`.
+ */
+export function textValue(field: string, value: string, rules = 0): string {
+  validateText(field, value, REQUIRE_CONTENT | ALLOW_LINE_BREAKS | rules);
   return escapeText(value);
 }
 
 /** TEXT for single-line values (display names, identifiers, email addresses). */
 export function singleLineTextValue(field: string, value: string): string {
-  validateText(field, value, {requireContent: true});
+  validateText(field, value, REQUIRE_CONTENT);
   return escapeText(value);
 }
 
 export function urlValue(field: string, value: string): string {
-  validateText(field, value, {requireContent: true});
+  validateText(field, value, REQUIRE_CONTENT);
   if (/\s/u.test(value)) throwInvalidPayload(field, value, 'URLs must not contain raw whitespace');
   const URLConstructor = (
     globalThis as unknown as {

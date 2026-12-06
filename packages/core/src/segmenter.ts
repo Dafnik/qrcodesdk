@@ -1,15 +1,13 @@
 import {resolveKanjiLookup} from './matrix/kanji';
 import {
   ECI_UTF8_BIT_LENGTH,
-  MODE_ALPHANUMERIC,
-  MODE_KANJI,
-  MODE_NUMERIC,
-  MODE_OCTET,
+  MODES_MAP,
   getCharacterCountBits,
   isAlphanumericCode,
   isNumericPayload,
 } from './matrix/mode';
-import type {QRCodeSegment, QRCodeSegmenter} from './types';
+import type {QRCodeSupportedModeIndicator} from './matrix/types';
+import type {QRCodeEncodingMode, QRCodeSegment, QRCodeSegmenter} from './types';
 import {getUTF8ByteLength} from './utf8';
 
 export type {
@@ -19,16 +17,10 @@ export type {
   QRCodeSegmenterOptions,
 } from './types';
 
-// Mode indexes, in tie-breaking order, with each mode's indicator and name. The indexes are local
-// to the segmenter; elsewhere a mode is identified by its indicator.
-const NUMERIC = 0;
-const ALPHANUMERIC = 1;
-const OCTET = 2;
-const KANJI = 3;
-const MODE_INDICATORS = [MODE_NUMERIC, MODE_ALPHANUMERIC, MODE_OCTET, MODE_KANJI] as const;
-const MODE_NAMES = ['numeric', 'alphanumeric', 'octet', 'kanji'] as const;
-// Numeric groups hold 3 characters and alphanumeric groups 2; other modes are not grouped.
-const GROUP_SIZES = [3, 2, 1, 1] as const;
+// Mode indexes, in tie-breaking order: 0 numeric, 1 alphanumeric, 2 octet, and 3 Kanji. Each
+// index is the bit position of the mode indicator, and the mode names of MODES_MAP are in the same
+// order. The indexes are local to the segmenter; elsewhere a mode is identified by its indicator.
+const MODE_NAMES = /* @__PURE__ */ Object.keys(MODES_MAP) as QRCodeEncodingMode[];
 // State keys are modeIndex * 6 + remainder * 2 + hasUTF8ECI, so 24 slots cover every state.
 const STATE_COUNT = 24;
 
@@ -75,18 +67,18 @@ export const automaticSegmenter: QRCodeSegmenter = (payload, {version, eci, kanj
     const order: number[] = [];
     bitLengths.fill(Infinity);
 
-    for (let modeIndex = NUMERIC; modeIndex <= KANJI; modeIndex++) {
+    for (let modeIndex = 0; modeIndex < 4; modeIndex++) {
       if (
-        modeIndex === NUMERIC
-          ? !isNumeric
-          : modeIndex === ALPHANUMERIC
-            ? !isAlphanumeric
-            : modeIndex === KANJI && !isKanji
+        modeIndex ? (modeIndex === 1 ? !isAlphanumeric : modeIndex === 3 && !isKanji) : !isNumeric
       ) {
         continue;
       }
-      const countBits = getCharacterCountBits(MODE_INDICATORS[modeIndex]!, version);
-      const groupSize = GROUP_SIZES[modeIndex]!;
+      const countBits = getCharacterCountBits(
+        (1 << modeIndex) as QRCodeSupportedModeIndicator,
+        version,
+      );
+      // Numeric groups hold 3 characters and alphanumeric groups 2; other modes are not grouped.
+      const groupSize = modeIndex > 1 ? 1 : 3 - modeIndex;
 
       for (const previousKey of previousOrder) {
         const hasPrevious = previousKey >= 0;
@@ -95,13 +87,13 @@ export const automaticSegmenter: QRCodeSegmenter = (payload, {version, eci, kanj
         const appending = hasPrevious && ((previousKey / 6) | 0) === modeIndex;
         // Characters in the current partial group, a new group starting with this one.
         const remainder = groupSize === 1 ? 0 : appending ? (previousRemainder + 1) % groupSize : 1;
-        const hasUTF8ECI = previousHasUTF8ECI || modeIndex === OCTET;
+        const hasUTF8ECI = previousHasUTF8ECI || modeIndex === 2;
         const characterBits =
-          modeIndex === OCTET
+          modeIndex === 2
             ? octetBits
-            : modeIndex === KANJI
+            : modeIndex === 3
               ? 13
-              : (modeIndex === NUMERIC ? 4 : 6) - (appending && previousRemainder ? 1 : 0);
+              : (modeIndex ? 6 : 4) - (appending && previousRemainder ? 1 : 0);
         const bitLength =
           (hasPrevious ? previousBitLengths[previousKey]! : 0) +
           characterBits +
@@ -109,7 +101,7 @@ export const automaticSegmenter: QRCodeSegmenter = (payload, {version, eci, kanj
             ? 0
             : 4 +
               countBits +
-              (eci && modeIndex === OCTET && !previousHasUTF8ECI ? ECI_UTF8_BIT_LENGTH : 0));
+              (eci && modeIndex === 2 && !previousHasUTF8ECI ? ECI_UTF8_BIT_LENGTH : 0));
         const segmentCount =
           (hasPrevious ? previousSegmentCounts[previousKey]! : 0) + (appending ? 0 : 1);
         const key = modeIndex * 6 + remainder * 2 + +hasUTF8ECI;

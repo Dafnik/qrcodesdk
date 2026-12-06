@@ -18,18 +18,13 @@ export function createImageRenderer(
   options: QRCodeImageRendererOptions | undefined,
   toDataURL: (canvas: HTMLCanvasElement) => string,
 ): QRCodeRenderer<HTMLImageElement> {
-  const accessibility: Required<QRCodeImageAccessibilityOptions> = {
-    alt: options?.accessibility?.alt ?? '',
-    ariaLabel: options?.accessibility?.ariaLabel ?? '',
-    title: options?.accessibility?.title ?? '',
-  };
+  const alt = options?.accessibility?.alt ?? '';
+  const ariaLabel = options?.accessibility?.ariaLabel ?? '';
+  const title = options?.accessibility?.title ?? '';
   const canvasRenderer = QRCodeCanvasRenderer({
     style: options?.style,
     centerImage: options?.centerImage,
-    accessibility: {
-      ariaLabel: accessibility.ariaLabel,
-      title: accessibility.title,
-    },
+    accessibility: {ariaLabel, title},
   });
 
   return (matrix: QRCodeMatrix) => {
@@ -39,34 +34,23 @@ export function createImageRenderer(
     try {
       image.src = toDataURL(canvas);
     } catch (error) {
-      throw toRenderError(error);
+      throw error instanceof QRCodeError
+        ? error
+        : new QRCodeError(
+            'RENDER_FAILED',
+            // Browsers refuse to read the pixels of a canvas tainted by a cross-origin image.
+            error instanceof DOMException && error.name === 'SecurityError'
+              ? 'QR code image rendering requires an origin-clean canvas. Use same-origin or CORS-enabled center images.'
+              : 'QR code image rendering failed',
+            {cause: error},
+          );
     }
     image.width = canvas.width;
     image.height = canvas.height;
-    applyAccessibilityAttributes(image, accessibility);
+    image.alt = alt;
+    if (ariaLabel) image.setAttribute('aria-label', ariaLabel);
+    if (title) image.title = title;
 
     return image;
   };
-}
-
-function applyAccessibilityAttributes(
-  image: HTMLImageElement,
-  options: Required<QRCodeImageAccessibilityOptions>,
-): void {
-  image.alt = options.alt;
-  if (options.ariaLabel) image.setAttribute('aria-label', options.ariaLabel);
-  if (options.title) image.title = options.title;
-}
-
-function toRenderError(error: unknown): QRCodeError {
-  if (error instanceof QRCodeError) return error;
-  // Browsers refuse to read the pixels of a canvas tainted by a cross-origin image.
-  if (error instanceof DOMException && error.name === 'SecurityError') {
-    return new QRCodeError(
-      'RENDER_FAILED',
-      'QR code image rendering requires an origin-clean canvas. Use same-origin or CORS-enabled center images.',
-      {cause: error},
-    );
-  }
-  return new QRCodeError('RENDER_FAILED', 'QR code image rendering failed', {cause: error});
 }

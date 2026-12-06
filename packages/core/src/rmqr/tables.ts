@@ -1,4 +1,4 @@
-import {MODE_ALPHANUMERIC, MODE_NUMERIC, MODE_OCTET} from '../matrix/mode';
+import {getPayloadBitLength} from '../matrix/mode';
 import type {QRCodeSupportedModeIndicator} from '../matrix/types';
 
 /**
@@ -18,91 +18,114 @@ export type QRCodeRMQRLevel = 0 | 1;
 
 export const RMQR_VERSION_COUNT = 32;
 
-// Table 1: symbol sizes.
-const HEIGHTS = [
-  7, 7, 7, 7, 7, 9, 9, 9, 9, 9, 11, 11, 11, 11, 11, 11, 13, 13, 13, 13, 13, 13, 15, 15, 15, 15, 15,
-  17, 17, 17, 17, 17,
-] as const;
-const WIDTHS = [
-  43, 59, 77, 99, 139, 43, 59, 77, 99, 139, 27, 43, 59, 77, 99, 139, 27, 43, 59, 77, 99, 139, 43,
-  59, 77, 99, 139, 43, 59, 77, 99, 139,
-] as const;
-// Table 1: total codewords.
-const TOTAL_CODEWORDS = [
-  13, 21, 32, 44, 68, 21, 33, 49, 66, 99, 15, 31, 47, 67, 89, 132, 21, 41, 60, 85, 113, 166, 51, 74,
-  103, 136, 199, 61, 88, 122, 160, 232,
-] as const;
-// Table 6: data codewords at levels M and H.
-const DATA_CODEWORDS = [
-  [
-    6, 12, 20, 28, 44, 12, 21, 31, 42, 63, 7, 19, 31, 43, 57, 84, 12, 27, 38, 53, 73, 106, 33, 48,
-    67, 88, 127, 39, 56, 78, 100, 152,
-  ],
-  [
-    3, 7, 10, 14, 24, 7, 11, 17, 22, 33, 5, 11, 15, 23, 29, 42, 7, 13, 20, 29, 35, 54, 15, 26, 31,
-    48, 69, 21, 28, 38, 56, 76,
-  ],
-] as const;
-// Table 8: error-correction blocks at levels M and H. Blocks of one version and level hold the same
-// number of error-correction codewords, and their data codewords differ by at most one.
-const BLOCKS = [
-  [1, 1, 1, 1, 1, 1, 1, 1, 1, 2, 1, 1, 1, 1, 2, 2, 1, 1, 1, 2, 2, 3, 1, 1, 2, 2, 3, 1, 2, 2, 3, 4],
-  [1, 1, 1, 1, 2, 1, 1, 2, 2, 3, 1, 1, 2, 2, 2, 3, 1, 1, 2, 2, 3, 4, 2, 2, 3, 4, 5, 2, 2, 3, 4, 6],
-] as const;
-// Table 3: character count indicator bits for numeric, alphanumeric, byte, and Kanji modes.
-const CHARACTER_COUNT_BITS = [
-  [4, 5, 6, 7, 7, 5, 6, 7, 7, 8, 4, 6, 7, 7, 8, 8, 5, 6, 7, 7, 8, 8, 7, 7, 8, 8, 9, 7, 8, 8, 8, 9],
-  [3, 5, 5, 6, 6, 5, 5, 6, 6, 7, 4, 5, 6, 6, 7, 7, 5, 6, 6, 7, 7, 8, 6, 7, 7, 7, 8, 6, 7, 7, 8, 8],
-  [3, 4, 5, 5, 6, 4, 5, 5, 6, 6, 3, 5, 5, 6, 6, 7, 4, 5, 6, 6, 7, 7, 6, 6, 7, 7, 7, 6, 6, 7, 7, 8],
-  [2, 3, 4, 5, 5, 3, 4, 5, 5, 6, 2, 4, 5, 5, 6, 6, 3, 5, 5, 6, 6, 7, 5, 5, 6, 6, 7, 5, 6, 6, 6, 7],
-] as const;
-// Table D.1: center columns of the alignment patterns by symbol width.
-const ALIGNMENT_COLUMNS: Readonly<Record<number, readonly number[]>> = {
-  27: [],
-  43: [21],
-  59: [19, 39],
-  77: [25, 51],
-  99: [23, 49, 75],
-  139: [27, 55, 83, 111],
-};
+// Tables 6 and 8: error-correction codewords per block at levels M and H, each offset by 35, and
+// the blocks at levels M and H. Blocks of one version and level hold the same number of
+// error-correction codewords, and their data codewords differ by at most one.
+// cspell:disable
+const ERROR_CORRECTION_CODEWORDS =
+  '*,/3;,/5;5+/3;3;,193775=5;;93977-19A919399-739AA1?7?=?5;;9=7A?==';
+const BLOCKS = '1111111112111122111223112231223411112112231122231122342234522346';
+// cspell:enable
+
+/**
+ * By version: `[height, width, data codewords at level M, data codewords at level H, character count
+ * bits of numeric, alphanumeric, byte, and Kanji mode, ...alignment pattern columns]`.
+ *
+ * - Table 1 symbol sizes: every height has the widths 43 to 139, and heights 11 and 13 also 27.
+ * - Table 1 total codewords: the data modules in whole codewords. Every module is a data module
+ *   except the edge timing patterns, the finder pattern with its separator, the finder
+ *   sub-pattern, the corner finder sub-patterns, the vertical timing patterns with their
+ *   alignment patterns, and the format information.
+ * - Table 6 data codewords: the total codewords minus the error-correction codewords of the blocks.
+ * - Table 3 character count indicator bits: the fewest bits that count every number of characters
+ *   that fits the data codewords of level M after the mode and character count indicators.
+ * - Table D.1 center columns of the alignment patterns.
+ */
+const VERSIONS = /* @__PURE__ */ (() => {
+  const versions: number[][] = [];
+  for (const height of [7, 9, 11, 13, 15, 17]) {
+    for (const [width, ...columns] of [
+      [27],
+      [43, 21],
+      [59, 19, 39],
+      [77, 25, 51],
+      [99, 23, 49, 75],
+      [139, 27, 55, 83, 111],
+    ]) {
+      if (width! > 27 || height === 11 || height === 13) {
+        const index = versions.length;
+        const total =
+          ((width! - 2) * (height - 2) -
+            (height > 7 ? 102 + +(height > 9) : 88) -
+            columns.length * (height + 6)) >>
+          3;
+        const data = [0, 32].map(
+          (offset) =>
+            total -
+            (ERROR_CORRECTION_CODEWORDS.charCodeAt(offset + index) - 35) * +BLOCKS[offset + index]!,
+        );
+        const countBits = [1, 2, 4, 8].map((mode) => {
+          let bits = 1;
+          while (
+            getPayloadBitLength(mode as QRCodeSupportedModeIndicator, 2 ** bits) <=
+            data[0]! * 8 - 3 - bits
+          ) {
+            bits++;
+          }
+          return bits;
+        });
+        versions.push([height, width!, ...data, ...countBits, ...columns]);
+      }
+    }
+  }
+  return versions;
+})();
 
 export function getRMQRHeight(version: QRCodeRMQRVersionIndex): number {
-  return HEIGHTS[version]!;
+  return VERSIONS[version]![0]!;
 }
 
 export function getRMQRWidth(version: QRCodeRMQRVersionIndex): number {
-  return WIDTHS[version]!;
+  return VERSIONS[version]![1]!;
 }
 
 /** The version name, such as `R7x43`. */
 export function getRMQRVersionName(version: QRCodeRMQRVersionIndex): string {
-  return `R${String(HEIGHTS[version])}x${String(WIDTHS[version])}`;
+  return `R${String(getRMQRHeight(version))}x${String(getRMQRWidth(version))}`;
 }
 
-export function getRMQRTotalCodewords(version: QRCodeRMQRVersionIndex): number {
-  return TOTAL_CODEWORDS[version]!;
+export function getRMQRErrorCorrectionCodewords(
+  version: QRCodeRMQRVersionIndex,
+  level: QRCodeRMQRLevel,
+): number {
+  return ERROR_CORRECTION_CODEWORDS.charCodeAt(level * 32 + version) - 35;
+}
+
+export function getRMQRBlockCount(version: QRCodeRMQRVersionIndex, level: QRCodeRMQRLevel): number {
+  return +BLOCKS[level * 32 + version]!;
 }
 
 export function getRMQRDataCodewords(
   version: QRCodeRMQRVersionIndex,
   level: QRCodeRMQRLevel,
 ): number {
-  return DATA_CODEWORDS[level][version]!;
+  return VERSIONS[version]![2 + level]!;
 }
 
-export function getRMQRBlockCount(version: QRCodeRMQRVersionIndex, level: QRCodeRMQRLevel): number {
-  return BLOCKS[level][version]!;
+export function getRMQRTotalCodewords(version: QRCodeRMQRVersionIndex): number {
+  return (
+    getRMQRDataCodewords(version, 0) +
+    getRMQRErrorCorrectionCodewords(version, 0) * getRMQRBlockCount(version, 0)
+  );
 }
 
 export function getRMQRCharacterCountBits(
   version: QRCodeRMQRVersionIndex,
   mode: QRCodeSupportedModeIndicator,
 ): number {
-  const index =
-    mode === MODE_NUMERIC ? 0 : mode === MODE_ALPHANUMERIC ? 1 : mode === MODE_OCTET ? 2 : 3;
-  return CHARACTER_COUNT_BITS[index][version]!;
+  return VERSIONS[version]![35 - Math.clz32(mode)]!;
 }
 
-export function getRMQRAlignmentColumns(width: number): readonly number[] {
-  return ALIGNMENT_COLUMNS[width]!;
+export function getRMQRAlignmentColumns(version: QRCodeRMQRVersionIndex): readonly number[] {
+  return VERSIONS[version]!.slice(8);
 }

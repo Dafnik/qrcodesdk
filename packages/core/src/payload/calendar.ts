@@ -1,5 +1,6 @@
 import {contentLines, singleLineTextValue, textValue, urlValue} from './content-line';
 import {throwInvalidPayload} from './error';
+import {ALLOW_EMPTY} from './text';
 
 export type QRCodeCalendarPayload = {
   uid: string;
@@ -38,7 +39,7 @@ export function calendarPayload(value: QRCodeCalendarPayload): string {
   ];
   if (value.location !== undefined) lines.push(`LOCATION:${textValue('location', value.location)}`);
   if (value.description !== undefined)
-    lines.push(`DESCRIPTION:${textValue('description', value.description, true)}`);
+    lines.push(`DESCRIPTION:${textValue('description', value.description, ALLOW_EMPTY)}`);
   if (value.url !== undefined) lines.push(`URL:${urlValue('url', value.url)}`);
   lines.push('END:VEVENT', 'END:VCALENDAR');
   return contentLines(lines);

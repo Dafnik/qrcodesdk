@@ -6,10 +6,10 @@ import type {
   QRCodeStandardMatrixOptions,
   QRCodeVersion,
 } from '../types';
-import {ECC_LEVELS_MAP} from './error-correction';
-import {ERROR_CORRECTION_LEVELS, resolveErrorCorrectionLevel} from './error-correction-level';
+import {resolveErrorCorrectionLevel} from './error-correction-level';
 import {getNumberOfAvailableBitsForData} from './get-number-of-available-bits-for-data';
 import {type QRCodeKanjiLookup, resolveKanjiLookup, throwMissingKanji} from './kanji';
+import {MODES_MAP} from './mode';
 import {encodeSingleSegment, getSegmentsBitLength} from './segments';
 import type {QRCodeErrorCorrectionLevelValue, QRCodeResolvedMatrixOptions} from './types';
 
@@ -30,45 +30,39 @@ export function resolveQRCodeMatrixOptions(
   if (mask !== undefined && !(Number.isInteger(mask) && mask >= 0 && mask <= 7)) {
     throwInvalid('mask', 'an integer from 0 to 7', mask);
   }
-  const errorCorrectionLevel =
-    ECC_LEVELS_MAP[
-      ERROR_CORRECTION_LEVELS[resolveErrorCorrectionLevel(options.errorCorrectionLevel)]!
-    ];
+  // The internal values of L, M, Q, and H are 1, 0, 3, and 2: each index with its low bit flipped.
+  const errorCorrectionLevel = (resolveErrorCorrectionLevel(options.errorCorrectionLevel) ^
+    1) as QRCodeErrorCorrectionLevelValue;
   if (options.segmenter !== undefined && typeof options.segmenter !== 'function') {
     throwInvalid('segmenter', 'a function', options.segmenter);
   }
   const kanjiLookup = resolveKanjiLookup(options.kanji);
   if (options.mode === 'kanji' && !kanjiLookup) throwMissingKanji();
 
-  let forcedSegments: QRCodeResolvedMatrixOptions['segments'] | undefined;
-  if (!options.segmenter || (options.mode !== undefined && options.mode !== 'auto')) {
-    forcedSegments = [encodeSingleSegment(payload, options.mode, kanjiLookup)];
-  }
-  const segmentsFor = (version: QRCodeVersion) =>
-    createSegments(options.segmenter!, payload, version, eci, options.kanji, kanjiLookup);
-
-  let resolved: Pick<QRCodeResolvedMatrixOptions, 'segments' | 'version'> | undefined;
-  if (requestedVersion !== undefined) {
-    const segments = forcedSegments ?? segmentsFor(requestedVersion);
-    if (!segmentsFitVersion(segments, requestedVersion, errorCorrectionLevel, eci)) {
-      throw payloadTooLarge({version: requestedVersion});
-    }
-    resolved = {segments, version: requestedVersion};
-  } else {
+  const forced = !options.segmenter || (options.mode !== undefined && options.mode !== 'auto');
+  let segments: QRCodeResolvedMatrixOptions['segments'] | undefined = forced
+    ? [encodeSingleSegment(payload, options.mode, kanjiLookup)]
+    : undefined;
+  let version = requestedVersion ?? 1;
+  for (; ; version++) {
     // Character count indicator widths change at versions 10 and 27.
-    let segments = forcedSegments!;
-    for (let version = 1 as QRCodeVersion; version <= 40 && !resolved; version++) {
-      if (!forcedSegments && (version === 1 || version === 10 || version === 27)) {
-        segments = segmentsFor(version);
-      }
-      if (segmentsFitVersion(segments, version, errorCorrectionLevel, eci)) {
-        resolved = {segments, version};
-      }
+    if (!forced && (requestedVersion || version === 1 || version === 10 || version === 27)) {
+      segments = createSegments(
+        options.segmenter!,
+        payload,
+        version,
+        eci,
+        options.kanji,
+        kanjiLookup,
+      );
     }
-    if (!resolved) throw payloadTooLarge();
+    if (segmentsFitVersion(segments!, version, errorCorrectionLevel, eci)) break;
+    if (requestedVersion || version === 40) {
+      throw payloadTooLarge(requestedVersion ? {version} : undefined);
+    }
   }
 
-  return {...resolved, errorCorrectionLevel, mask, eci};
+  return {segments: segments!, version, errorCorrectionLevel, mask, eci};
 }
 
 export function segmentsFitVersion(
@@ -100,10 +94,10 @@ function createSegments(
     if (
       typeof segmentText !== 'string' ||
       (segmentText === '' && segments.length > 1) ||
-      (mode !== 'numeric' && mode !== 'alphanumeric' && mode !== 'octet' && mode !== 'kanji') ||
+      !Object.keys(MODES_MAP).includes(mode!) ||
       // UTF-8 encoding would replace each half of a split surrogate pair.
-      (isHighSurrogate(text.charCodeAt(text.length - 1)) &&
-        isLowSurrogate(segmentText.charCodeAt(0)))
+      ((text.charCodeAt(text.length - 1) & 0xfc00) === 0xd800 &&
+        (segmentText.charCodeAt(0) & 0xfc00) === 0xdc00)
     ) {
       throw invalidPayload({payload: segmentText, mode});
     }
@@ -113,12 +107,4 @@ function createSegments(
   });
   if (text !== value) throw invalidPayload({payload});
   return encoded;
-}
-
-function isHighSurrogate(code: number): boolean {
-  return code >= 0xd800 && code <= 0xdbff;
-}
-
-function isLowSurrogate(code: number): boolean {
-  return code >= 0xdc00 && code <= 0xdfff;
 }

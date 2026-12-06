@@ -1,4 +1,3 @@
-import {ByteBuffer, pushUint32BE} from './byte-buffer';
 import {type RGBAImage, pixelWords} from './types';
 
 /** Compresses filtered PNG rows into a zlib stream. */
@@ -65,7 +64,7 @@ const scratchBytes = new Uint8Array(scratchWords.buffer);
 export function encodePNG(image: RGBAImage, deflate: Deflate): Uint8Array {
   const {width, height, data} = image;
   const byteWidth = width * 4;
-  const {words} = pixelWords(image);
+  const [, words] = pixelWords(image);
   // The row above the first row reads as zeros.
   const zeros = new Int32Array(width);
   // The row filtered with Sub, Up, Average, and Paeth.
@@ -93,18 +92,23 @@ export function encodePNG(image: RGBAImage, deflate: Deflate): Uint8Array {
     else filtered.set(rowBytes.subarray((filter - 1) * byteWidth, filter * byteWidth), row + 1);
   }
   // 8-bit RGBA, no interlacing.
-  const header = new ByteBuffer(13);
-  pushUint32BE(header, width);
-  pushUint32BE(header, height);
-  header.pushBytes([8, 6, 0, 0, 0]);
+  const header = new Uint8Array(13);
+  writeUint32(header, 0, width);
+  writeUint32(header, 4, height);
+  header.set([8, 6], 8);
   const compressed = deflate(filtered);
   // The signature plus three chunks, each with 12 bytes of length, type, and checksum.
-  const output = new ByteBuffer(SIGNATURE.length + 3 * 12 + 13 + compressed.length);
-  output.pushBytes(SIGNATURE);
-  writeChunk(output, 'IHDR', header.toUint8Array());
-  writeChunk(output, 'IDAT', compressed);
-  writeChunk(output, 'IEND', new Uint8Array(0));
-  return output.toUint8Array();
+  const output = new Uint8Array(SIGNATURE.length + 3 * 12 + 13 + compressed.length);
+  output.set(SIGNATURE);
+  let offset = SIGNATURE.length;
+  for (const [type, chunk] of [
+    ['IHDR', header],
+    ['IDAT', compressed],
+    ['IEND', new Uint8Array(0)],
+  ] as const) {
+    offset = writeChunk(output, offset, type, chunk);
+  }
+  return output;
 }
 
 /** The header fields and ancillary data that decoding needs, with the joined IDAT data. */
@@ -498,13 +502,22 @@ function predict(type: number, left: number, up: number, upLeft: number): number
   return type === 4 ? paethPredictor(left, up, upLeft) : 0;
 }
 
-/** Writes a chunk: its length, type, data, and the checksum of its type and data. */
-function writeChunk(output: ByteBuffer, type: string, data: Uint8Array): void {
+/**
+ * Writes a chunk at `offset`: its length, type, data, and the checksum of its type and data.
+ * Returns the offset after it.
+ */
+function writeChunk(output: Uint8Array, offset: number, type: string, data: Uint8Array): number {
   const typeBytes = Uint8Array.from(type, (character) => character.charCodeAt(0));
-  pushUint32BE(output, data.length);
-  output.pushBytes(typeBytes);
-  output.pushBytes(data);
-  pushUint32BE(output, crc32(data, crc32(typeBytes)));
+  writeUint32(output, offset, data.length);
+  output.set(typeBytes, offset + 4);
+  output.set(data, offset + 8);
+  writeUint32(output, offset + 8 + data.length, crc32(data, crc32(typeBytes)));
+  return offset + 12 + data.length;
+}
+
+/** Writes a big-endian 32-bit integer. */
+function writeUint32(output: Uint8Array, offset: number, value: number): void {
+  output.set([value >>> 24, value >>> 16, value >>> 8, value], offset);
 }
 
 /** Reads bytes, throwing when the range ends past the source. */

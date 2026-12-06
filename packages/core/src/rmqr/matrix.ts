@@ -17,9 +17,9 @@ import {
 } from './tables';
 
 // Format information is XOR-masked differently beside the finder pattern and the finder
-// sub-pattern (ISO/IEC 23941:2022 7.9).
-const FINDER_SIDE_FORMAT_MASK = 0x1fab2;
-const SUB_FINDER_SIDE_FORMAT_MASK = 0x20a7b;
+// sub-pattern (ISO/IEC 23941:2022 7.9). Exported so that the build can inline them.
+export const FINDER_SIDE_FORMAT_MASK = 0x1fab2;
+export const SUB_FINDER_SIDE_FORMAT_MASK = 0x20a7b;
 
 /**
  * Returns the function patterns and module roles of an rMQR version. Callers must copy `modules`
@@ -67,7 +67,7 @@ function buildRMQRBaseMatrix(version: QRCodeRMQRVersionIndex): QRCodeBaseMatrix 
     drawAlignment(set, width - 5, height - 5);
 
     // Vertical timing patterns with a 3x3 alignment pattern at each end.
-    for (const column of getRMQRAlignmentColumns(width)) {
+    for (const column of getRMQRAlignmentColumns(version)) {
       for (let y = 0; y < height; y++) set(column, y, ~y & 1, TIMING_ROLE);
       for (const y of [1, 2, height - 3, height - 2]) {
         set(column - 1, y, 1, TIMING_ROLE);

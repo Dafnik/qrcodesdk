@@ -1,10 +1,8 @@
 import {BitWriter} from './bit-writer';
-import {ByteBuffer, pushASCII, pushUint32LE} from './byte-buffer';
 import {assertRasterDimensions} from './dimensions';
 import {
   MAX_CODE_LENGTH,
   MAX_CODE_LENGTH_CODE_LENGTH,
-  codeLengthCodeCount,
   huffmanCodeLengths,
   reversedCanonicalCodes,
   runLengthCodeLengths,
@@ -13,57 +11,54 @@ import {
 } from './huffman';
 import {type RGBAImage, pixelWords} from './types';
 
-const MAX_DIMENSION = 16_384;
-const LITERAL_CODES = 256;
-const LENGTH_CODES = 24;
-const DISTANCE_CODES = 40;
-const MAX_COPY_LENGTH = 4096;
 // The 40 distance prefix codes reach 2^20, and the first 120 distance codes name nearby pixels.
 const MAX_COPY_DISTANCE = (1 << 20) - 120;
 const WINDOW_MASK = (1 << 20) - 1;
-const MIN_COPY_LENGTH = 3;
 const HASH_BITS = 16;
-const MAX_CHAIN_LENGTH = 32;
 const CODE_LENGTH_ORDER = [17, 18, 0, 1, 2, 3, 4, 5, 16, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15];
+// The shifts of the green, red, blue, and alpha bytes of a pixel, in the order of their codes.
+const CHANNEL_SHIFTS = [8, 16, 0, 24];
 
-type PrefixCode = {readonly codes: Uint16Array; readonly lengths: Uint8Array};
+/** Codes and code lengths of a prefix code. */
+type PrefixCode = readonly [codes: Uint16Array, lengths: Uint8Array];
 
 /**
  * Encodes RGBA pixels as a lossless WebP (VP8L) image. Images with up to 256 colors use the
  * color-indexing transform, and repeated rows become backward references to the row above.
  */
 export function encodeWebP({width, height, data}: RGBAImage): Uint8Array {
-  assertRasterDimensions('WebP', width, height, MAX_DIMENSION);
-  const {bytes, words} = pixelWords({width, height, data});
+  assertRasterDimensions('WebP', width, height, 16_384);
+  const [bytes, words] = pixelWords({width, height, data});
   const [colors, alphaIsUsed] = collectColors(bytes, words);
-  const writer = new BitWriter();
+
+  // A RIFF file with a `WEBP` form and one `VP8L` chunk. The sizes are filled in at the end.
+  const writer = new BitWriter(
+    [...'RIFF    WEBPVP8L    '].map((character) => character.charCodeAt(0)),
+  );
+  // The signature, the image size, whether alpha is used, and version 0.
   writer.write(0x2f, 8);
-  writer.write(width - 1, 14);
-  writer.write(height - 1, 14);
-  writer.write(alphaIsUsed ? 1 : 0, 1);
-  writer.write(0, 3);
+  writer.write((width - 1) | ((height - 1) << 14), 28);
+  writer.write(alphaIsUsed, 4);
 
   let xsize = width;
   let pixels: Int32Array;
   if (colors) {
-    const palette = new Int32Array(new Uint32Array(Array.from(colors)).sort().buffer);
-    // Color-indexing transform. The color table is stored as differences between entries.
-    writer.write(1, 1);
-    writer.write(3, 2);
-    writer.write(palette.length - 1, 8);
-    const table = new Int32Array(palette.length);
-    for (let index = 0; index < palette.length; index++) {
-      table[index] = subtractPixels(palette[index]!, index === 0 ? 0 : palette[index - 1]!);
-    }
-    writeEntropyCodedImage(writer, table, palette.length, false);
+    const palette = new Int32Array(new Uint32Array([...colors]).sort().buffer);
+    // A color-indexing transform. The color table is stored as differences between entries, in
+    // an image without a color cache.
+    writer.write(7 | ((palette.length - 1) << 3), 12);
+    writeEntropyCodedImage(
+      writer,
+      palette.map((color, index) => subtractPixels(color, index && palette[index - 1]!)),
+      palette.length,
+    );
     // Up to 16 colors pack several indices into one pixel.
-    const bits = palette.length <= 2 ? 3 : palette.length <= 4 ? 2 : palette.length <= 16 ? 1 : 0;
+    const bits = palette.length > 16 ? 0 : palette.length > 4 ? 1 : palette.length > 2 ? 2 : 3;
     xsize = (width + (1 << bits) - 1) >> bits;
-    pixels = bundlePixels(bytes, words, width, height, palette, bits);
+    pixels = bundlePixels(bytes, words, width, xsize * height, palette, bits);
   } else {
-    // Subtract-green transform.
-    writer.write(1, 1);
-    writer.write(2, 2);
+    // A subtract-green transform.
+    writer.write(5, 3);
     pixels = new Int32Array(words.length);
     for (let index = 0; index < pixels.length; index++) {
       const pixel = colorAt(bytes, index);
@@ -74,20 +69,20 @@ export function encodeWebP({width, height, data}: RGBAImage): Uint8Array {
         ((pixel - green) & 0xff);
     }
   }
-  writer.write(0, 1);
-  writeEntropyCodedImage(writer, pixels, xsize, true);
+  // No more transforms, no color cache, and one prefix code group for the whole image.
+  writer.write(0, 3);
+  writeEntropyCodedImage(writer, pixels, xsize);
+  writer.write(0, 7);
 
-  const bitstream = writer.finish();
-  const padding = bitstream.length & 1;
-  // A RIFF file with a `WEBP` form and one `VP8L` chunk, padded to an even length.
-  const output = new ByteBuffer(20 + bitstream.length + padding);
-  pushASCII(output, 'RIFF');
-  pushUint32LE(output, 12 + bitstream.length + padding);
-  pushASCII(output, 'WEBPVP8L');
-  pushUint32LE(output, bitstream.length);
-  output.pushBytes(bitstream);
-  if (padding) output.push(0);
-  return output.toUint8Array();
+  // The chunk is padded to an even length.
+  const length = writer.length - 20;
+  if (length & 1) writer.push(0);
+  const result = writer.finish();
+  for (let index = 0; index < 4; index++) {
+    result[4 + index] = (result.length - 8) >> (index * 8);
+    result[16 + index] = length >> (index * 8);
+  }
+  return result;
 }
 
 /**
@@ -97,18 +92,51 @@ export function encodeWebP({width, height, data}: RGBAImage): Uint8Array {
 function collectColors(
   bytes: RGBAImage['data'],
   words: Int32Array,
-): [colors: Set<number> | undefined, alphaIsUsed: boolean] {
+): [colors: Set<number> | undefined, alphaIsUsed: number] {
   let colors: Set<number> | undefined = new Set();
-  let alphaIsUsed = false;
+  let alphaIsUsed = 0;
   for (let index = 0, previous = ~words[0]!; index < words.length; index++) {
     // Pixels repeat in runs, so each run is read once.
     if (words[index] === previous) continue;
     previous = words[index]!;
     const color = colorAt(bytes, index);
-    alphaIsUsed ||= color >>> 24 !== 255;
+    if (color >>> 24 !== 255) alphaIsUsed = 1;
     if (colors && colors.add(color).size > 256) colors = undefined;
   }
   return [colors, alphaIsUsed];
+}
+
+/**
+ * Replaces pixels with palette indices in the green channel of `length` pixels, packing `8 >>
+ * bits` bits each.
+ */
+function bundlePixels(
+  bytes: RGBAImage['data'],
+  words: Int32Array,
+  width: number,
+  length: number,
+  palette: Int32Array,
+  bits: number,
+): Int32Array {
+  const indices = new Map(Array.from(palette, (color, index) => [color, index]));
+  const bundled = new Int32Array(length);
+  let previous = ~words[0]!;
+  let previousIndex = 0;
+  for (let source = 0, target = 0; target < length; source += width) {
+    for (let x = 0; x < width; target++) {
+      // Opaque black with the indices in the green channel.
+      let packed = 0xff000000 | 0;
+      for (let shift = 8; shift < 16 && x < width; shift += 8 >> bits, x++) {
+        if (words[source + x] !== previous) {
+          previous = words[source + x]!;
+          previousIndex = indices.get(colorAt(bytes, source + x))!;
+        }
+        packed |= previousIndex << shift;
+      }
+      bundled[target] = packed;
+    }
+  }
+  return bundled;
 }
 
 /** Returns the pixel at `index` with alpha in the top byte, as a signed integer. */
@@ -128,91 +156,58 @@ function subtractPixels(left: number, right: number): number {
   return ((left | 0x80808080) - (right & 0x7f7f7f7f)) ^ ((left ^ ~right) & 0x80808080);
 }
 
-/** Replaces pixels with palette indices in the green channel, packing `8 >> bits` bits each. */
-function bundlePixels(
-  bytes: RGBAImage['data'],
-  words: Int32Array,
-  width: number,
-  height: number,
-  palette: Int32Array,
-  bits: number,
-): Int32Array {
-  const indices = new Map<number, number>();
-  palette.forEach((color, index) => indices.set(color, index));
-  const xsize = (width + (1 << bits) - 1) >> bits;
-  const bitsPerPixel = 8 >> bits;
-  const bundled = new Int32Array(xsize * height);
-  let previous = ~words[0]!;
-  let previousIndex = 0;
-  for (let source = 0, target = 0; target < bundled.length; source += width) {
-    for (let x = 0; x < width; target++) {
-      // Opaque black with the indices in the green channel.
-      let packed = 0xff000000 | 0;
-      for (let shift = 8; shift < 16 && x < width; shift += bitsPerPixel, x++) {
-        if (words[source + x] !== previous) {
-          previous = words[source + x]!;
-          previousIndex = indices.get(colorAt(bytes, source + x))!;
-        }
-        packed |= previousIndex << shift;
+/** Writes the prefix codes and pixels of an image, after the bits that describe it. */
+function writeEntropyCodedImage(writer: BitWriter, pixels: Int32Array, xsize: number): void {
+  const tokens = findBackwardReferences(pixels, xsize);
+  // The green code also codes the 24 length prefixes, and the distance code has 40 prefixes.
+  const histograms = [280, 256, 256, 256, 40].map((size) => new Uint32Array(size));
+  for (let index = 0; index < tokens.length; index += 2) {
+    const length = tokens[index]!;
+    const value = tokens[index + 1]!;
+    if (length) {
+      histograms[0]![256 + prefixSymbol(length)]!++;
+      histograms[4]![prefixSymbol(value)]!++;
+    } else {
+      for (let code = 0; code < 4; code++) {
+        histograms[code]![(value >>> CHANNEL_SHIFTS[code]!) & 0xff]!++;
       }
-      bundled[target] = packed;
     }
   }
-  return bundled;
+  const codes = histograms.map((histogram) => writePrefixCode(writer, histogram));
+  const writeSymbol = (code: PrefixCode, symbol: number) =>
+    writer.write(code[0][symbol]!, code[1][symbol]!);
+  for (let index = 0; index < tokens.length; index += 2) {
+    const length = tokens[index]!;
+    const value = tokens[index + 1]!;
+    if (length) {
+      writePrefixed(writer, codes[0]!, 256, length);
+      writePrefixed(writer, codes[4]!, 0, value);
+    } else {
+      for (let code = 0; code < 4; code++) {
+        writeSymbol(codes[code]!, (value >>> CHANNEL_SHIFTS[code]!) & 0xff);
+      }
+    }
+  }
 }
 
-function writeEntropyCodedImage(
-  writer: BitWriter,
-  pixels: Int32Array,
-  xsize: number,
-  isMainImage: boolean,
-): void {
-  // No color cache.
-  writer.write(0, 1);
-  // One prefix code group for the whole image.
-  if (isMainImage) writer.write(0, 1);
+/**
+ * The prefix code symbol of a length or distance: small values are their own symbol, and larger
+ * ones use their highest two bits.
+ */
+function prefixSymbol(value: number): number {
+  const offset = value - 1;
+  if (offset < 4) return offset;
+  const highestBit = 31 - Math.clz32(offset);
+  return 2 * highestBit + ((offset >>> (highestBit - 1)) & 1);
+}
 
-  const tokens = findBackwardReferences(pixels, xsize);
-  const green = new Uint32Array(LITERAL_CODES + LENGTH_CODES);
-  const red = new Uint32Array(LITERAL_CODES);
-  const blue = new Uint32Array(LITERAL_CODES);
-  const alpha = new Uint32Array(LITERAL_CODES);
-  const distance = new Uint32Array(DISTANCE_CODES);
-  for (let index = 0; index < tokens.length; index += 2) {
-    const length = tokens[index]!;
-    const value = tokens[index + 1]!;
-    if (length === 0) {
-      green[(value >>> 8) & 0xff]!++;
-      red[(value >>> 16) & 0xff]!++;
-      blue[value & 0xff]!++;
-      alpha[value >>> 24]!++;
-    } else {
-      green[LITERAL_CODES + prefixSymbol(length)]!++;
-      distance[prefixSymbol(value)]!++;
-    }
-  }
-  const greenCode = writePrefixCode(writer, green);
-  const redCode = writePrefixCode(writer, red);
-  const blueCode = writePrefixCode(writer, blue);
-  const alphaCode = writePrefixCode(writer, alpha);
-  const distanceCode = writePrefixCode(writer, distance);
-
-  for (let index = 0; index < tokens.length; index += 2) {
-    const length = tokens[index]!;
-    const value = tokens[index + 1]!;
-    if (length === 0) {
-      writeSymbol(writer, greenCode, (value >>> 8) & 0xff);
-      writeSymbol(writer, redCode, (value >>> 16) & 0xff);
-      writeSymbol(writer, blueCode, value & 0xff);
-      writeSymbol(writer, alphaCode, value >>> 24);
-    } else {
-      const lengthSymbol = prefixSymbol(length);
-      writeSymbol(writer, greenCode, LITERAL_CODES + lengthSymbol);
-      writePrefixExtraBits(writer, lengthSymbol, length);
-      const distanceSymbol = prefixSymbol(value);
-      writeSymbol(writer, distanceCode, distanceSymbol);
-      writePrefixExtraBits(writer, distanceSymbol, value);
-    }
+/** Writes the prefix code symbol of a length or distance, then its extra bits. */
+function writePrefixed(writer: BitWriter, code: PrefixCode, offset: number, value: number): void {
+  const symbol = prefixSymbol(value);
+  writer.write(code[0][offset + symbol]!, code[1][offset + symbol]!);
+  if (symbol > 3) {
+    const bits = (symbol - 2) >> 1;
+    writer.write((value - 1) & ((1 << bits) - 1), bits);
   }
 }
 
@@ -237,7 +232,8 @@ function findBackwardReferences(pixels: Int32Array, xsize: number): number[] {
   };
 
   for (let position = 0; position < count;) {
-    const maxLength = Math.min(MAX_COPY_LENGTH, count - position);
+    // Copies are at most 4096 pixels long.
+    const maxLength = Math.min(4096, count - position);
     let bestLength = 0;
     let bestDistance = 0;
     const consider = (distance: number) => {
@@ -256,9 +252,10 @@ function findBackwardReferences(pixels: Int32Array, xsize: number): number[] {
     if (bestLength < maxLength && position > 0) consider(1);
     if (bestLength < maxLength && position + 1 < count) {
       let candidate = head[hashAt(position)]!;
+      // Follows the hash chain for up to 32 candidates.
       for (
         let steps = 0;
-        candidate >= 0 && position - candidate <= MAX_COPY_DISTANCE && steps < MAX_CHAIN_LENGTH;
+        candidate >= 0 && position - candidate <= MAX_COPY_DISTANCE && steps < 32;
         steps++
       ) {
         consider(position - candidate);
@@ -267,8 +264,13 @@ function findBackwardReferences(pixels: Int32Array, xsize: number): number[] {
       }
     }
 
-    if (bestLength >= MIN_COPY_LENGTH) {
-      tokens.push(bestLength, toDistanceCode(bestDistance, xsize));
+    // Copies need at least 3 pixels.
+    if (bestLength > 2) {
+      // Distance codes 1 and 2 name the pixel above and the pixel to the left.
+      tokens.push(
+        bestLength,
+        bestDistance === xsize ? 1 : bestDistance === 1 ? 2 : bestDistance + 120,
+      );
       for (let offset = 0; offset < bestLength; offset++) insert(position + offset);
       position += bestLength;
     } else {
@@ -280,84 +282,43 @@ function findBackwardReferences(pixels: Int32Array, xsize: number): number[] {
   return tokens;
 }
 
-function toDistanceCode(distance: number, xsize: number): number {
-  // Codes 1 and 2 name the pixel above and the pixel to the left.
-  if (distance === xsize) return 1;
-  if (distance === 1) return 2;
-  return distance + 120;
-}
-
-function prefixSymbol(value: number): number {
-  const offset = value - 1;
-  if (offset < 4) return offset;
-  const highestBit = 31 - Math.clz32(offset);
-  return 2 * highestBit + ((offset >>> (highestBit - 1)) & 1);
-}
-
-function writePrefixExtraBits(writer: BitWriter, symbol: number, value: number): void {
-  if (symbol < 4) return;
-  const bits = (symbol - 2) >> 1;
-  writer.write((value - 1) & ((1 << bits) - 1), bits);
-}
-
-function writeSymbol(writer: BitWriter, code: PrefixCode, symbol: number): void {
-  writer.write(code.codes[symbol]!, code.lengths[symbol]!);
-}
-
 function writePrefixCode(writer: BitWriter, histogram: Uint32Array): PrefixCode {
   const symbols: number[] = [];
   for (let symbol = 0; symbol < histogram.length; symbol++) {
     if (histogram[symbol]! > 0) symbols.push(symbol);
   }
+  const [first = 0, second = 0] = symbols;
 
-  if (symbols.length <= 2 && symbols.every((symbol) => symbol < LITERAL_CODES)) {
-    // Simple code: one symbol takes no bits, two symbols take one bit each.
+  if (symbols.length < 3 && (first | second) < 256) {
+    // A simple code: one symbol takes no bits, two symbols take one bit each. The first symbol
+    // takes 1 or 8 bits.
     const lengths = new Uint8Array(histogram.length);
-    const first = symbols[0] ?? 0;
-    writer.write(1, 1);
-    writer.write(Math.max(symbols.length, 1) - 1, 1);
-    if (first < 2) {
-      writer.write(0, 1);
-      writer.write(first, 1);
-    } else {
-      writer.write(1, 1);
-      writer.write(first, 8);
-    }
-    if (symbols.length === 2) {
-      writer.write(symbols[1]!, 8);
-      lengths[first] = lengths[symbols[1]!] = 1;
+    writer.write(
+      1 | (symbols.length > 1 ? 2 : 0) | (first > 1 ? 4 : 0) | (first << 3),
+      first > 1 ? 11 : 4,
+    );
+    if (symbols.length > 1) {
+      writer.write(second, 8);
+      lengths[first] = lengths[second] = 1;
     }
     return createPrefixCode(lengths);
   }
 
   const lengths = huffmanCodeLengths(histogram, MAX_CODE_LENGTH);
+  // A normal code, whose code lengths are run-length encoded with the code length code.
   writer.write(0, 1);
-  writeCodeLengths(writer, lengths);
-  return createPrefixCode(lengths);
-}
-
-/** Writes code lengths, run-length encoded with the code length code. */
-function writeCodeLengths(writer: BitWriter, lengths: Uint8Array): void {
-  const {tokens, frequencies} = runLengthCodeLengths(lengths, true);
+  const [tokens, frequencies] = runLengthCodeLengths(lengths, true);
   const codeLengthLengths = huffmanCodeLengths(frequencies, MAX_CODE_LENGTH_CODE_LENGTH);
-  const {codes, lengths: codeLengths} = createPrefixCode(codeLengthLengths);
-  writeCodeLengthCode(
-    writer,
-    codeLengthLengths,
-    CODE_LENGTH_ORDER,
-    codeLengthCodeCount(codeLengthLengths, CODE_LENGTH_ORDER),
-  );
+  writeCodeLengthCode(writer, codeLengthLengths, CODE_LENGTH_ORDER);
   // The code lengths cover the whole alphabet.
   writer.write(0, 1);
-  writeCodeLengthTokens(writer, tokens, codes, codeLengths);
+  writeCodeLengthTokens(writer, tokens, ...createPrefixCode(codeLengthLengths));
+  return createPrefixCode(lengths);
 }
 
 function createPrefixCode(lengths: Uint8Array): PrefixCode {
   let used = 0;
-  for (const length of lengths) if (length !== 0) used++;
+  for (const length of lengths) if (length) used++;
   // Decoders read a code with only one symbol without consuming bits.
-  return {
-    codes: reversedCanonicalCodes(lengths),
-    lengths: used === 1 ? new Uint8Array(lengths.length) : lengths,
-  };
+  return [reversedCanonicalCodes(lengths), used > 1 ? lengths : new Uint8Array(lengths.length)];
 }

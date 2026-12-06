@@ -287,17 +287,16 @@ function cubicExtremes(p1: number, p2: number, p3: number): number[] {
   const a = 3 * p1 - 3 * p2 + p3;
   const b = 2 * (p2 - 2 * p1);
   const c = p1;
+  const discriminant = b * b - 4 * a * c;
+  const root = Math.sqrt(discriminant);
   const roots =
     Math.abs(a) < 1e-12
       ? Math.abs(b) < 1e-12
         ? []
         : [-c / b]
-      : (() => {
-          const discriminant = b * b - 4 * a * c;
-          if (discriminant < 0) return [];
-          const root = Math.sqrt(discriminant);
-          return [(-b + root) / (2 * a), (-b - root) / (2 * a)];
-        })();
+      : discriminant < 0
+        ? []
+        : [(-b + root) / (2 * a), (-b - root) / (2 * a)];
   return roots.filter((t) => t > 0 && t < 1);
 }
 

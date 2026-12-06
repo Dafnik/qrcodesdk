@@ -1,24 +1,21 @@
 /**
- * A shortened BCH code over GF(2): `dataBits` data bits followed by `checkBits` check bits, the
- * remainder of dividing by `generator`. The generator includes the 1 bit for the highest degree.
+ * A shortened BCH code over GF(2) with at most 6 data bits, as its generator: the check bits are the
+ * remainder of dividing by it. The generator includes the 1 bit for the highest degree, so its bit
+ * length is one more than the number of check bits.
  */
-export type QRCodeBCHCode = {
-  readonly dataBits: number;
-  readonly checkBits: number;
-  readonly generator: number;
-};
+export type QRCodeBCHCode = number;
 
 /**
  * BCH(15,5) with the generator x^10+x^8+x^5+x^4+x^2+x+1, for the format information of QR and
  * Micro QR codes (JIS X 0510:2004 Appendix C).
  */
-export const BCH_15_5: QRCodeBCHCode = {dataBits: 5, checkBits: 10, generator: 0x537};
+export const BCH_15_5: QRCodeBCHCode = 0x537;
 
 /**
  * BCH(18,6) with the generator x^12+x^11+x^10+x^9+x^8+x^5+x^2+1, for the version information of QR
  * codes (JIS X 0510:2004 Appendix D) and the format information of rMQR codes.
  */
-export const BCH_18_6: QRCodeBCHCode = {dataBits: 6, checkBits: 12, generator: 0x1f25};
+export const BCH_18_6: QRCodeBCHCode = 0x1f25;
 
 /** XOR mask of QR code format information (JIS X 0510:2004 8.9). */
 export const FORMAT_INFORMATION_MASK = 0x5412;
@@ -27,12 +24,13 @@ export const FORMAT_INFORMATION_MASK = 0x5412;
 export const MICRO_FORMAT_INFORMATION_MASK = 0x4445;
 
 /**
- * Returns `value` followed by its BCH check bits. Unlike `calculateECC`, both are plain binary
- * numbers.
+ * Returns `value` (at most 6 bits) followed by its BCH check bits. Unlike `calculateECC`, both are
+ * plain binary numbers.
  */
-export function augmentBCH(value: number, {dataBits, checkBits, generator}: QRCodeBCHCode): number {
+export function augmentBCH(value: number, generator: QRCodeBCHCode): number {
+  const checkBits = 31 - Math.clz32(generator);
   let modulus = value << checkBits;
-  for (let i = dataBits - 1; i >= 0; --i) {
+  for (let i = 5; i >= 0; --i) {
     if ((modulus >> (checkBits + i)) & 1) modulus ^= generator << i;
   }
   return (value << checkBits) | modulus;

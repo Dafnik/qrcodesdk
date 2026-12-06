@@ -1,4 +1,4 @@
-import {resolveTextList, validateText} from './text';
+import {ALLOW_EMPTY, resolveTextList, validateText} from './text';
 
 export type QRCodeEmailPayload = {
   to: string | readonly string[];
@@ -29,7 +29,7 @@ export function emailPayload(value: QRCodeEmailPayload): string {
 
 function queryEntry(name: string, value: string | undefined): string | undefined {
   if (value === undefined) return undefined;
-  validateText(name, value, {allowEmpty: true});
+  validateText(name, value, ALLOW_EMPTY);
   return `${name}=${encodeURIComponent(value)}`;
 }
 
