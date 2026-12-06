@@ -39,8 +39,9 @@ export function toQRCodePathData({rects, tiles}: QRCodeDrawingLayer): string {
     if (command === undefined) {
       command = `m${dx} ${dy}h${width}v${height}h-${width}z`;
       if (cached && commandCount++ < MAX_CACHED_COMMANDS) {
-        const byHeight = (commands[dy]![column] ||= []);
-        (byHeight[height] ||= [])[width] = command;
+        const byColumn = commands[dy]!;
+        const byHeight = byColumn[column] || (byColumn[column] = []);
+        (byHeight[height] || (byHeight[height] = []))[width] = command;
       }
     }
     path += command;

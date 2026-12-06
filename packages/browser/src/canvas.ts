@@ -10,7 +10,7 @@ import type {
   ɵQRCodeDrawing as QRCodeDrawing,
   ɵQRCodeStylePart as QRCodeStylePart,
 } from '@qrcodesdk/core/internal';
-import {ɵcreateCenterImageStore as createCenterImageStore} from '@qrcodesdk/core/internal';
+import {ɵcreateStoredCenterImage as createStoredCenterImage} from '@qrcodesdk/core/internal';
 import {
   ɵcreateQRCodeCenterImagePlacement as createQRCodeCenterImagePlacement,
   ɵcreateQRCodeStyler as createQRCodeStyler,
@@ -21,10 +21,13 @@ declare const canvasCenterImageBrand: unique symbol;
 /** A center image for Canvas and Image output, created with `canvasCenterImage()`. */
 export type QRCodeCanvasCenterImage = {readonly [canvasCenterImageBrand]: true};
 
-const centerImages = createCenterImageStore<{
-  readonly part: QRCodeStylePart;
-  draw(context: CanvasRenderingContext2D, drawing: QRCodeDrawing): void;
-}>();
+const centerImages = new WeakMap<
+  object,
+  {
+    readonly part: QRCodeStylePart;
+    draw(context: CanvasRenderingContext2D, drawing: QRCodeDrawing): void;
+  }
+>();
 export type QRCodeCanvasAccessibilityOptions = {
   readonly ariaLabel?: string;
   readonly title?: string;
@@ -41,7 +44,8 @@ export type QRCodeCanvasOptions = QRCodeCanvasRendererOptions & {
 export function QRCodeCanvasRenderer(
   options?: QRCodeCanvasRendererOptions,
 ): QRCodeRenderer<HTMLCanvasElement> {
-  const centerImage = centerImages.resolve(options?.centerImage);
+  // Omitted and foreign images read as undefined.
+  const centerImage = centerImages.get(options?.centerImage as object);
   const draw = createQRCodeStyler(options?.style, [centerImage?.part]);
   const accessibility = options?.accessibility ? {...options.accessibility} : undefined;
 
@@ -51,7 +55,14 @@ export function QRCodeCanvasRenderer(
     const canvas = document.createElement('canvas');
     canvas.width = drawing.outputWidth;
     canvas.height = drawing.outputHeight;
-    applyAccessibility(canvas, accessibility);
+    const accessibleName = accessibility?.ariaLabel?.trim() || accessibility?.title?.trim();
+    if (accessibleName) {
+      canvas.setAttribute('role', 'img');
+      canvas.setAttribute('aria-label', accessibleName);
+      if (accessibility?.title !== undefined) canvas.title = accessibility.title;
+    } else {
+      canvas.setAttribute('aria-hidden', 'true');
+    }
 
     // A software-backed context rasterizes the same pixels with or without GPU acceleration, so
     // Canvas, PNG, WebP, and GIF output matches across machines. Image renderers read it back.
@@ -80,11 +91,10 @@ export function canvasCenterImage(
   source: CanvasImageSource,
   layout?: QRCodeCenterImageLayout,
 ): QRCodeCanvasCenterImage {
-  const {part, place} = createQRCodeCenterImagePlacement(layout, () => {
-    const {width, height} = getCanvasImageSourceSize(source);
-    return width / height;
-  });
-  return centerImages.create({
+  const {part, place} = createQRCodeCenterImagePlacement(layout, () =>
+    getCanvasImageSourceAspectRatio(source),
+  );
+  return createStoredCenterImage(centerImages, {
     part,
     draw(context, drawing) {
       const {x, y, width, height} = place(drawing);
@@ -93,22 +103,10 @@ export function canvasCenterImage(
   }) as QRCodeCanvasCenterImage;
 }
 
-function applyAccessibility(
-  canvas: HTMLCanvasElement,
-  accessibility: QRCodeCanvasAccessibilityOptions | undefined,
-): void {
-  const accessibleName = accessibility?.ariaLabel?.trim() || accessibility?.title?.trim();
-  if (!accessibleName) {
-    canvas.setAttribute('aria-hidden', 'true');
-    return;
-  }
-  canvas.setAttribute('role', 'img');
-  canvas.setAttribute('aria-label', accessibleName);
-  if (accessibility?.title !== undefined) canvas.title = accessibility.title;
-}
-
-type CanvasImageSourceDimensions = {width: number; height: number};
-function getCanvasImageSourceSize(source: CanvasImageSource): CanvasImageSourceDimensions {
+/** Reads the intrinsic width of an image source divided by its height. */
+function getCanvasImageSourceAspectRatio(source: CanvasImageSource): number {
+  const length = (value: number | SVGAnimatedLength) =>
+    typeof value === 'number' ? value : value.baseVal.value;
   let width: number;
   let height: number;
   if ('naturalWidth' in source) {
@@ -127,16 +125,14 @@ function getCanvasImageSourceSize(source: CanvasImageSource): CanvasImageSourceD
     width = source.displayWidth;
     height = source.displayHeight;
   } else {
-    width = typeof source.width === 'number' ? source.width : source.width.baseVal.value;
-    height = typeof source.height === 'number' ? source.height : source.height.baseVal.value;
+    width = length(source.width);
+    height = length(source.height);
   }
-  if (width <= 0 || height <= 0) throwInvalidImageDimensions();
-  return {width, height};
-}
-
-function throwInvalidImageDimensions(): never {
-  throw new QRCodeError(
-    'INVALID_IMAGE_SOURCE',
-    'QR code canvas image source must have positive intrinsic dimensions before rendering',
-  );
+  if (width <= 0 || height <= 0) {
+    throw new QRCodeError(
+      'INVALID_IMAGE_SOURCE',
+      'QR code canvas image source must have positive intrinsic dimensions before rendering',
+    );
+  }
+  return width / height;
 }

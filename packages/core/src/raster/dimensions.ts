@@ -7,14 +7,12 @@ export function assertRasterDimensions(
   height: number,
   max: number,
 ): void {
-  if (!isDimension(width, max) || !isDimension(height, max)) {
+  if (
+    ![width, height].every((value) => Number.isSafeInteger(value) && value >= 1 && value <= max)
+  ) {
     throw new QRCodeError(
       'RENDER_FAILED',
       `${format} output must be 1 to ${max} pixels wide and high, received ${width} x ${height}`,
     );
   }
-}
-
-function isDimension(value: number, max: number): boolean {
-  return Number.isSafeInteger(value) && value >= 1 && value <= max;
 }

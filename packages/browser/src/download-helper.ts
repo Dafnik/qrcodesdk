@@ -16,14 +16,10 @@ export function downloadQRCode(url: string, filename: string): void {
   link.click();
 }
 
-// Other spellings of an extension that a filename may already end with.
-const EXTENSION_ALIASES: Readonly<Record<string, readonly string[]>> = {'.jpg': ['.jpeg']};
-
+/** Appends the extension unless the filename already ends with it, or with `.jpeg` for `.jpg`. */
 export function ensureExtension(filename: string, extension: string): string {
   const lowercase = filename.toLowerCase();
-  return [extension, ...(EXTENSION_ALIASES[extension] ?? [])].some((candidate) =>
-    lowercase.endsWith(candidate),
-  )
+  return lowercase.endsWith(extension) || (extension === '.jpg' && lowercase.endsWith('.jpeg'))
     ? filename
     : `${filename}${extension}`;
 }

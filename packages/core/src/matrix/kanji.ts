@@ -15,7 +15,8 @@ export function createKanji(lookup: QRCodeKanjiLookup): QRCodeKanji {
 /** Returns the lookup of a `kanji` option and rejects values not created by `createKanji`. */
 export function resolveKanjiLookup(kanji: unknown): QRCodeKanjiLookup | undefined {
   if (kanji === undefined) return undefined;
-  const lookup = typeof kanji === 'object' && kanji !== null ? lookups.get(kanji) : undefined;
+  // `WeakMap#get` returns `undefined` for primitives.
+  const lookup = lookups.get(kanji as object);
   if (!lookup) throwInvalid('kanji', 'the kanji table from @qrcodesdk/core/kanji', kanji);
   return lookup;
 }

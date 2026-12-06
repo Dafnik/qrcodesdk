@@ -65,7 +65,7 @@ export function QRCodeTextRenderer(options?: QRCodeTextRendererOptions): QRCodeR
 
   return (matrix: QRCodeMatrix) => {
     const quietZone = resolveQuietZone(requestedQuietZone, matrix);
-    const {width, height} = calculateQRCodeOutputSize(matrix, {moduleSize, quietZone});
+    const [width, height] = calculateQRCodeOutputSize(matrix, moduleSize, quietZone);
     const data = arrayStorage.get(matrix.modules) ?? matrix.modules;
     // Rows in the quiet zone, and the row after the last in compact layouts, share an empty row.
     const empty = new Uint8Array(width);
@@ -96,18 +96,17 @@ export function QRCodeTextRenderer(options?: QRCodeTextRendererOptions): QRCodeR
 
 type ANSIColor = readonly [red: number, green: number, blue: number];
 
-function ansiColor(code: '38' | '48', [red, green, blue]: ANSIColor): string {
-  return `\u001b[${code};2;${red};${green};${blue}m`;
+/** A 24-bit color escape: `code;2;red;green;blue`. */
+function ansiColor(code: '38' | '48', color: ANSIColor): string {
+  return `\u001b[${code};2;${color.join(';')}m`;
 }
 
 function compositeANSIColor(
-  [red, green, blue, alpha]: readonly [number, number, number, number],
+  color: readonly [number, number, number, number],
   background: ANSIColor,
 ): ANSIColor {
-  const opacity = alpha / 255;
-  return [
-    Math.round(red * opacity + background[0] * (1 - opacity)),
-    Math.round(green * opacity + background[1] * (1 - opacity)),
-    Math.round(blue * opacity + background[2] * (1 - opacity)),
-  ];
+  const opacity = color[3] / 255;
+  return background.map((channel, index) =>
+    Math.round(color[index]! * opacity + channel * (1 - opacity)),
+  ) as unknown as ANSIColor;
 }

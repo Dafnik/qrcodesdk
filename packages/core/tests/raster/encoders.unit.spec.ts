@@ -3,12 +3,7 @@ import {describe, expect, test} from 'vitest';
 
 import {QRCodeError} from '../../src/error';
 import {encodeGIF, resolveGIFTransparencyThreshold} from '../../src/raster/gif';
-import {
-  assignOptimalCodes,
-  createHuffmanTable,
-  encodeJPEG,
-  resolveJPEGOptions,
-} from '../../src/raster/jpeg';
+import {encodeJPEG, optimalHuffmanTable, resolveJPEGOptions} from '../../src/raster/jpeg';
 import type {RGBAImage} from '../../src/raster/types';
 import {encodeWebP} from '../../src/raster/webp';
 
@@ -286,36 +281,44 @@ describe('encodeJPEG', () => {
 
   test('limits Huffman codes to 16 bits without an all-ones code', () => {
     // Fibonacci frequencies make the unlimited Huffman tree as deep as possible.
-    const table = createHuffmanTable();
+    const frequencies = new Float64Array(256);
     for (let symbol = 0, previous = 1, current = 1; symbol < 40; symbol++) {
-      table.frequencies[symbol] = current;
+      frequencies[symbol] = current;
       [previous, current] = [current, previous + current];
     }
-    assignOptimalCodes(table);
+    const table = optimalHuffmanTable(frequencies);
+    const counts = table.slice(0, 16);
+    const symbols = table.slice(16);
 
-    expect(table.counts).toHaveLength(16);
-    expect(table.counts.reduce((sum, count) => sum + count)).toBe(40);
-    expect(new Set(table.symbols).size).toBe(40);
+    expect(counts.reduce((sum, count) => sum + count)).toBe(40);
+    expect(symbols).toHaveLength(40);
+    expect(new Set(symbols).size).toBe(40);
     // The Kraft sum stays below 1, because one code of the longest length is left unused.
-    const kraft = table.counts.reduce((sum, count, index) => sum + count / 2 ** (index + 1), 0);
+    const kraft = counts.reduce((sum, count, index) => sum + count / 2 ** (index + 1), 0);
     expect(kraft).toBeLessThan(1);
-    for (const symbol of table.symbols) {
-      const length = table.lengths[symbol]!;
-      expect(length).toBeLessThanOrEqual(16);
-      expect(table.codes[symbol]).not.toBe(2 ** length - 1);
+    // Canonical codes, ITU T.81 Annex C.
+    const codes = new Map<number, number>();
+    const lengths = new Map<number, number>();
+    for (let length = 1, code = 0, index = 0; length <= 16; length++, code <<= 1) {
+      for (let count = 0; count < counts[length - 1]!; count++, index++) {
+        codes.set(symbols[index]!, code++);
+        lengths.set(symbols[index]!, length);
+      }
+    }
+    for (const symbol of symbols) {
+      const length = lengths.get(symbol)!;
+      expect(codes.get(symbol)).not.toBe(2 ** length - 1);
     }
     // More frequent symbols never get longer codes.
     for (let symbol = 1; symbol < 40; symbol++) {
-      expect(table.lengths[symbol]).toBeLessThanOrEqual(table.lengths[symbol - 1]!);
+      expect(lengths.get(symbol)).toBeLessThanOrEqual(lengths.get(symbol - 1)!);
     }
   });
 
   test('writes 16 code length counts for a table with short codes', () => {
-    const table = createHuffmanTable();
-    table.frequencies[0] = 5;
-    assignOptimalCodes(table);
-    expect(table.counts).toEqual([1, ...Array.from({length: 15}, () => 0)]);
-    expect(table.symbols).toEqual([0]);
+    const frequencies = new Uint32Array(256);
+    frequencies[0] = 5;
+    expect(optimalHuffmanTable(frequencies)).toEqual([1, ...Array.from({length: 15}, () => 0), 0]);
   });
 
   test('stores flat blocks almost exactly at high quality', async () => {

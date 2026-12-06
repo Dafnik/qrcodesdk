@@ -1,14 +1,6 @@
 import {describe, expect, test} from 'vitest';
 
 import {BitWriter} from '../../src/raster/bit-writer';
-import {
-  ByteBuffer,
-  pushASCII,
-  pushUint16BE,
-  pushUint16LE,
-  pushUint32BE,
-  pushUint32LE,
-} from '../../src/raster/byte-buffer';
 import {codeLengthCodeCount, repeatBits, runLengthCodeLengths} from '../../src/raster/huffman';
 
 /** Expands run-length tokens back into code lengths, as a Deflate or VP8L decoder does. */
@@ -42,7 +34,7 @@ describe('runLengthCodeLengths', () => {
   test.each(LENGTHS.flatMap((lengths) => [true, false].map((vp8l) => [lengths, vp8l] as const)))(
     'round-trips %j (VP8L: %s)',
     (lengths, vp8l) => {
-      const {tokens, frequencies} = runLengthCodeLengths(Uint8Array.from(lengths), vp8l);
+      const [tokens, frequencies] = runLengthCodeLengths(Uint8Array.from(lengths), vp8l);
       expect(expand(tokens, vp8l)).toEqual(lengths);
       const counted = new Uint32Array(19);
       for (let index = 0; index < tokens.length; index += 2) counted[tokens[index]!]!++;
@@ -51,12 +43,12 @@ describe('runLengthCodeLengths', () => {
   );
 
   test('repeats the initial length 8 and the last non-zero length only in VP8L', () => {
-    expect(runLengthCodeLengths(Uint8Array.of(8, 8, 8), true).tokens).toEqual([16, 0]);
-    expect(runLengthCodeLengths(Uint8Array.of(8, 8, 8), false).tokens).toEqual([8, 0, 8, 0, 8, 0]);
-    expect(runLengthCodeLengths(Uint8Array.of(4, 0, 0, 4, 4, 4), true).tokens).toEqual([
+    expect(runLengthCodeLengths(Uint8Array.of(8, 8, 8), true)[0]).toEqual([16, 0]);
+    expect(runLengthCodeLengths(Uint8Array.of(8, 8, 8), false)[0]).toEqual([8, 0, 8, 0, 8, 0]);
+    expect(runLengthCodeLengths(Uint8Array.of(4, 0, 0, 4, 4, 4), true)[0]).toEqual([
       4, 0, 0, 0, 0, 0, 16, 0,
     ]);
-    expect(runLengthCodeLengths(Uint8Array.of(4, 0, 0, 4, 4, 4), false).tokens).toEqual([
+    expect(runLengthCodeLengths(Uint8Array.of(4, 0, 0, 4, 4, 4), false)[0]).toEqual([
       4, 0, 0, 0, 0, 0, 4, 0, 4, 0, 4, 0,
     ]);
   });
@@ -72,29 +64,29 @@ describe('runLengthCodeLengths', () => {
   });
 });
 
-describe('ByteBuffer', () => {
-  test('writes integers in either byte order and ASCII text', () => {
-    const output = new ByteBuffer(1);
-    pushUint16LE(output, 0x1234);
-    pushUint16BE(output, 0x1234);
-    pushUint32LE(output, 0x89abcdef);
-    pushUint32BE(output, 0x89abcdef);
-    pushASCII(output, 'RIFF');
-    output.push(0x1ff);
-    expect([...output.toUint8Array()]).toEqual([
-      0x34, 0x12, 0x12, 0x34, 0xef, 0xcd, 0xab, 0x89, 0x89, 0xab, 0xcd, 0xef, 0x52, 0x49, 0x46,
-      0x46, 0xff,
-    ]);
-  });
-});
-
 describe('BitWriter', () => {
   test('writes bits least significant first and pads with zeros', () => {
+    const writer = new BitWriter([0x42, 0x1ff]);
+    expect(writer.write(0b101, 3)).toBe(3);
+    expect(writer.write(0b11, 2)).toBe(5);
+    // Pads to a whole byte, then appends one.
+    expect(writer.write(0, 3)).toBe(0);
+    writer.push(0xaa);
+    expect(writer.write(0x1ff, 9)).toBe(1);
+    expect(writer.write(0, 7)).toBe(0);
+    expect([...writer.finish()]).toEqual([0x42, 0xff, 0b11101, 0xaa, 0xff, 1]);
+  });
+
+  test('flushes no extra byte when the last byte is complete', () => {
     const writer = new BitWriter();
-    writer.write(0b101, 3);
-    writer.write(0b11, 2);
-    writer.writeBytes([0xaa]);
-    writer.write(1, 1);
-    expect([...writer.finish()]).toEqual([0b11101, 0xaa, 1]);
+    writer.write(0xabcd, 16);
+    writer.write(0, 7);
+    expect([...writer.finish()]).toEqual([0xcd, 0xab]);
+  });
+
+  test('grows beyond its initial capacity', () => {
+    const writer = new BitWriter();
+    for (let index = 0; index < 10_000; index++) writer.push(index);
+    expect(writer.finish()).toEqual(Uint8Array.from({length: 10_000}, (_, index) => index));
   });
 });

@@ -1,50 +1,44 @@
 import {throwInvalidPayload} from './error';
 
-export type QRCodeTextRules = {
-  /** Accepts the empty string. Defaults to `false`. */
-  readonly allowEmpty?: boolean;
-  /** Rejects nonempty text without a non-whitespace character. Defaults to `false`. */
-  readonly requireContent?: boolean;
-  /** Accepts CR and LF. Defaults to `false`. */
-  readonly allowLineBreaks?: boolean;
-};
+// The rules of `validateText`, combined with `|`. They are bit flags instead of an options object
+// because every payload helper validates text, so the shorter calls add up.
+/** Accepts the empty string. */
+export const ALLOW_EMPTY = 1;
+/** Rejects nonempty text without a non-whitespace character. */
+export const REQUIRE_CONTENT = 2;
+/** Accepts CR and LF. */
+export const ALLOW_LINE_BREAKS = 4;
 
 // TAB is permitted in text, and CR and LF where line breaks are. All other C0 controls and DEL are
 // rejected.
 // eslint-disable-next-line no-control-regex -- Deliberately reject unsupported controls.
 const CONTROL_REGEXP = /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/u;
+// With the `u` flag, a surrogate pair matches as one code point, so this finds only unpaired ones.
+const UNPAIRED_SURROGATE_REGEXP = /[\ud800-\udfff]/u;
 
 /**
  * Validates a text field of a payload helper: a string without unsupported control characters or
  * unpaired UTF-16 surrogates, which neither UTF-8 nor percent-encoding can represent.
  */
-export function validateText(
-  field: string,
-  value: unknown,
-  {allowEmpty = false, requireContent = false, allowLineBreaks = false}: QRCodeTextRules = {},
-): asserts value is string {
+export function validateText(field: string, value: unknown, rules = 0): asserts value is string {
   if (typeof value !== 'string') throwInvalidPayload(field, value, 'expected text');
   if (value.length === 0) {
-    if (!allowEmpty) throwInvalidPayload(field, value, 'expected nonempty text');
+    if (!(rules & ALLOW_EMPTY)) {
+      throwInvalidPayload(field, value, 'expected nonempty text');
+    }
     return;
   }
-  if (requireContent && !value.trim()) {
+  if (rules & REQUIRE_CONTENT && !value.trim()) {
     throwInvalidPayload(field, value, 'expected non-whitespace text');
   }
   if (CONTROL_REGEXP.test(value)) {
     throwInvalidPayload(field, value, 'unsupported control character');
   }
-  if (!allowLineBreaks && /[\r\n]/.test(value)) {
+  if (!(rules & ALLOW_LINE_BREAKS) && /[\r\n]/.test(value)) {
     throwInvalidPayload(field, value, 'line breaks are not allowed');
   }
-  for (let index = 0; index < value.length; index++) {
-    const code = value.charCodeAt(index);
-    if (code < 0xd800 || code > 0xdfff) continue;
-    const next = value.charCodeAt(index + 1);
-    if (code > 0xdbff || !(next >= 0xdc00 && next <= 0xdfff)) {
-      throwInvalidPayload(field, value, 'unpaired UTF-16 surrogate');
-    }
-    index++;
+  if (UNPAIRED_SURROGATE_REGEXP.test(value)) {
+    throwInvalidPayload(field, value, 'unpaired UTF-16 surrogate');
   }
 }
 

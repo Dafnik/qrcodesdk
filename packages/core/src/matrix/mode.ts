@@ -23,9 +23,8 @@ export const ALPHANUMERIC_CHARACTERS = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ $%*
 // Alphanumeric values by ASCII code, -1 for characters outside the table.
 const ALPHANUMERIC_VALUES = /* @__PURE__ */ createAlphanumericValues();
 const NUMERIC_REGEXP = /^\d*$/;
-const ALPHANUMERIC_REGEXP = /* @__PURE__ */ new RegExp(
-  `^[${ALPHANUMERIC_CHARACTERS.replace(/[-\\\]^]/g, '\\$&')}]*$`,
-);
+// The characters of ALPHANUMERIC_CHARACTERS.
+const ALPHANUMERIC_REGEXP = /^[\dA-Z $%*+\-./:]*$/;
 
 type PackBits = (value: number, bitCount: number) => void;
 /**

@@ -1,4 +1,7 @@
-export {createCenterImageStore as ɵcreateCenterImageStore} from './center-image-store';
+export {
+  createCenterImageStore as ɵcreateCenterImageStore,
+  createStoredCenterImage as ɵcreateStoredCenterImage,
+} from './center-image-store';
 export {createQRCodeStyler as ɵcreateQRCodeStyler} from './drawing/styler';
 export {toQRCodePathData as ɵtoQRCodePathData} from './drawing/path-data';
 export {createQRCodeCenterImagePlacement as ɵcreateQRCodeCenterImagePlacement} from './drawing/center-image';

@@ -17,7 +17,7 @@ import {
   type QRCodeRMQRVersionIndex,
   getRMQRBlockCount,
   getRMQRDataCodewords,
-  getRMQRTotalCodewords,
+  getRMQRErrorCorrectionCodewords,
 } from './tables';
 
 // rMQR error-correction levels in the order of their index.
@@ -55,12 +55,10 @@ function assembleRMQRMatrix(
   segment: QRCodeEncodedSegment,
   dataCodewords: number,
 ): QRCodeMatrix {
-  const blocks = getRMQRBlockCount(version, level);
-  const errorCorrectionCodewords = (getRMQRTotalCodewords(version) - dataCodewords) / blocks;
   const codewords = augmentECCs(
     encodeRMQR(version, segment, dataCodewords),
-    blocks,
-    getGF256GeneratorPolynomial(errorCorrectionCodewords),
+    getRMQRBlockCount(version, level),
+    getGF256GeneratorPolynomial(getRMQRErrorCorrectionCodewords(version, level)),
   );
 
   const {width, height, modules: base, roles, publicRoles} = createRMQRBaseMatrix(version);

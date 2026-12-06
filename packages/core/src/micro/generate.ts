@@ -1,7 +1,6 @@
 import {applyMaskToMatrix} from '../matrix/apply-mask-to-matrix';
 import {calculateECC} from '../matrix/calculate-ecc';
 import {getGF256GeneratorPolynomial} from '../matrix/error-correction';
-import {ERROR_CORRECTION_LEVELS} from '../matrix/error-correction-level';
 import {generateQRCodeMatrix} from '../matrix/generate-qrcode-matrix';
 import {toPublicArray} from '../matrix/public-array';
 import {resolveSymbolInput} from '../matrix/symbol-segment';
@@ -28,7 +27,6 @@ import {
 
 // Micro QR masks 0-3 are the standard QR masks 1, 4, 6, and 7 (ISO/IEC 18004:2015 Table 10).
 const STANDARD_MASKS = [1, 4, 6, 7] as const satisfies readonly QRCodeMask[];
-const MICRO_MASKS = [0, 1, 2, 3] as const satisfies readonly QRCodeMicroMask[];
 
 /**
  * Generates the smallest Micro QR code that holds the payload, or the requested version. Falls back
@@ -41,13 +39,7 @@ export function generateMicroQRCodeMatrix(
   requestedMask: QRCodeMicroMask | undefined,
   fallback: boolean,
 ): QRCodeMatrix {
-  const {segment, level} = resolveSymbolInput(
-    payload,
-    options,
-    'Micro QR',
-    ERROR_CORRECTION_LEVELS,
-    'L, M, Q, or H',
-  );
+  const {segment, level} = resolveSymbolInput(payload, options, 'Micro QR');
 
   let supportsLevel = false;
   for (const version of requestedVersion ? [requestedVersion] : MICRO_VERSION_NUMBERS) {
@@ -106,13 +98,13 @@ function assembleMicroQRCodeMatrix(
     applyMaskToMatrix(bestModules, roles, size, STANDARD_MASKS[requestedMask]);
   } else {
     let bestScore = -1;
-    for (const mask of MICRO_MASKS) {
-      const candidate = applyMaskToMatrix(unmasked.slice(), roles, size, STANDARD_MASKS[mask]);
+    for (let mask = 0; mask < 4; mask++) {
+      const candidate = applyMaskToMatrix(unmasked.slice(), roles, size, STANDARD_MASKS[mask]!);
       const score = evaluateMicroMatrix(candidate, size);
       if (score > bestScore) {
         bestScore = score;
         bestModules = candidate;
-        bestMask = mask;
+        bestMask = mask as QRCodeMicroMask;
       }
     }
   }

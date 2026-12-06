@@ -1,7 +1,7 @@
 import {contentLines, singleLineTextValue, textValue, urlValue} from './content-line';
 import {throwInvalidPayload} from './error';
 import {resolvePhoneNumber} from './phone';
-import {validateObject} from './text';
+import {ALLOW_EMPTY, validateObject} from './text';
 
 export type QRCodeVCardName = {
   familyName?: string;
@@ -78,23 +78,23 @@ export function vcardPayload(value: QRCodeVCardPayload): string {
     validateObject(field, phone);
     const number = resolvePhoneNumber(`${field}.number`, phone.number, true);
     const type = typeParameter(phone.type, ['home', 'work', 'cell', 'fax'], `${field}.type`);
-    lines.push(`TEL${type ? `;TYPE=${type}` : ''}:${number}`);
+    lines.push(`TEL${type}:${number}`);
   });
   value.emails?.forEach((email, index) => {
     const field = `emails[${index}]`;
     validateObject(field, email);
-    const type = typeParameter(email.type, ['home', 'work'], `${field}.type`);
+    const type = typeParameter(email.type, ['home', 'work'], `${field}.type`, ',');
     const address = singleLineTextValue(`${field}.address`, email.address);
-    lines.push(`EMAIL;TYPE=INTERNET${type ? `,${type}` : ''}:${address}`);
+    lines.push(`EMAIL;TYPE=INTERNET${type}:${address}`);
   });
   value.addresses?.forEach((address, index) => {
     const field = `addresses[${index}]`;
     validateObject(field, address);
     const type = typeParameter(address.type, ['home', 'work'], `${field}.type`);
-    lines.push(`ADR${type ? `;TYPE=${type}` : ''}:${structured(address, ADDRESS_FIELDS, field)}`);
+    lines.push(`ADR${type}:${structured(address, ADDRESS_FIELDS, field)}`);
   });
   if (value.url !== undefined) lines.push(`URL:${urlValue('url', value.url)}`);
-  if (value.note !== undefined) lines.push(`NOTE:${textValue('note', value.note, true)}`);
+  if (value.note !== undefined) lines.push(`NOTE:${textValue('note', value.note, ALLOW_EMPTY)}`);
   lines.push('END:VCARD');
   return contentLines(lines);
 }
@@ -106,7 +106,7 @@ function structured<T extends object>(value: T, keys: readonly (keyof T)[], fiel
     const component = value[key] as string | undefined;
     if (component === undefined) return '';
     // textValue rejects whitespace-only components, so any non-empty component has content.
-    const escaped = textValue(`${field}.${String(key)}`, component, true);
+    const escaped = textValue(`${field}.${String(key)}`, component, ALLOW_EMPTY);
     if (component !== '') hasContent = true;
     return escaped;
   });
@@ -115,13 +115,17 @@ function structured<T extends object>(value: T, keys: readonly (keyof T)[], fiel
   return components.join(';');
 }
 
-/** Returns the uppercase vCard TYPE value, or `undefined` when no type was supplied. */
+/**
+ * Returns `prefix` and the uppercase vCard TYPE value, or the empty string when no type was
+ * supplied.
+ */
 function typeParameter(
   value: string | undefined,
   allowed: readonly string[],
   field: string,
-): string | undefined {
-  if (value === undefined) return undefined;
+  prefix = ';TYPE=',
+): string {
+  if (value === undefined) return '';
   if (!allowed.includes(value)) throwInvalidPayload(field, value, 'unsupported property type');
-  return value.toUpperCase();
+  return prefix + value.toUpperCase();
 }

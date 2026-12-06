@@ -29,20 +29,23 @@ export function resolveQuietZone(quietZone: number | undefined, matrix: QRCodeMa
 }
 
 /** Output dimensions in pixels, including the quiet zone. */
-export type QRCodeOutputSize = {readonly width: number; readonly height: number};
+export type QRCodeOutputSize = readonly [width: number, height: number];
 
 export function calculateQRCodeOutputSize(
   matrix: QRCodeMatrix,
-  style: Required<QRCodeTextStyle>,
+  moduleSize: number,
+  quietZone: number,
 ): QRCodeOutputSize {
-  const width = style.moduleSize * (matrix.width + 2 * style.quietZone);
-  const height = style.moduleSize * (matrix.height + 2 * style.quietZone);
-  for (const value of [width, height]) {
+  const size = [
+    moduleSize * (matrix.width + 2 * quietZone),
+    moduleSize * (matrix.height + 2 * quietZone),
+  ] as const;
+  for (const value of size) {
     if (!Number.isSafeInteger(value) || value <= 0) {
       throwInvalid('dimensions', 'positive safe integers', value);
     }
   }
-  return {width, height};
+  return size;
 }
 
 /** Reads the channels of a color that `resolveColor` validated. */

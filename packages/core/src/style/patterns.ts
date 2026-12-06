@@ -1,4 +1,4 @@
-import type {QRCodeDrawLayer} from '../drawing/types';
+import type {QRCodeDrawLayer, QRCodeStylePart} from '../drawing/types';
 import {
   ALIGNMENT_CENTER_ROLE,
   ALIGNMENT_RING_ROLE,
@@ -20,13 +20,7 @@ import type {
   QRCodeShape,
   QRCodeShapePiece,
 } from '../types';
-import {
-  fromShapePiece,
-  toAlignmentStyle,
-  toFinderStyle,
-  toModulePattern,
-  toShapePiece,
-} from './brand';
+import type {ModulePaths} from './brand';
 
 export type QRCodeRoundedShapeOptions = {
   /** Module corner radius from 0 to 1. Finder and alignment pieces scale it to their size. */
@@ -48,6 +42,8 @@ export type QRCodeAlignmentOptions = {
 };
 
 type Radii = readonly [topLeft: number, topRight: number, bottomRight: number, bottomLeft: number];
+/** A prepared path that is also its public, branded shape piece. */
+type Piece = PreparedShapePath & QRCodeShapePiece;
 
 // Corners a shape may round: top left 1, top right 2, bottom right 4, bottom left 8.
 const ALL_CORNERS = 0b1111;
@@ -71,23 +67,23 @@ export function circle(options?: QRCodeCircleShapeOptions): QRCodeShape {
     throwInvalid('circle.size', 'a number from 0.001 to 1', size);
   }
   const offset = (1 - size) / 2;
-  let dot: QRCodeShapePiece | undefined;
-  let finderRing: QRCodeShapePiece | undefined;
-  let finderCenter: QRCodeShapePiece | undefined;
-  let alignmentRing: QRCodeShapePiece | undefined;
-  const module = () => (dot ??= toShapePiece(circlePath(size, offset)));
+  let dot: Piece | undefined;
+  let finderRing: Piece | undefined;
+  let finderCenter: Piece | undefined;
+  let alignmentRing: Piece | undefined;
+  const module = () => (dot ??= circlePath(size, offset));
   return {
     get module() {
       return module();
     },
     get finderRing() {
-      return (finderRing ??= toShapePiece(circlePath(7, 0, true)));
+      return (finderRing ??= circlePath(7, 0, true));
     },
     get finderCenter() {
-      return (finderCenter ??= toShapePiece(circlePath(3)));
+      return (finderCenter ??= circlePath(3));
     },
     get alignmentRing() {
-      return (alignmentRing ??= toShapePiece(circlePath(5, 0, true)));
+      return (alignmentRing ??= circlePath(5, 0, true));
     },
     get alignmentCenter() {
       return module();
@@ -98,7 +94,7 @@ export function circle(options?: QRCodeCircleShapeOptions): QRCodeShape {
 /** Draws the finder patterns with their own shapes and color. */
 export function finder(options?: QRCodeFinderOptions): QRCodeFinderStyle {
   const {ring, center, color} = resolvePartOptions('finder', options, 'finderRing', 'finderCenter');
-  return toFinderStyle((context) => {
+  const part: QRCodeStylePart = (context) => {
     context.claimRoles(FINDER_RING_ROLE, FINDER_CENTER_ROLE);
     const {width, height, roles} = context.matrix;
     const layer = context.layer(color);
@@ -121,7 +117,8 @@ export function finder(options?: QRCodeFinderOptions): QRCodeFinderStyle {
       drawPattern(layer, ring, x, y, 7);
       drawPattern(layer, center, x + 2, y + 2, 3);
     }
-  });
+  };
+  return part as unknown as QRCodeFinderStyle;
 }
 
 /** Draws the alignment patterns with their own shapes and color. */
@@ -132,7 +129,7 @@ export function alignment(options?: QRCodeAlignmentOptions): QRCodeAlignmentStyl
     'alignmentRing',
     'alignmentCenter',
   );
-  return toAlignmentStyle((context) => {
+  const part: QRCodeStylePart = (context) => {
     context.claimRoles(ALIGNMENT_RING_ROLE, ALIGNMENT_CENTER_ROLE);
     const {width, roles} = context.matrix;
     const layer = context.layer(color);
@@ -144,7 +141,8 @@ export function alignment(options?: QRCodeAlignmentOptions): QRCodeAlignmentStyl
       drawPattern(layer, ring, x - 2, y - 2, 5);
       drawPattern(layer, center, x, y, 1);
     }
-  });
+  };
+  return part as unknown as QRCodeAlignmentStyle;
 }
 
 function resolvePartOptions<Ring extends keyof QRCodeShape, Center extends keyof QRCodeShape>(
@@ -162,8 +160,8 @@ function resolvePartOptions<Ring extends keyof QRCodeShape, Center extends keyof
   const color =
     options?.color === undefined ? undefined : resolveColor(`${name}.color`, options.color);
   return {
-    ring: fromShapePiece(options?.ring?.[ringKey]),
-    center: fromShapePiece(options?.center?.[centerKey]),
+    ring: options?.ring?.[ringKey] as unknown as PreparedShapePath | undefined,
+    center: options?.center?.[centerKey] as unknown as PreparedShapePath | undefined,
     color,
   };
 }
@@ -204,73 +202,59 @@ function roundedShape(
   };
 
   let module: QRCodeModulePattern | undefined;
-  let finderRing: QRCodeShapePiece | undefined;
-  let finderCenter: QRCodeShapePiece | undefined;
-  let alignmentRing: QRCodeShapePiece | undefined;
-  let alignmentCenter: QRCodeShapePiece | undefined;
+  let finderRing: Piece | undefined;
+  let finderCenter: Piece | undefined;
+  let alignmentRing: Piece | undefined;
+  let alignmentCenter: Piece | undefined;
   return {
     get module() {
-      return (module ??= toModulePattern(
-        Array.from({length: 16}, (_, mask) => {
-          const left = mask & 1;
-          const right = mask & 2;
-          const top = mask & 4;
-          const bottom = mask & 8;
-          const free = [!left && !top, !right && !top, !right && !bottom, !left && !bottom].map(
-            (isFree, corner) => isFree && radius > 0 && ((corners >> corner) & 1) === 1,
-          );
-          if (!free.includes(true)) return undefined;
-          // Two rounded corners on one side share it, so each can use at most half of it.
-          const at = (corner: number) =>
-            !free[corner]
-              ? 0
-              : free[(corner + 1) % 4] || free[(corner + 3) % 4]
-                ? Math.min(radius, 0.5)
-                : radius;
-          return path((p) => roundedRect(p, 0, 1, [at(0), at(1), at(2), at(3)]));
-        }),
-      ));
+      return (module ??= Array.from({length: 16}, (_, mask) => {
+        const left = mask & 1;
+        const right = mask & 2;
+        const top = mask & 4;
+        const bottom = mask & 8;
+        const free = [!left && !top, !right && !top, !right && !bottom, !left && !bottom].map(
+          (isFree, corner) => isFree && radius > 0 && ((corners >> corner) & 1) === 1,
+        );
+        if (!free.includes(true)) return undefined;
+        // Two rounded corners on one side share it, so each can use at most half of it.
+        const at = (corner: number) =>
+          !free[corner]
+            ? 0
+            : free[(corner + 1) % 4] || free[(corner + 3) % 4]
+              ? Math.min(radius, 0.5)
+              : radius;
+        return roundedPath(1, [at(0), at(1), at(2), at(3)]);
+      }) satisfies ModulePaths as unknown as QRCodeModulePattern);
     },
     get finderRing() {
-      return (finderRing ??= toShapePiece(
-        ringPath(7, cornerRadii(radius * 2.8), cornerRadii(Math.max(0, radius * 2.8 - 1))),
+      return (finderRing ??= roundedPath(
+        7,
+        cornerRadii(radius * 2.8),
+        cornerRadii(Math.max(0, radius * 2.8 - 1)),
       ));
     },
     get finderCenter() {
-      return (finderCenter ??= toShapePiece(
-        path((p) => roundedRect(p, 0, 3, cornerRadii(radius * 1.2))),
-      ));
+      return (finderCenter ??= roundedPath(3, cornerRadii(radius * 1.2)));
     },
     get alignmentRing() {
-      return (alignmentRing ??= toShapePiece(
-        ringPath(5, cornerRadii(radius * 2), cornerRadii(Math.max(0, radius * 2 - 1))),
+      return (alignmentRing ??= roundedPath(
+        5,
+        cornerRadii(radius * 2),
+        cornerRadii(Math.max(0, radius * 2 - 1)),
       ));
     },
     get alignmentCenter() {
-      return (alignmentCenter ??= toShapePiece(
-        path((p) =>
-          roundedRect(
-            p,
-            0,
-            1,
-            cornerRadii(corners === ALL_CORNERS ? Math.min(radius, 0.5) : radius),
-          ),
-        ),
+      return (alignmentCenter ??= roundedPath(
+        1,
+        cornerRadii(corners === ALL_CORNERS ? Math.min(radius, 0.5) : radius),
       ));
     },
   };
 }
 
-/** A square ring of `size` modules with a hole one module inside it. */
-function ringPath(size: number, outer: Radii, inner: Radii): PreparedShapePath {
-  return path((p) => {
-    roundedRect(p, 0, size, outer);
-    roundedRect(p, 1, size - 2, inner);
-  });
-}
-
 /** Two semicircles draw a circle; a ring adds a second, inset circle. */
-function circlePath(size: number, offset = 0, ring = false): PreparedShapePath {
+function circlePath(size: number, offset = 0, ring = false): Piece {
   const endX = round(offset + size / 2);
   const top = round(offset);
   const diameter = round(offset + size) - top;
@@ -278,7 +262,7 @@ function circlePath(size: number, offset = 0, ring = false): PreparedShapePath {
     `m${format(x, y)}a${format(radius, radius, 0, 0, 1, 0, diameter)}a${format(radius, radius, 0, 0, 1, 0, -diameter)}z`;
   const data =
     subpath(endX, top, size / 2, diameter) + (ring ? subpath(0, 1, (size - 2) / 2, size - 2) : '');
-  return {data, endX, endY: top + (ring ? 1 : 0)};
+  return {data, endX, endY: top + (ring ? 1 : 0)} as Piece;
 }
 
 function round(value: number): number {
@@ -301,114 +285,112 @@ function format(...values: number[]): string {
   return joined;
 }
 
-type PathBuilder = {
-  move(x: number, y: number): void;
-  line(x: number, y: number): void;
-  corner(cornerX: number, cornerY: number, x: number, y: number): void;
-  close(): void;
-};
 type Point = readonly [x: number, y: number];
 
 /**
- * Builds relative path data, tracking rounded positions so rounding never accumulates. Quarter
- * circles around one center merge into as few arcs as possible.
+ * Builds the relative path data of a clockwise `size` square at the origin with per-corner radii.
+ * With `inner` radii, it adds a hole one module inside it, which makes a ring. Rounded positions
+ * are tracked so rounding never accumulates, and quarter circles around one center merge into as
+ * few arcs as possible.
  */
-function path(build: (builder: PathBuilder) => void): PreparedShapePath {
+function roundedPath(size: number, outer: Radii, inner?: Radii): Piece {
   let data = '';
   let currentX = 0;
   let currentY = 0;
   let startX = 0;
   let startY = 0;
-  let arc: {centerX: number; centerY: number; radius: number; ends: Point[]} | undefined;
+  // The pending arc: its center, radius, and the unrounded end of each quarter circle.
+  let arcX = 0;
+  let arcY = 0;
+  let arcRadius = 0;
+  let ends: Point[] | undefined;
   const to = (x: number, y: number) => {
     currentX = round(x);
     currentY = round(y);
   };
-  const end = (): Point => arc?.ends[arc.ends.length - 1] ?? [currentX, currentY];
+  const end = (): Point => (ends ? ends[ends.length - 1]! : [currentX, currentY]);
   const flushArc = () => {
-    if (!arc) return;
-    const {radius, ends} = arc;
-    arc = undefined;
+    if (!ends) return;
+    const arcEnds = ends;
+    ends = undefined;
     const arcTo = ([x, y]: Point, largeArc: number) => {
-      data += `a${format(radius, radius, 0, largeArc, 1, round(x) - currentX, round(y) - currentY)}`;
+      data += `a${format(arcRadius, arcRadius, 0, largeArc, 1, round(x) - currentX, round(y) - currentY)}`;
       to(x, y);
     };
     // A full circle needs two arcs because one arc cannot end where it starts.
-    if (ends.length === 4) {
-      arcTo(ends[1]!, 0);
-      arcTo(ends[3]!, 0);
+    if (arcEnds.length === 4) {
+      arcTo(arcEnds[1]!, 0);
+      arcTo(arcEnds[3]!, 0);
     } else {
-      arcTo(ends[ends.length - 1]!, ends.length === 3 ? 1 : 0);
+      arcTo(arcEnds[arcEnds.length - 1]!, arcEnds.length === 3 ? 1 : 0);
     }
   };
-  build({
-    move(x, y) {
+  const move = (x: number, y: number) => {
+    flushArc();
+    data += `m${format(round(x) - currentX, round(y) - currentY)}`;
+    to(x, y);
+    startX = currentX;
+    startY = currentY;
+  };
+  const line = (x: number, y: number) => {
+    const [fromX, fromY] = end();
+    if (round(x) === round(fromX) && round(y) === round(fromY)) return;
+    flushArc();
+    const deltaX = round(x) - currentX;
+    const deltaY = round(y) - currentY;
+    data +=
+      deltaY === 0
+        ? `h${format(deltaX)}`
+        : deltaX === 0
+          ? `v${format(deltaY)}`
+          : `l${format(deltaX, deltaY)}`;
+    to(x, y);
+  };
+  // Clockwise quarter circle from the current point to (x, y), bending toward the corner.
+  const corner = (cornerX: number, cornerY: number, x: number, y: number) => {
+    const [fromX, fromY] = end();
+    const centerX = fromX + x - cornerX;
+    const centerY = fromY + y - cornerY;
+    const radius = round(Math.abs(x - centerX) + Math.abs(y - centerY));
+    if (
+      ends &&
+      arcRadius === radius &&
+      round(arcX) === round(centerX) &&
+      round(arcY) === round(centerY)
+    ) {
+      ends.push([x, y]);
+    } else {
       flushArc();
-      data += `m${format(round(x) - currentX, round(y) - currentY)}`;
-      to(x, y);
-      startX = currentX;
-      startY = currentY;
-    },
-    line(x, y) {
-      const [fromX, fromY] = end();
-      if (round(x) === round(fromX) && round(y) === round(fromY)) return;
-      flushArc();
-      const deltaX = round(x) - currentX;
-      const deltaY = round(y) - currentY;
-      data +=
-        deltaY === 0
-          ? `h${format(deltaX)}`
-          : deltaX === 0
-            ? `v${format(deltaY)}`
-            : `l${format(deltaX, deltaY)}`;
-      to(x, y);
-    },
-    // Clockwise quarter circle from the current point to (x, y), bending toward the corner.
-    corner(cornerX, cornerY, x, y) {
-      const [fromX, fromY] = end();
-      const centerX = fromX + x - cornerX;
-      const centerY = fromY + y - cornerY;
-      const radius = round(Math.abs(x - centerX) + Math.abs(y - centerY));
-      if (
-        arc &&
-        arc.radius === radius &&
-        round(arc.centerX) === round(centerX) &&
-        round(arc.centerY) === round(centerY)
-      ) {
-        arc.ends.push([x, y]);
-      } else {
-        flushArc();
-        arc = {centerX, centerY, radius, ends: [[x, y]]};
-      }
-    },
-    close() {
-      flushArc();
-      data += 'z';
-      currentX = startX;
-      currentY = startY;
-    },
-  });
-  return {data, endX: currentX, endY: currentY};
-}
-
-/** Adds a clockwise square at (offset, offset) with per-corner radii. */
-function roundedRect(
-  p: PathBuilder,
-  offset: number,
-  size: number,
-  [topLeft, topRight, bottomRight, bottomLeft]: Radii,
-): void {
-  const end = offset + size;
-  p.move(offset + topLeft, offset);
-  p.line(end - topRight, offset);
-  if (topRight) p.corner(end, offset, end, offset + topRight);
-  p.line(end, end - bottomRight);
-  if (bottomRight) p.corner(end, end, end - bottomRight, end);
-  p.line(offset + bottomLeft, end);
-  if (bottomLeft) p.corner(offset, end, offset, end - bottomLeft);
-  if (topLeft) {
-    p.line(offset, offset + topLeft);
-    p.corner(offset, offset, offset + topLeft, offset);
-  }
-  p.close();
+      arcX = centerX;
+      arcY = centerY;
+      arcRadius = radius;
+      ends = [[x, y]];
+    }
+  };
+  // Adds a clockwise square at (offset, offset).
+  const square = (
+    offset: number,
+    size: number,
+    [topLeft, topRight, bottomRight, bottomLeft]: Radii,
+  ) => {
+    const end = offset + size;
+    move(offset + topLeft, offset);
+    line(end - topRight, offset);
+    if (topRight) corner(end, offset, end, offset + topRight);
+    line(end, end - bottomRight);
+    if (bottomRight) corner(end, end, end - bottomRight, end);
+    line(offset + bottomLeft, end);
+    if (bottomLeft) corner(offset, end, offset, end - bottomLeft);
+    if (topLeft) {
+      line(offset, offset + topLeft);
+      corner(offset, offset, offset + topLeft, offset);
+    }
+    flushArc();
+    data += 'z';
+    currentX = startX;
+    currentY = startY;
+  };
+  square(0, size, outer);
+  if (inner) square(1, size - 2, inner);
+  return {data, endX: currentX, endY: currentY} as Piece;
 }

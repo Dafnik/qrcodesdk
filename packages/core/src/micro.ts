@@ -1,4 +1,4 @@
-import {createSymbol} from './matrix/symbol';
+import type {QRCodeMatrixGenerator} from './matrix/types';
 import {generateMicroQRCodeMatrix} from './micro/generate';
 import {
   MICRO_VERSION_NUMBERS,
@@ -43,7 +43,9 @@ export function microQR(options?: QRCodeMicroOptions): QRCodeSymbol {
   }
   if (typeof fallback !== 'boolean') throwInvalid('microQR.fallback', 'a boolean', fallback);
 
-  return createSymbol((payload, matrixOptions) =>
-    generateMicroQRCodeMatrix(payload, matrixOptions, versionNumber, mask, fallback),
-  );
+  // The symbol is its generator, so it works across installations of core and unused generators
+  // stay tree-shakeable.
+  const generate: QRCodeMatrixGenerator = (payload, matrixOptions) =>
+    generateMicroQRCodeMatrix(payload, matrixOptions, versionNumber, mask, fallback);
+  return generate as unknown as QRCodeSymbol;
 }

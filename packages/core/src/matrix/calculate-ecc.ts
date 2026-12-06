@@ -1,4 +1,4 @@
-import {getGF256LookupTables} from './error-correction';
+import {GF256_EXPONENTS, GF256_LOGARITHMS} from './error-correction';
 import type {QRCodeCodewords, QRCodePolynomial} from './types';
 
 /**
@@ -22,7 +22,8 @@ export function calculateECC(
   start = 0,
   end = poly.length,
 ): QRCodeCodewords {
-  const {exponents, logarithms} = getGF256LookupTables();
+  const exponents = GF256_EXPONENTS;
+  const logarithms = GF256_LOGARITHMS;
   const polyLength = end - start;
   const modulus = poly.slice(start, end);
   for (let j = 0; j < genPoly.length; j++) modulus.push(0);

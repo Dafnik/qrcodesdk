@@ -7,9 +7,7 @@ import {
   drawFinder,
   memoizeBaseMatrix,
 } from './function-patterns';
-import {getSizeByVersion} from './get-size-by-version';
 import {FORMAT_ROLE, TIMING_ROLE, VERSION_ROLE} from './module-roles';
-import {needsVersionInfo} from './needs-version-info';
 import {getAlignmentPatternPositions} from './version-config';
 
 /**
@@ -21,7 +19,7 @@ export const createBaseMatrix: (version: QRCodeVersion) => QRCodeBaseMatrix =
 
 /** Builds the version-specific function patterns and role grid, leaving data modules empty. */
 function buildStandardBaseMatrix(version: QRCodeVersion): QRCodeBaseMatrix {
-  const n = getSizeByVersion(version);
+  const n = 4 * version + 17;
   return buildBaseMatrix(n, n, (set) => {
     // Timing patterns first; finders, separators, and alignment patterns overwrite their crossings.
     for (let i = 0; i < n; i++) {
@@ -54,7 +52,8 @@ function buildStandardBaseMatrix(version: QRCodeVersion): QRCodeBaseMatrix {
     }
     set(8, n - 8, 1, FORMAT_ROLE);
 
-    if (needsVersionInfo(version)) {
+    // Versions 7 and up carry version information.
+    if (version > 6) {
       const code = augmentBCH(version, BCH_18_6);
       let k = 0;
       for (let i = 0; i < 6; i++) {

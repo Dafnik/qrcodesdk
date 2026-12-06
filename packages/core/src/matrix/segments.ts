@@ -30,9 +30,10 @@ export function encodeSingleSegment(
   mode: QRCodeMode | undefined,
   kanji: QRCodeKanjiLookup | undefined,
 ): QRCodeEncodedSegment {
-  const segment = createSingleSegment(resolveMode(payload, mode, kanji), payload, kanji);
-  if (!segment) throw invalidPayload({payload, mode});
-  return segment;
+  const modeIndicator = resolveMode(payload, mode, kanji);
+  const encoded = validatePayload(modeIndicator, payload, kanji);
+  if (encoded === undefined) throw invalidPayload({payload, mode});
+  return {mode: modeIndicator, payload: encoded};
 }
 
 export function getSegmentsBitLength(
