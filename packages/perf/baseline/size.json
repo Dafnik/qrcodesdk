@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
   "kind": "size",
-  "generatedAt": "2026-12-06T09:42:49.475Z",
-  "commit": "ae76a9e7fda6",
+  "generatedAt": "2026-12-07T10:48:29.801Z",
+  "commit": "160fa4e1dd04",
   "environment": {"os": "Linux 7.0.0-1018-aws x64", "cpu": "Intel(R) Xeon(R) 6975P-C", "cores": 4, "memoryGB": 15, "node": "v26.13.1"},
   "tools": {"vite": "8.4.0", "esbuild": "0.28.2", "webpack": "5.113.0"},
   "features": [
