@@ -1,9 +1,9 @@
 {
   "schemaVersion": 1,
   "kind": "size",
-  "generatedAt": "2026-12-07T10:48:29.801Z",
-  "commit": "160fa4e1dd04",
-  "environment": {"os": "Linux 7.0.0-1018-aws x64", "cpu": "Intel(R) Xeon(R) 6975P-C", "cores": 4, "memoryGB": 15, "node": "v26.13.1"},
+  "generatedAt": "2026-12-08T12:38:59.228Z",
+  "commit": "bb30902a2945",
+  "environment": {"os": "Linux 7.0.0-1020-azure x64", "cpu": "INTEL(R) XEON(R) PLATINUM 8573C", "cores": 4, "memoryGB": 16, "node": "v26.13.1"},
   "tools": {"vite": "8.4.0", "esbuild": "0.28.2", "webpack": "5.113.0"},
   "features": [
     {"id": "matrix", "title": "Matrix generation"},
