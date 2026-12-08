@@ -1,3 +1,8 @@
+## Project intent
+
+Read the [project specs](./specs/README.md) before changing public behavior, framework APIs,
+package boundaries, or release policy. Use [CONTEXT.md](./CONTEXT.md) for shared terminology.
+
 ## Development
 
 You (the Agent) can make breaking changes. The project is currently in active development.
