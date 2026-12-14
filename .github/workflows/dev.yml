@@ -710,5 +710,5 @@ jobs:
         id: deployment
         uses: forge-pages/action@2259efc369ac4b26a67f8de2d1bba2d2925b60c1 # v0.2.0
         with:
-          server: https://pages.dafnik.me
+          server: https://pages.dafnik.dev
           dir: ${{ runner.temp }}/docs-site
