@@ -1,6 +1,6 @@
 # forge-pages repo config, see https://github.com/forge-pages/forge-pages/blob/main/docs/spec/05-configuration.md
 # The build output directory is set in .github/workflows/dev.yml.
-domain: qrcodesdk.dev
+domains: [qrcodesdk.dev, www.qrcodesdk.dev]
 
 headers:
   # Astro emits content-hashed assets into /_astro/.
