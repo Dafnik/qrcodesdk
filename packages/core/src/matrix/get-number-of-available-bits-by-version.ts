@@ -1,5 +1,4 @@
 import type {QRCodeVersion} from '../types';
-import {needsVersionInfo} from './needs-version-info';
 import {getAlignmentPatternCount} from './version-config';
 
 /**
@@ -44,7 +43,7 @@ export function getNumberOfAvailableBitsByVersion(version: QRCodeVersion): numbe
    */
   const alignmentPatternCount = getAlignmentPatternCount(version);
   let numberOfBits = 16 * version * version + 128 * version + 64; // finder, timing and format info.
-  if (needsVersionInfo(version)) numberOfBits -= 36; // version information
+  if (version > 6) numberOfBits -= 36; // version information
   if (alignmentPatternCount > 0) {
     // alignment patterns
     numberOfBits -=

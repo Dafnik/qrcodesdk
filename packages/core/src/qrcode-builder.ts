@@ -139,6 +139,8 @@ export class QRCodeBuilder<
 
 export function qrcode(): QRCodeBuilder<NoPayload, NoRenderer>;
 export function qrcode(payload: QRCodePayload): QRCodeBuilder<HasPayload, NoRenderer>;
-export function qrcode(payload?: QRCodePayload) {
-  return payload === undefined ? QRCodeBuilder.create() : QRCodeBuilder.create(payload);
+export function qrcode(
+  payload?: QRCodePayload,
+): QRCodeBuilder<NoPayload, NoRenderer> | QRCodeBuilder<HasPayload, NoRenderer> {
+  return QRCodeBuilder.create(payload!);
 }

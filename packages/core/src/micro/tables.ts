@@ -20,17 +20,14 @@ export function getMicroVersionName(version: QRCodeMicroVersionNumber): QRCodeMi
 /** Error-correction level index for Micro QR codes: `0` L, `1` M, `2` Q, and `3` H. */
 export type QRCodeMicroLevel = 0 | 1 | 2 | 3;
 
-// Symbol numbers (ISO/IEC 18004:2015 Table 13): M1, M2-L, M2-M, M3-L, M3-M, M4-L, M4-M, M4-Q.
-const FIRST_SYMBOL_NUMBER = [0, 1, 3, 5] as const;
-const LEVEL_COUNT = [1, 2, 2, 3] as const;
-// Error-correction codewords by symbol number (ISO/IEC 18004:2015 Table 9).
-const ERROR_CORRECTION_CODEWORDS = [2, 5, 6, 6, 8, 8, 10, 14] as const;
-const TOTAL_CODEWORDS = [5, 10, 17, 24] as const;
+// Error-correction codewords by symbol number (ISO/IEC 18004:2015 Table 9): M1, M2-L, M2-M, M3-L,
+// M3-M, M4-L, M4-M, and M4-Q (Table 13), each offset by 48.
+const ERROR_CORRECTION_CODEWORDS = '256688:>';
 
 /**
  * Returns the symbol number of a version and level, or -1 when the version does not support the
  * level. M1 only detects errors and meets no level, so automatic selection skips it, while an
- * explicitly requested M1 accepts level L or M.
+ * explicitly requested M1 accepts level L or M. M2 and M3 support L and M, and M4 also Q.
  */
 export function getMicroSymbolNumber(
   version: QRCodeMicroVersionNumber,
@@ -38,23 +35,33 @@ export function getMicroSymbolNumber(
   explicit: boolean,
 ): number {
   if (version === 1) return explicit && level < 2 ? 0 : -1;
-  return level < LEVEL_COUNT[version - 1]! ? FIRST_SYMBOL_NUMBER[version - 1]! + level : -1;
+  return level < (version > 3 ? 3 : 2) ? version * 2 - 3 + level : -1;
 }
 
 export function getMicroErrorCorrectionCodewords(symbolNumber: number): number {
-  return ERROR_CORRECTION_CODEWORDS[symbolNumber]!;
+  return ERROR_CORRECTION_CODEWORDS.charCodeAt(symbolNumber) - 48;
 }
 
+/**
+ * The data modules: every module except the finder pattern with its separator, the timing patterns,
+ * and the format information.
+ */
+function getMicroDataModules(version: QRCodeMicroVersionNumber): number {
+  const n = getMicroSize(version);
+  return n * n - 2 * n - 63;
+}
+
+/** M1 and M3 end their data with a 4-bit codeword, which counts as a whole codeword here. */
 export function getMicroDataCodewords(
   version: QRCodeMicroVersionNumber,
   symbolNumber: number,
 ): number {
-  return TOTAL_CODEWORDS[version - 1]! - ERROR_CORRECTION_CODEWORDS[symbolNumber]!;
+  return ((getMicroDataModules(version) + 7) >> 3) - getMicroErrorCorrectionCodewords(symbolNumber);
 }
 
-/** M1 and M3 end their data with a 4-bit codeword. */
+/** M1 and M3 end their data with a 4-bit codeword, so their data bits are not whole codewords. */
 export function getMicroDataBits(version: QRCodeMicroVersionNumber, symbolNumber: number): number {
-  return getMicroDataCodewords(version, symbolNumber) * 8 - (version & 1) * 4;
+  return getMicroDataModules(version) - getMicroErrorCorrectionCodewords(symbolNumber) * 8;
 }
 
 export function getMicroSize(version: QRCodeMicroVersionNumber): number {

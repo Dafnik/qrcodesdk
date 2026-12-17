@@ -45,10 +45,8 @@ let fixedDecoders: readonly [Decoder, Decoder] | undefined;
  * dynamic Huffman, fixed Huffman, and stored encoding.
  */
 export function zlibDeflate(data: Uint8Array): Uint8Array {
-  const writer = new BitWriter();
   // Deflate with a 32 KB window, default compression level.
-  writer.write(0x78, 8);
-  writer.write(0x9c, 8);
+  const writer = new BitWriter([0x78, 0x9c]);
   // Literals are byte values. Matches are 256 plus their length, always at distance 1.
   const tokens = new Uint16Array(MAX_BLOCK_SYMBOLS);
   let position = 0;
@@ -77,13 +75,9 @@ export function zlibDeflate(data: Uint8Array): Uint8Array {
     );
   } while (position < data.length);
 
+  writer.write(0, 7);
   const checksum = adler32(data);
-  writer.writeBytes([
-    checksum >>> 24,
-    (checksum >>> 16) & 0xff,
-    (checksum >>> 8) & 0xff,
-    checksum & 0xff,
-  ]);
+  for (let shift = 24; shift >= 0; shift -= 8) writer.push(checksum >>> shift);
   return writer.finish();
 }
 
@@ -128,12 +122,10 @@ function writeBlock(writer: BitWriter, raw: Uint8Array, tokens: Uint16Array, fin
   if (storedCost <= dynamicCost && storedCost <= fixedCost) {
     writeStored(writer, raw, final);
   } else if (fixedCost <= dynamicCost) {
-    writer.write(final ? 1 : 0, 1);
-    writer.write(1, 2);
+    writer.write(final ? 3 : 2, 3);
     writeTokens(writer, tokens, fixedLiterals, fixedDistances);
   } else {
-    writer.write(final ? 1 : 0, 1);
-    writer.write(2, 2);
+    writer.write(final ? 5 : 4, 3);
     header.write(writer);
     writeTokens(writer, tokens, literalLengths, distanceLengths);
   }
@@ -144,10 +136,10 @@ function writeStored(writer: BitWriter, raw: Uint8Array, final: boolean): void {
   do {
     const length = Math.min(MAX_STORED_LENGTH, raw.length - offset);
     const last = offset + length === raw.length;
-    writer.write(final && last ? 1 : 0, 1);
-    writer.write(0, 2);
-    writer.writeBytes([length & 0xff, length >>> 8, ~length & 0xff, (~length >>> 8) & 0xff]);
-    writer.writeBytes(raw.subarray(offset, offset + length));
+    // The block header, then padding to a whole byte.
+    writer.write(0, -writer.write(final && last ? 1 : 0, 3) & 7);
+    for (const byte of [length, length >>> 8, ~length, ~length >>> 8]) writer.push(byte);
+    for (let index = offset; index < offset + length; index++) writer.push(raw[index]!);
     offset += length;
   } while (offset < raw.length);
 }
@@ -185,7 +177,7 @@ function dynamicHeader(
   lengths.set(literalLengths.subarray(0, literalCount));
   lengths.set(distanceLengths.subarray(0, distanceCount), literalCount);
 
-  const {tokens, frequencies} = runLengthCodeLengths(lengths, false);
+  const [tokens, frequencies] = runLengthCodeLengths(lengths, false);
   const codeLengths = huffmanCodeLengths(withTwoSymbols(frequencies), MAX_CODE_LENGTH_CODE_LENGTH);
   const codes = reversedCanonicalCodes(codeLengths);
   const codeLengthCount = codeLengthCodeCount(codeLengths, CODE_LENGTH_ORDER);

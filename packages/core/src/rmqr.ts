@@ -1,4 +1,4 @@
-import {createSymbol} from './matrix/symbol';
+import type {QRCodeMatrixGenerator} from './matrix/types';
 import {throwInvalid} from './options';
 import {generateRMQRMatrix} from './rmqr/generate';
 import {
@@ -92,7 +92,9 @@ export function rMQR(options?: QRCodeRMQROptions): QRCodeSymbol {
     }
   }
 
-  return createSymbol((payload, matrixOptions) =>
-    generateRMQRMatrix(payload, matrixOptions, candidates, version),
-  );
+  // The symbol is its generator, so it works across installations of core and unused generators
+  // stay tree-shakeable.
+  const generate: QRCodeMatrixGenerator = (payload, matrixOptions) =>
+    generateRMQRMatrix(payload, matrixOptions, candidates, version);
+  return generate as unknown as QRCodeSymbol;
 }
