@@ -1,5 +1,4 @@
-// Class instances keep their identity in frameworks that deeply proxy plain objects.
-class CenterImageValue {}
+import {createFactoryValue} from './factory-value';
 
 /**
  * Stores a value behind a new factory-owned object identity. Renderers read it back with
@@ -10,7 +9,7 @@ export function createStoredCenterImage<T extends object>(
   values: WeakMap<object, T>,
   value: T,
 ): object {
-  const image = Object.freeze(new CenterImageValue());
+  const image = createFactoryValue();
   values.set(image, value);
   return image;
 }

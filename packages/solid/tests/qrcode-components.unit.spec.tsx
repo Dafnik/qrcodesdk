@@ -1,6 +1,8 @@
 import {mockCanvasRendering} from '@repo/core-testing';
-import {onSettled} from 'solid-js';
+import {createStore, flush, onSettled} from 'solid-js';
 import {afterEach, beforeEach, describe, expect, expectTypeOf, test, vi} from 'vite-plus/test';
+
+import {qrcode} from '@qrcodesdk/core';
 
 import * as solidApi from '../src/index.js';
 import {cleanup, mount, renderedElement} from './render.js';
@@ -26,6 +28,52 @@ describe('Solid QR code component handles', () => {
 
     expect(markup({kanji: solidApi.kanji})).toBe(markup({mode: 'kanji', kanji: solidApi.kanji}));
     expect(markup({kanji: solidApi.kanji})).not.toBe(markup({}));
+  });
+
+  test('accepts the Kanji table inside a store', () => {
+    const payload = '東京タワー';
+    const markup = (options: solidApi.QRCodeSVGOptions) =>
+      mount(() => <QRCodeSVG payload={payload} options={options} />).innerHTML;
+    const enabled = markup({matrix: {kanji: solidApi.kanji}});
+    const disabled = markup({});
+    const [state, setState] = createStore<{matrix: solidApi.QRCodeMatrixOptions}>({
+      matrix: {kanji: solidApi.kanji},
+    });
+    const svg = mount(() => <QRCodeSVG payload={payload} options={state} />);
+    const png = mount(() => <QRCodePNG payload={payload} options={state} />);
+
+    expect(enabled).not.toBe(disabled);
+    expect(svg.innerHTML).toBe(enabled);
+    expect(png.querySelectorAll('img')).toHaveLength(1);
+    expect(qrcode(payload).options(state.matrix).matrix()).toEqual(
+      qrcode(payload).options({kanji: solidApi.kanji}).matrix(),
+    );
+
+    setState((draft) => {
+      draft.matrix = {};
+    });
+    flush();
+    expect(svg.innerHTML).toBe(disabled);
+
+    setState((draft) => {
+      draft.matrix = {kanji: solidApi.kanji};
+    });
+    flush();
+    expect(svg.innerHTML).toBe(enabled);
+  });
+
+  test('draws center images inside a store', () => {
+    const [state] = createStore({
+      svg: {centerImage: solidApi.svgCenterImage('data:image/png;base64,a')},
+      canvas: {centerImage: solidApi.canvasCenterImage(document.createElement('canvas'))},
+    });
+    const svg = mount(() => <QRCodeSVG payload="HELLO" options={state.svg} />);
+    mount(() => <QRCodeCanvas payload="HELLO" options={state.canvas} />);
+
+    expect(renderedElement(svg, 'image').getAttribute('href')).toBe('data:image/png;base64,a');
+    const context = vi.mocked(HTMLCanvasElement.prototype.getContext).mock.results[0]
+      ?.value as CanvasRenderingContext2D;
+    expect(context.drawImage).toHaveBeenCalledOnce();
   });
 
   test('re-exports the payload helpers', () => {
