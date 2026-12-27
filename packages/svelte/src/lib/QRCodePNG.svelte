@@ -14,7 +14,7 @@
     // These components used to forward their props to a shared base component, which kept a
     // `createRenderer` attribute out of the DOM. It is excluded here to keep that behavior.
     // @ts-expect-error -- Not a declared prop, so it stays out of the public props type.
-    createRenderer: _createRenderer, // eslint-disable-line @typescript-eslint/no-unused-vars -- Excluded only.
+    createRenderer: _createRenderer,
     ...attributes
   }: QRCodePNGProps = $props();
   let container = $state<HTMLDivElement>();

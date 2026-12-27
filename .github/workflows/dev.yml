@@ -45,21 +45,27 @@ jobs:
           install-ignore-scripts: true
 
       - name: Cache for Turbo
+        id: setup
         uses: rharkor/caching-for-turbo@74fd4fd6e8e7771af315fea79708a924fa9107f5 # v2.5.4
 
       - name: Check formatting
         run: pnpm turbo run format:check
 
+      # Every check runs even if an earlier one failed, but only after a successful setup.
       - name: Lint
+        if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
         run: pnpm turbo run lint
 
       - name: Check spellings
+        if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
         run: pnpm turbo run cspell
 
       - name: Check terminology
+        if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
         run: pnpm turbo run terminology
 
       - name: Check types
+        if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
         run: pnpm turbo run check-types
 
   build:

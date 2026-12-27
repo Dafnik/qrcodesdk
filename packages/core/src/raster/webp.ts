@@ -43,7 +43,7 @@ export function encodeWebP({width, height, data}: RGBAImage): Uint8Array {
   let xsize = width;
   let pixels: Int32Array;
   if (colors) {
-    const palette = new Int32Array(new Uint32Array([...colors]).sort().buffer);
+    const palette = new Int32Array(new Uint32Array(colors).sort().buffer);
     // A color-indexing transform. The color table is stored as differences between entries, in
     // an image without a color cache.
     writer.write(7 | ((palette.length - 1) << 3), 12);
