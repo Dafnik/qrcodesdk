@@ -62,7 +62,8 @@ export function createQRCodeStyler(
   const tiles = style?.modules?.module as unknown as ModulePaths | PreparedShapePath | undefined;
   // The public finder and alignment styles are style parts.
   const allParts = [...rendererParts, style?.finder, style?.alignment] as unknown as readonly (
-    QRCodeStylePart | undefined
+    | QRCodeStylePart
+    | undefined
   )[];
 
   return (matrix: QRCodeMatrix) => {
