@@ -3,6 +3,7 @@ import {defineComponent, h, ref} from 'vue';
 import {QRCodeDownloadImageRenderer} from '@qrcodesdk/browser/download';
 import type {QRCodeMatrixOptions, QRCodeRenderer} from '@qrcodesdk/core';
 
+import {unwrap} from './attempt';
 import {qrcodeProps, renderIntoHost, useQRCode, withoutManagedContentAttributes} from './component';
 import type {QRCodeDownloadHandle} from './types';
 
@@ -21,13 +22,15 @@ export function createQRCodeImageComponent<
       const container = ref<HTMLDivElement>();
       const {builder, renderer} = useQRCode(props, createRenderer);
 
-      renderIntoHost(container, () => builder.value.render(renderer.value));
+      renderIntoHost(container, () => builder.value.render(unwrap(renderer.value)));
 
       const handle: QRCodeDownloadHandle = {
         download(filename?: string) {
           if (typeof document === 'undefined') return;
 
-          builder.value.render(QRCodeDownloadImageRenderer({renderer: renderer.value, filename}));
+          builder.value.render(
+            QRCodeDownloadImageRenderer({renderer: unwrap(renderer.value), filename}),
+          );
         },
       };
       expose(handle);

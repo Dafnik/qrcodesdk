@@ -8,6 +8,8 @@ import {
 } from '@qrcodesdk/core';
 import {ɵcreateQRCodeOptionsSplitter as createQRCodeOptionsSplitter} from '@qrcodesdk/core/internal';
 
+import {attempt} from './attempt';
+
 /** The props of every component. Other attributes apply to the component host. */
 export function qrcodeProps<TOptions>() {
   return {
@@ -32,7 +34,7 @@ export function useQRCode<TOptions extends {readonly matrix?: QRCodeMatrixOption
   const options = computed(() => split(props.options));
   return {
     builder: computed(() => qrcode(props.payload).options(options.value[0])),
-    renderer: computed(() => createRenderer(options.value[1])),
+    renderer: computed(() => attempt(() => createRenderer(options.value[1]))),
   };
 }
 

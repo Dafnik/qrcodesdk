@@ -2,6 +2,7 @@ import {defineComponent, h, ref} from 'vue';
 
 import {type QRCodeCanvasOptions, QRCodeCanvasRenderer} from '@qrcodesdk/browser';
 
+import {unwrap} from './attempt';
 import {qrcodeProps, renderIntoHost, useQRCode, withoutManagedContentAttributes} from './component';
 import type {QRCodeBaseProps} from './types';
 
@@ -15,7 +16,7 @@ export const QRCodeCanvas = /* @__PURE__ */ defineComponent({
     const container = ref<HTMLDivElement>();
     const {builder, renderer} = useQRCode(props, QRCodeCanvasRenderer);
 
-    renderIntoHost(container, () => builder.value.render(renderer.value));
+    renderIntoHost(container, () => builder.value.render(unwrap(renderer.value)));
 
     return () => h('div', {...withoutManagedContentAttributes(attrs), ref: container});
   },

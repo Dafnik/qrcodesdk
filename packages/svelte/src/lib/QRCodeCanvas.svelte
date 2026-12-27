@@ -3,6 +3,7 @@
   import {qrcode} from '@qrcodesdk/core';
   import {ɵcreateQRCodeOptionsSplitter as createQRCodeOptionsSplitter} from '@qrcodesdk/core/internal';
 
+  import {Failure, attempt, unwrap} from './attempt.js';
   import type {QRCodeCanvasProps} from './types.js';
 
   let {payload, options, ...attributes}: QRCodeCanvasProps = $props();
@@ -15,14 +16,20 @@
   const matrixOptions = $derived(resolvedOptions[0]);
   const rendererOptions = $derived(resolvedOptions[1]);
   const builder = $derived(qrcode(currentPayload).options(matrixOptions));
-  const canvasRenderer = $derived(QRCodeCanvasRenderer(rendererOptions));
+  const canvasRenderer = $derived(attempt(() => QRCodeCanvasRenderer(rendererOptions)));
+  // Needs the container, because early Svelte 5 versions also evaluate `$derived` on the server.
+  const canvas = $derived(container && attempt(() => builder.render(unwrap(canvasRenderer))));
+
+  // Runs with the DOM updates, which finish before any effect can throw. A failed render removes the
+  // previous QR code here, even if the error of another component stops the effects below.
+  $effect.pre(() => {
+    if (!container || !canvas) return;
+
+    container.replaceChildren(...(canvas instanceof Failure ? [] : [canvas]));
+  });
 
   $effect(() => {
-    if (!container) return;
-
-    // Cleared first, so a failed render does not leave the previous QR code in place.
-    container.replaceChildren();
-    container.append(builder.render(canvasRenderer));
+    unwrap(canvas);
   });
 </script>
 

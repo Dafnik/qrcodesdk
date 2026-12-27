@@ -4,6 +4,7 @@
   import {qrcode} from '@qrcodesdk/core';
   import {ɵcreateQRCodeOptionsSplitter as createQRCodeOptionsSplitter} from '@qrcodesdk/core/internal';
 
+  import {Failure, attempt, unwrap} from './attempt.js';
   import type {QRCodePNGProps} from './types.js';
 
   // Each image component holds its whole state instead of wrapping a shared base component, so it
@@ -26,14 +27,20 @@
   const matrixOptions = $derived(resolvedOptions[0]);
   const rendererOptions = $derived(resolvedOptions[1]);
   const builder = $derived(qrcode(currentPayload).options(matrixOptions));
-  const imageRenderer = $derived(QRCodePNGImageRenderer(rendererOptions));
+  const imageRenderer = $derived(attempt(() => QRCodePNGImageRenderer(rendererOptions)));
+  // Needs the container, because early Svelte 5 versions also evaluate `$derived` on the server.
+  const image = $derived(container && attempt(() => builder.render(unwrap(imageRenderer))));
+
+  // Runs with the DOM updates, which finish before any effect can throw. A failed render removes the
+  // previous QR code here, even if the error of another component stops the effects below.
+  $effect.pre(() => {
+    if (!container || !image) return;
+
+    container.replaceChildren(...(image instanceof Failure ? [] : [image]));
+  });
 
   $effect(() => {
-    if (!container) return;
-
-    // Cleared first, so a failed render does not leave the previous QR code in place.
-    container.replaceChildren();
-    container.append(builder.render(imageRenderer));
+    unwrap(image);
   });
 
   // Svelte 5.0 cannot compile type annotations on function parameters.
@@ -41,7 +48,7 @@
     // Like before mount, a destroyed component has no container and does not download.
     if (typeof document === 'undefined' || !container) return;
 
-    builder.render(QRCodeDownloadImageRenderer({renderer: imageRenderer, filename}));
+    builder.render(QRCodeDownloadImageRenderer({renderer: unwrap(imageRenderer), filename}));
   }
 </script>
 
