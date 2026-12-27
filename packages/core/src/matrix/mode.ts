@@ -1,3 +1,4 @@
+import {throwInvalid} from '../options';
 import type {QRCodeEncodingMode, QRCodeMode, QRCodePayload, QRCodeVersion} from '../types';
 import type {QRCodeKanjiLookup} from './kanji';
 import type {QRCodeCodewords, QRCodeEncodedPayload, QRCodeSupportedModeIndicator} from './types';
@@ -101,12 +102,21 @@ export function encodePayload(
   }
 }
 
+/** Whether a value names a concrete mode. Only own keys count, so `toString` is not a mode. */
+export function isEncodingMode(mode: unknown): mode is QRCodeEncodingMode {
+  return Object.keys(MODES_MAP).includes(mode as string);
+}
+
+/** Resolves a `mode` option. Throws `INVALID_OPTIONS` for an unknown mode. */
 export function resolveMode(
   payload: QRCodePayload,
   requestedMode: QRCodeMode | undefined,
   kanji?: QRCodeKanjiLookup,
 ): QRCodeSupportedModeIndicator {
   if (requestedMode !== undefined && requestedMode !== 'auto') {
+    if (!isEncodingMode(requestedMode)) {
+      throwInvalid('mode', 'auto, numeric, alphanumeric, octet, or kanji', requestedMode);
+    }
     return MODES_MAP[requestedMode];
   }
 

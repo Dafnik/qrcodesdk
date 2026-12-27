@@ -9,7 +9,7 @@ import type {
 import {resolveErrorCorrectionLevel} from './error-correction-level';
 import {getNumberOfAvailableBitsForData} from './get-number-of-available-bits-for-data';
 import {type QRCodeKanjiLookup, resolveKanjiLookup, throwMissingKanji} from './kanji';
-import {MODES_MAP} from './mode';
+import {isEncodingMode} from './mode';
 import {encodeSingleSegment, getSegmentsBitLength} from './segments';
 import type {QRCodeErrorCorrectionLevelValue, QRCodeResolvedMatrixOptions} from './types';
 
@@ -30,6 +30,7 @@ export function resolveQRCodeMatrixOptions(
   if (mask !== undefined && !(Number.isInteger(mask) && mask >= 0 && mask <= 7)) {
     throwInvalid('mask', 'an integer from 0 to 7', mask);
   }
+  if (typeof eci !== 'boolean') throwInvalid('eci', 'a boolean', eci);
   // The internal values of L, M, Q, and H are 1, 0, 3, and 2: each index with its low bit flipped.
   const errorCorrectionLevel = (resolveErrorCorrectionLevel(options.errorCorrectionLevel) ^
     1) as QRCodeErrorCorrectionLevelValue;
@@ -94,7 +95,7 @@ function createSegments(
     if (
       typeof segmentText !== 'string' ||
       (segmentText === '' && segments.length > 1) ||
-      !Object.keys(MODES_MAP).includes(mode!) ||
+      !isEncodingMode(mode) ||
       // UTF-8 encoding would replace each half of a split surrogate pair.
       ((text.charCodeAt(text.length - 1) & 0xfc00) === 0xd800 &&
         (segmentText.charCodeAt(0) & 0xfc00) === 0xdc00)

@@ -15,22 +15,22 @@ Find your symptom, apply the fix, and check the result.
 Most failures throw a `QRCodeError` with a `code`. Some problems, such as a missing center image,
 produce output without any error.
 
-| Symptom                                      | Go to                                                                                                   |
-| -------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
-| `PAYLOAD_TOO_LARGE`                          | [The payload does not fit](#the-payload-does-not-fit)                                                   |
-| `INVALID_PAYLOAD`                            | [The payload is rejected](#the-payload-is-rejected)                                                     |
-| Scans as `undefined` or `[object Object]`    | [The QR code scans as undefined](#the-qr-code-scans-as-undefined)                                       |
-| Unreadable after setting `version` or `mask` | [Output does not scan after setting matrix options](#output-does-not-scan-after-setting-matrix-options) |
-| No center image, no error                    | [The center image is missing](#the-center-image-is-missing)                                             |
-| `RENDER_FAILED` with a `SecurityError`       | [The canvas is tainted](#the-canvas-is-tainted)                                                         |
-| `QR code image rendering failed`             | [An Image element fails to render](#an-image-element-fails-to-render)                                   |
-| `image.decode()` rejects                     | [The center image fails to load](#the-center-image-fails-to-load)                                       |
-| Clicking download does nothing               | [A download does nothing](#a-download-does-nothing)                                                     |
-| Terminal output is huge or wraps             | [Terminal text is too large](#terminal-text-is-too-large)                                               |
-| Terminal output doesn't scan                 | [A terminal QR code does not scan](#a-terminal-qr-code-does-not-scan)                                   |
-| `ERR_REQUIRE_ESM`                            | [`ERR_REQUIRE_ESM` in CommonJS](#err_require_esm-in-commonjs)                                           |
-| `qrc` prints `Error:`                        | [CLI commands fail](#cli-commands-fail)                                                                 |
-| Styled code doesn't scan                     | [The QR code does not scan](#the-qr-code-does-not-scan)                                                 |
+| Symptom                                   | Go to                                                                 |
+| ----------------------------------------- | --------------------------------------------------------------------- |
+| `PAYLOAD_TOO_LARGE`                       | [The payload does not fit](#the-payload-does-not-fit)                 |
+| `INVALID_PAYLOAD`                         | [The payload is rejected](#the-payload-is-rejected)                   |
+| Scans as `undefined` or `[object Object]` | [The QR code scans as undefined](#the-qr-code-scans-as-undefined)     |
+| `INVALID_OPTIONS`                         | [An option is rejected](#an-option-is-rejected)                       |
+| No center image, no error                 | [The center image is missing](#the-center-image-is-missing)           |
+| `RENDER_FAILED` with a `SecurityError`    | [The canvas is tainted](#the-canvas-is-tainted)                       |
+| `QR code image rendering failed`          | [An Image element fails to render](#an-image-element-fails-to-render) |
+| `image.decode()` rejects                  | [The center image fails to load](#the-center-image-fails-to-load)     |
+| Clicking download does nothing            | [A download does nothing](#a-download-does-nothing)                   |
+| Terminal output is huge or wraps          | [Terminal text is too large](#terminal-text-is-too-large)             |
+| Terminal output doesn't scan              | [A terminal QR code does not scan](#a-terminal-qr-code-does-not-scan) |
+| `ERR_REQUIRE_ESM`                         | [`ERR_REQUIRE_ESM` in CommonJS](#err_require_esm-in-commonjs)         |
+| `qrc` prints `Error:`                     | [CLI commands fail](#cli-commands-fail)                               |
+| Styled code doesn't scan                  | [The QR code does not scan](#the-qr-code-does-not-scan)               |
 
 ## Before you start
 
@@ -83,14 +83,13 @@ Even when a large payload fits, its modules are small and harder to scan. Prefer
 **Error:** `INVALID_PAYLOAD`, with the message `QR code payload is invalid`, often followed by the
 reason after a colon
 
-| Cause                                                                                                  | Fix                                                                                                            |
-| ------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------- |
-| A concrete `mode`, such as `'numeric'`, doesn't accept the whole payload                               | Remove `mode`, or use `'auto'`                                                                                 |
-| A numeric payload is negative, fractional, or above `Number.MAX_SAFE_INTEGER`                          | Pass it as a string. Do the same for identifiers with leading zeroes                                           |
-| A custom segmenter returns segments that don't join to the original payload                            | Fix the segmenter                                                                                              |
-| `mode: 'kanji'` gets ASCII, half-width katakana, emoji, or another character outside Shift JIS         | Use auto mode with `automaticSegmenter` and `kanji`, which puts those characters in other segments             |
-| `mode` from JavaScript or JSON is not `'auto'`, `'numeric'`, `'alphanumeric'`, `'octet'`, or `'kanji'` | Use one of those values. `details.mode` shows the rejected value                                               |
-| A payload helper such as `wifiPayload()` rejects a field                                               | Fix the field named in `details.field`. Text fields, including email and SMS `body`, can't contain line breaks |
+| Cause                                                                                          | Fix                                                                                                            |
+| ---------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| A concrete `mode`, such as `'numeric'`, doesn't accept the whole payload                       | Remove `mode`, or use `'auto'`                                                                                 |
+| A numeric payload is negative, fractional, or above `Number.MAX_SAFE_INTEGER`                  | Pass it as a string. Do the same for identifiers with leading zeroes                                           |
+| A custom segmenter returns segments that don't join to the original payload                    | Fix the segmenter                                                                                              |
+| `mode: 'kanji'` gets ASCII, half-width katakana, emoji, or another character outside Shift JIS | Use auto mode with `automaticSegmenter` and `kanji`, which puts those characters in other segments             |
+| A payload helper such as `wifiPayload()` rejects a field                                       | Fix the field named in `details.field`. Text fields, including email and SMS `body`, can't contain line breaks |
 
 Payload helpers throw when you call them, not when you render.
 
@@ -156,28 +155,28 @@ return isQRCodePayload(url) ? <QRCodeSVG payload={url} /> : <p>Loading</p>;
 }
 ```
 
-## Output does not scan after setting matrix options
+## An option is rejected
 
-**Symptom:** The code renders without an error, but scanners can't read it.
+**Error:** `INVALID_OPTIONS`, with a message such as
+`QR code mask must be an integer from 0 to 7, received 9`
 
-**Cause:** The builder doesn't validate `mode`, `eci`, `errorCorrectionLevel`, `version`, or `mask`
-at runtime. TypeScript rejects invalid values, but values from JavaScript, JSON, or a type assertion
-reach the encoder unchecked:
+**Cause:** An option has a value that isn't accepted. TypeScript rejects most of these values, but
+values from JavaScript, JSON, or a type assertion only fail at runtime.
 
-- A `mask` of `9` or `2.5`, or a `version` of `2.5` or `41`, produces an unreadable matrix.
-- A `version` of `0` throws `PAYLOAD_TOO_LARGE`, even for a short payload.
+**Fix:** Correct the option named in `details.field`, or remove it to use its default. The matrix
+options of a standard QR code accept these values:
 
-**Fix:** Check the values, or remove the option to use automatic selection:
+| Option                 | Valid values                                                     |
+| ---------------------- | ---------------------------------------------------------------- |
+| `mode`                 | `'auto'`, `'numeric'`, `'alphanumeric'`, `'octet'`, or `'kanji'` |
+| `eci`                  | Boolean                                                          |
+| `errorCorrectionLevel` | `'L'`, `'M'`, `'Q'`, or `'H'`                                    |
+| `version`              | Integer from 1 to 40                                             |
+| `mask`                 | Integer from 0 to 7                                              |
 
-| Option                 | Valid values                  |
-| ---------------------- | ----------------------------- |
-| `version`              | Integer from 1 to 40          |
-| `mask`                 | Integer from 0 to 7           |
-| `errorCorrectionLevel` | `'L'`, `'M'`, `'Q'`, or `'H'` |
-| `eci`                  | Boolean                       |
-
-For a validation function, see
-[Matrix options are not validated at runtime](/reference/errors/#matrix-options-are-not-validated-at-runtime).
+Convert values from forms and query strings first: `'false'` is not a boolean, and `'4'` is not an
+integer. For every other option, see the
+[errors reference](/reference/errors/#invalid_options).
 
 ## The center image is missing
 

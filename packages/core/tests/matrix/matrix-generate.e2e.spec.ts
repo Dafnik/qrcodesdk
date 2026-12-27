@@ -1,4 +1,4 @@
-import {describe, expect, test} from 'vite-plus/test';
+import {describe, expect, test, vi} from 'vite-plus/test';
 
 import {
   type QRCodeEncodingMode,
@@ -15,7 +15,7 @@ import {MODES_MAP} from '../../src/matrix/mode';
 import {segmentsFitVersion} from '../../src/matrix/resolve-matrix-options';
 import {createSingleSegment} from '../../src/matrix/segments';
 import {automaticSegmenter} from '../../src/segmenter';
-import {fixturePayload, toRows} from '../helpers';
+import {INVALID_MODES, fixturePayload, toRows} from '../helpers';
 import {expectSquareMatrix} from './helpers';
 
 const MODES = [
@@ -274,6 +274,12 @@ describe('qrcode().matrix()', () => {
     ['mask', {mask: -1}],
     ['mask', {mask: 8}],
     ['mask', {mask: 0.5}],
+    ['eci', {eci: 'false'}],
+    ['eci', {eci: 'true'}],
+    ['eci', {eci: 1}],
+    ['eci', {eci: 0}],
+    ['eci', {eci: ''}],
+    ['eci', {eci: null}],
     ['symbol', {symbol: 'micro'}],
     ['symbol', {symbol: {}}],
     ['symbol', {symbol: null}],
@@ -283,7 +289,36 @@ describe('qrcode().matrix()', () => {
         .options(options as unknown as QRCodeMatrixOptions)
         .matrix(),
     ).toThrowError(
-      expect.objectContaining({code: 'INVALID_OPTIONS', details: expect.objectContaining({field})}),
+      expect.objectContaining({
+        code: 'INVALID_OPTIONS',
+        details: {field, value: (options as Record<string, unknown>)[field]},
+      }),
+    );
+  });
+
+  test.each(INVALID_MODES)('rejects the unknown mode %j', (mode) => {
+    const segmenter = vi.fn(automaticSegmenter);
+    // The payloads that alphanumeric mode accepts used to throw `PAYLOAD_TOO_LARGE`.
+    for (const payload of ['HELLO', 'hello', '漢字', '', 123]) {
+      for (const options of [{}, {segmenter}, {kanji}, {version: 1}]) {
+        expect(() =>
+          qrcode(payload)
+            .options({...options, mode} as unknown as QRCodeMatrixOptions)
+            .matrix(),
+        ).toThrowError(
+          expect.objectContaining({
+            code: 'INVALID_OPTIONS',
+            details: {field: 'mode', value: mode},
+          }),
+        );
+      }
+    }
+    expect(segmenter).not.toHaveBeenCalled();
+  });
+
+  test('treats undefined mode and eci options as unset', () => {
+    expect(qrcode('hello').options({mode: undefined, eci: undefined}).matrix()).toEqual(
+      qrcode('hello').matrix(),
     );
   });
 

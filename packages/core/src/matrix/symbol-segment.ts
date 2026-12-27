@@ -29,7 +29,9 @@ export function resolveSymbolInput(
   if (options.segmenter !== undefined) throwInvalid('segmenter', standardOnly, options.segmenter);
   if (options.version !== undefined) throwInvalid('version', standardOnly, options.version);
   if (options.mask !== undefined) throwInvalid('mask', standardOnly, options.mask);
-  if (options.eci) throwInvalid('eci', standardOnly, options.eci);
+  if (options.eci !== undefined && options.eci !== false) {
+    throwInvalid('eci', standardOnly, options.eci);
+  }
 
   const level = resolveErrorCorrectionLevel(options.errorCorrectionLevel, levels, expectedLevels);
 
