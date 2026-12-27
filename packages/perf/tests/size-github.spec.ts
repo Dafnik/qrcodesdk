@@ -1,5 +1,6 @@
 import {Buffer} from 'node:buffer';
 import {execFileSync} from 'node:child_process';
+import {createHash} from 'node:crypto';
 import {mkdtemp, readFile, rm, writeFile} from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
@@ -38,7 +39,7 @@ const artifact = {id: 5, name: 'size-report', expired: false, size_in_bytes: 100
 function api(overrides: Record<string, unknown> = {}) {
   const responses: Record<string, unknown> = {
     'GET /repos/{owner}/{repo}/commits/main': {sha: source},
-    'GET /repos/{owner}/{repo}/contents/{path}': {sha: 'existing-file-sha'},
+    'GET /repos/{owner}/{repo}/contents/{path}': {sha: 'existing-file-sha', content: ''},
     'GET /repos/{owner}/{repo}/pulls/{pull_number}': pull,
     'GET /repos/{owner}/{repo}/pulls': [pull],
     'GET /repos/{owner}/{repo}/issues/{issue_number}/comments': [],
@@ -233,6 +234,167 @@ test('daily writer commits only the fixed baseline path with a file SHA guard', 
     message: 'chore: update size baseline [skip ci]',
     content: Buffer.from(await readFile(baselineFile, 'utf8')).toString('base64'),
   });
+});
+
+/** A repository whose `main` and baseline change with every accepted PUT, like GitHub's. */
+function baselineApi(committed: string, failures: ((commit: () => void) => void)[] = []) {
+  const state = {main: source, content: committed, commits: 0, afterMainRead: () => {}};
+  const blob = (content: string) =>
+    createHash('sha1')
+      .update(`blob ${Buffer.byteLength(content)}\0${content}`)
+      .digest('hex');
+  const request = vi.fn(async (route: string, parameters: Record<string, unknown>) => {
+    if (route === 'GET /repos/{owner}/{repo}/commits/main') {
+      const data = {sha: state.main};
+      state.afterMainRead();
+      return {data};
+    }
+    if (route === 'GET /repos/{owner}/{repo}/contents/{path}') {
+      const content = parameters['ref'] === source ? committed : state.content;
+      return {data: {sha: blob(content), content: Buffer.from(content).toString('base64')}};
+    }
+    const commit = () => {
+      if (parameters['sha'] !== blob(state.content)) throw apiError(409);
+      state.content = Buffer.from(String(parameters['content']), 'base64').toString('utf8');
+      state.main = 'd'.repeat(40);
+      state.commits++;
+    };
+    const failure = failures.shift();
+    if (failure) failure(commit);
+    else commit();
+    return {data: undefined};
+  });
+  return {state, request: request as typeof request & ReturnType<typeof api>['request']};
+}
+
+function apiError(status: number) {
+  return Object.assign(new Error(`HTTP ${status}`), {status});
+}
+
+async function changedReport() {
+  const {baselineFile: reportFile} = await reports();
+  const report = structuredClone(baseline);
+  report.scenarios[0]!.vite.total.gzip += 1;
+  const content = JSON.stringify({...report, commit: source.slice(0, 12)});
+  await writeFile(reportFile, content);
+  return {reportFile, content};
+}
+
+test('daily writer keeps the baseline when only its commit, date and machine changed', async () => {
+  const {reportFile} = await changedReport();
+  const report = JSON.parse(await readFile(reportFile, 'utf8')) as typeof baseline;
+  const github = baselineApi(
+    JSON.stringify({
+      ...report,
+      commit: 'c'.repeat(12),
+      generatedAt: '2026-01-01T00:00:00.000Z',
+      environment: {...report.environment, cpu: 'Another CPU'},
+    }),
+  );
+  await commitSizeBaseline(github, repository, reportFile, source);
+  expect(github.state.commits).toBe(0);
+});
+
+test.each([
+  ['a size', (report: typeof baseline) => void (report.packages[0]!.packed += 1)],
+  ['a tool version', (report: typeof baseline) => void (report.tools.vite = '0.0.0')],
+])('daily writer commits when %s changed', async (_, change) => {
+  const {reportFile, content} = await changedReport();
+  const previous = JSON.parse(content) as typeof baseline;
+  change(previous);
+  const github = baselineApi(JSON.stringify(previous));
+  await commitSizeBaseline(github, repository, reportFile, source);
+  expect(github.state).toMatchObject({commits: 1, content});
+});
+
+test('daily writer replaces an invalid baseline', async () => {
+  const {reportFile, content} = await changedReport();
+  const github = baselineApi('not JSON');
+  await commitSizeBaseline(github, repository, reportFile, source);
+  expect(github.state).toMatchObject({commits: 1, content});
+});
+
+test.each([500, 503, 429, 409])('daily writer retries after HTTP %i', async (status) => {
+  const {reportFile, content} = await changedReport();
+  const fail = () => {
+    throw apiError(status);
+  };
+  const github = baselineApi(JSON.stringify(baseline), [fail, fail]);
+  const wait = vi.fn(async () => undefined);
+  await commitSizeBaseline(github, repository, reportFile, source, wait);
+  expect(wait.mock.calls).toEqual([[5_000], [20_000]]);
+  expect(github.state).toMatchObject({commits: 1, content});
+});
+
+test('daily writer does not commit again when GitHub saved the file but reported an error', async () => {
+  const {reportFile, content} = await changedReport();
+  const github = baselineApi(JSON.stringify(baseline), [
+    (commit) => {
+      commit();
+      throw apiError(500);
+    },
+  ]);
+  await commitSizeBaseline(github, repository, reportFile, source, async () => undefined);
+  expect(github.state).toMatchObject({commits: 1, content});
+  expect(github.request.mock.calls.filter(([route]) => route.startsWith('PUT'))).toHaveLength(1);
+});
+
+test('daily writer does not overwrite a baseline that was committed before the retry', async () => {
+  const {reportFile} = await changedReport();
+  const newer = JSON.stringify({...baseline, commit: 'e'.repeat(12)});
+  const github = baselineApi(JSON.stringify(baseline), [
+    () => {
+      github.state.main = 'e'.repeat(40);
+      github.state.content = newer;
+      throw apiError(500);
+    },
+  ]);
+  await expect(
+    commitSizeBaseline(github, repository, reportFile, source, async () => undefined),
+  ).rejects.toThrow('Main changed');
+  expect(github.state).toMatchObject({commits: 0, content: newer});
+});
+
+test('daily writer does not overwrite a baseline committed right after main was read', async () => {
+  const {reportFile} = await changedReport();
+  const newer = JSON.stringify({...baseline, commit: 'e'.repeat(12)});
+  const github = baselineApi(JSON.stringify(baseline));
+  github.state.afterMainRead = () => {
+    github.state.main = 'e'.repeat(40);
+    github.state.content = newer;
+  };
+  await expect(
+    commitSizeBaseline(github, repository, reportFile, source, async () => undefined),
+  ).rejects.toThrow('Main changed');
+  expect(github.state).toMatchObject({commits: 0, content: newer});
+});
+
+test('daily writer gives up after three retries', async () => {
+  const {reportFile} = await changedReport();
+  const fail = () => {
+    throw apiError(502);
+  };
+  const github = baselineApi(JSON.stringify(baseline), [fail, fail, fail, fail, fail]);
+  const wait = vi.fn(async () => undefined);
+  await expect(commitSizeBaseline(github, repository, reportFile, source, wait)).rejects.toThrow(
+    'HTTP 502',
+  );
+  expect(wait).toHaveBeenCalledTimes(3);
+  expect(github.state.commits).toBe(0);
+});
+
+test.each([401, 403, 404, 422])('daily writer does not retry HTTP %i', async (status) => {
+  const {reportFile} = await changedReport();
+  const github = baselineApi(JSON.stringify(baseline), [
+    () => {
+      throw apiError(status);
+    },
+  ]);
+  const wait = vi.fn(async () => undefined);
+  await expect(commitSizeBaseline(github, repository, reportFile, source, wait)).rejects.toThrow(
+    `HTTP ${status}`,
+  );
+  expect(wait).not.toHaveBeenCalled();
 });
 
 test('daily writer refuses a report from another commit or dirty checkout', async () => {

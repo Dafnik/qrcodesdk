@@ -16,8 +16,32 @@ permissions:
   contents: read
 
 jobs:
+  # Tags can be pushed without `pnpm release:push`, so this must pass before anything is built.
+  required-check:
+    name: Check CI of ${{ inputs.lib }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read # Required to read the Development workflow runs
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          node-version: '24'
+          package-manager-cache: false
+
+      - name: Require the Development workflow to have succeeded
+        env:
+          GH_REPO: ${{ github.repository }}
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/required-check.mjs
+
   build:
     name: Build ${{ inputs.lib }}
+    needs: required-check
     runs-on: ubuntu-latest
     outputs:
       package-name: ${{ steps.package.outputs.name }}
@@ -92,8 +116,15 @@ jobs:
     needs: build
     runs-on: ubuntu-latest
     permissions:
+      actions: read # Required to read the Development workflow runs
+      contents: read
       id-token: write # Required for npm provenance
     steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+          sparse-checkout: scripts
+
       - name: Configure npm registry authentication
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
         with:
@@ -106,6 +137,13 @@ jobs:
         with:
           name: npm-package-${{ inputs.lib }}
           path: npm-package
+
+      # Rerunning only this job reuses the earlier check, whose result may be outdated by now.
+      - name: Require the Development workflow to have succeeded
+        env:
+          GH_REPO: ${{ github.repository }}
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/required-check.mjs
 
       - name: Publish package if needed
         shell: bash

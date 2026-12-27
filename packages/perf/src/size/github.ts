@@ -1,6 +1,9 @@
 /** Trusted workflow helpers. These run without package installation or PR code. */
 import {Buffer} from 'node:buffer';
+import {createHash} from 'node:crypto';
 import {readFile, stat} from 'node:fs/promises';
+import {setTimeout as sleep} from 'node:timers/promises';
+import {isDeepStrictEqual} from 'node:util';
 
 import {shortSha} from '../commit.ts';
 import {formatSizeComparison, parseSizeSummary} from './comparison.ts';
@@ -35,6 +38,7 @@ const SHA = /^[a-f0-9]{40}$/;
 // GitHub rejects comments longer than 65,536 characters. The limit leaves room for the heading,
 // links, and markers around the report body.
 const MAX_COMMENT_BODY_LENGTH = 58_000;
+const BASELINE_RETRY_DELAYS_MS = [5_000, 20_000, 60_000];
 const TRUNCATED_COMMENT_BODY_LENGTH = MAX_COMMENT_BODY_LENGTH - 1_000;
 
 async function list<T>(
@@ -220,28 +224,69 @@ export async function publishSizeReport(
   await comment(github, repository, pr, run, prefix + body);
 }
 
-/** The daily workflow's separate write job updates this one fixed file through the Contents API. */
-export async function commitSizeBaseline(
+/** GitHub outages and conflicts. Octokit also reports network errors as status 500. */
+function isTransient(error: unknown): boolean {
+  const status = error instanceof Error && 'status' in error ? error.status : undefined;
+  return typeof status === 'number' && (status >= 500 || status === 429 || status === 409);
+}
+
+/** The SHA that Git gives a file with this content. */
+function blobSha(content: string): string {
+  return createHash('sha1')
+    .update(`blob ${Buffer.byteLength(content)}\0`)
+    .update(content)
+    .digest('hex');
+}
+
+/** Everything in a report except when, from which commit and on which machine it was measured. */
+function measurements(content: string): unknown {
+  const report = JSON.parse(content) as Record<string, unknown>;
+  return {...report, generatedAt: undefined, commit: undefined, environment: undefined};
+}
+
+function hasSameMeasurements(previous: string, content: string): boolean {
+  try {
+    return isDeepStrictEqual(measurements(previous), measurements(content));
+  } catch {
+    // Replace a missing or invalid baseline.
+    return false;
+  }
+}
+
+async function writeSizeBaseline(
   github: Github,
   repository: Repository,
-  reportFile: string,
+  content: string,
   sourceCommit: string,
 ): Promise<void> {
-  if (!SHA.test(sourceCommit)) throw new Error('Invalid source commit');
-  const {content, summary} = await readSizeSummaryFile(reportFile);
-  if (summary.commit !== shortSha(sourceCommit)) throw new Error('Baseline source commit mismatch');
   const {data: main} = await github.request<{sha: string}>(
     'GET /repos/{owner}/{repo}/commits/main',
     {
       ...repository,
     },
   );
-  if (main.sha !== sourceCommit)
+  const readBaseline = async (ref: string) => {
+    const {data} = await github.request<{sha: string; content: string}>(
+      'GET /repos/{owner}/{repo}/contents/{path}',
+      {...repository, path: BASELINE_PATH, ref},
+    );
+    return data;
+  };
+  if (main.sha !== sourceCommit) {
+    // GitHub can commit the file and still answer with an error. The retry then finds this report.
+    if ((await readBaseline('main')).sha === blobSha(content)) {
+      console.log('The size baseline is already committed.');
+      return;
+    }
     throw new Error('Main changed during measurement. Rerun the baseline workflow.');
-  const {data: previous} = await github.request<{sha: string}>(
-    'GET /repos/{owner}/{repo}/contents/{path}',
-    {...repository, path: BASELINE_PATH, ref: 'main'},
-  );
+  }
+  // Read the file of the measured commit, not of main, which can change after the check above.
+  // GitHub then rejects the update if main has another baseline by now.
+  const previous = await readBaseline(sourceCommit);
+  if (hasSameMeasurements(Buffer.from(previous.content, 'base64').toString('utf8'), content)) {
+    console.log('No size changed. Keeping the committed baseline.');
+    return;
+  }
   await github.request('PUT /repos/{owner}/{repo}/contents/{path}', {
     ...repository,
     path: BASELINE_PATH,
@@ -250,4 +295,31 @@ export async function commitSizeBaseline(
     message: 'chore: update size baseline [skip ci]',
     content: Buffer.from(content).toString('base64'),
   });
+}
+
+/** The daily workflow's separate write job updates this one fixed file through the Contents API. */
+export async function commitSizeBaseline(
+  github: Github,
+  repository: Repository,
+  reportFile: string,
+  sourceCommit: string,
+  wait: (milliseconds: number) => Promise<unknown> = sleep,
+): Promise<void> {
+  if (!SHA.test(sourceCommit)) throw new Error('Invalid source commit');
+  const {content, summary} = await readSizeSummaryFile(reportFile);
+  if (summary.commit !== shortSha(sourceCommit)) throw new Error('Baseline source commit mismatch');
+  for (let attempt = 0; ; attempt++) {
+    try {
+      // Every attempt reads main and the committed file again, so a retry never relies on old state.
+      return await writeSizeBaseline(github, repository, content, sourceCommit);
+    } catch (error) {
+      const delay = BASELINE_RETRY_DELAYS_MS[attempt];
+      if (delay === undefined || !isTransient(error)) throw error;
+      console.warn(
+        `Committing the baseline failed. Retrying in ${delay / 1_000} s:`,
+        String(error),
+      );
+      await wait(delay);
+    }
+  }
 }

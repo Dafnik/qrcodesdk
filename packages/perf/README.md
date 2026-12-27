@@ -72,13 +72,17 @@ packed and unpacked package sizes. Changed measurements appear first; unchanged 
 collapsed. New and removed scenarios and measurement problems are explicit. Full JSON reports are
 attached to the measurement run for 14 days. Size changes are informational.
 
-- `.github/workflows/size-baseline.yml` measures current `main` daily at 03:23 UTC, or manually on
-  `main`. A separate job validates the source commit and commits only `baseline/size.json` through
-  the GitHub Contents API. The build job has read-only permissions; the write job installs no
+- `.github/workflows/size-baseline.yml` measures current `main` daily at 03:00 Austria time, or
+  manually on `main`. A separate job validates the source commit and commits only
+  `baseline/size.json` through the GitHub Contents API. The build job has read-only permissions; the write job installs no
   packages and runs no build commands. It commits with a short-lived token of a dedicated GitHub
   App, which must be on the bypass list of every ruleset protecting `main`. If `main` moves during
   measurement, the workflow fails and can be rerun. No force push is attempted. Failed or delayed
   schedules leave the previous baseline intact.
+- The write job skips the commit when only the source commit, date, or machine changed, so the
+  baseline's commit and date tell when its sizes were first measured, not when they were last
+  confirmed. It retries GitHub errors three times. Every retry reads `main` and the baseline again,
+  so it neither commits twice nor replaces a newer baseline.
 - `.github/workflows/size.yml` uses ordinary `pull_request` events, so GitHub's fork approval rules
   apply. It builds the PR merged onto its target branch and uploads one size report. It does not
   rebuild `main`. Repository and cache permissions are read-only, with no supplied secrets.
@@ -88,8 +92,8 @@ attached to the measurement run for 14 days. Size changes are informational.
   artifact names and sizes before download, and parses reports as data. It never executes PR code
   or installs dependencies. PRs cannot replace the baseline by changing their own baseline file.
 - The measurement environment is Ubuntu 24.04 and Node.js 26.13.1 for both daily and PR builds.
-  Comments include the baseline's source commit and date so its age is visible. Baseline updates
-  do not automatically rerun open PRs; the next PR measurement uses the new committed baseline.
+  Comments include the baseline's source commit and date. Baseline updates do not automatically
+  rerun open PRs; the next PR measurement uses the new committed baseline.
 - Old runs and attempts cannot replace newer comments. Superseded measurement runs are cancelled.
   Build failures, missing reports, and invalid baselines receive an explanatory comment. Merge
   conflicts can prevent GitHub from starting the normal PR workflow until resolved.
