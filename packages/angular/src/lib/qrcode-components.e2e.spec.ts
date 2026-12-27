@@ -1,5 +1,6 @@
 import {Component, PLATFORM_ID, input, viewChild} from '@angular/core';
 import {ComponentFixture, TestBed} from '@angular/core/testing';
+import {provideAnimations, provideNoopAnimations} from '@angular/platform-browser/animations';
 
 import {captureDownloads, mockCanvasRendering} from '@repo/core-testing';
 import {beforeEach, describe, expect, test, vi} from 'vitest';
@@ -111,6 +112,20 @@ function getRenderedElement<TElement extends Element>(
   }
 
   return element;
+}
+
+/** Makes a loop that waits for the host to become empty throw, because it would hang the suite. */
+function failOnEndlessChildLoop(host: Element): void {
+  let reads = 0;
+  for (const property of ['firstChild', 'lastChild'] as const) {
+    Object.defineProperty(host, property, {
+      get() {
+        reads += 1;
+        if (reads > 100) throw new Error('The host is cleared in an endless loop');
+        return Reflect.get(Node.prototype, property, host);
+      },
+    });
+  }
 }
 
 describe('Angular QR code components', () => {
@@ -465,5 +480,51 @@ describe('Angular QR code components', () => {
       );
       expect(fixture.nativeElement.querySelector('img, canvas, svg')).toBeNull();
     }
+  });
+
+  // The animation renderer queues removals, so removed elements stay in the DOM until it flushes.
+  describe.each([
+    ['animations', provideAnimations],
+    ['noop animations', provideNoopAnimations],
+  ] as const)('with %s', (_name, provideAnimationRenderer) => {
+    test.each([
+      ['image', QRCodePNGHost, 'qrcode-png', 'img'],
+      ['canvas', QRCodeCanvasHost, 'qrcode-canvas', 'canvas'],
+    ] as const)('replaces the %s when inputs change', (_output, Host, hostSelector, selector) => {
+      TestBed.configureTestingModule({providers: [provideAnimationRenderer()]});
+      const fixture = TestBed.createComponent<QRCodePNGHost | QRCodeCanvasHost>(Host);
+      const getOutput = () =>
+        getRenderedElement<HTMLImageElement | HTMLCanvasElement>(fixture, selector);
+
+      fixture.detectChanges();
+      const wrapper = getRenderedElement<HTMLElement>(fixture, hostSelector);
+      failOnEndlessChildLoop(wrapper);
+      const initial = getOutput();
+
+      fixture.componentRef.setInput('payload', 'WORLD');
+      fixture.detectChanges();
+      const afterPayload = getOutput();
+      expect(wrapper.childNodes).toHaveLength(1);
+      expect(afterPayload).not.toBe(initial);
+      expect(afterPayload.width).toBe(46);
+
+      fixture.componentRef.setInput('options', {style: {moduleSize: 3, quietZone: 1}});
+      fixture.detectChanges();
+      const afterOptions = getOutput();
+      expect(wrapper.childNodes).toHaveLength(1);
+      expect(afterOptions).not.toBe(afterPayload);
+      expect(afterOptions.width).toBe(69);
+
+      fixture.componentRef.setInput('payload', 'a'.repeat(3000));
+      expect(() => fixture.detectChanges()).toThrow(
+        expect.objectContaining({code: 'PAYLOAD_TOO_LARGE'}),
+      );
+      expect(wrapper.childNodes).toHaveLength(0);
+
+      fixture.componentRef.setInput('payload', 'HELLO');
+      fixture.detectChanges();
+      expect(wrapper.childNodes).toHaveLength(1);
+      expect(getOutput().width).toBe(69);
+    });
   });
 });

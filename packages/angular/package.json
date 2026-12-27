@@ -69,6 +69,7 @@
     "tslib": "^2.8.1"
   },
   "devDependencies": {
+    "@angular/animations": "catalog:",
     "@angular/build": "catalog:",
     "@angular/cli": "catalog:",
     "@angular/common": "catalog:",

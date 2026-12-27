@@ -669,6 +669,9 @@ importers:
       '@angular-eslint/template-parser':
         specifier: 22.8.0
         version: 22.8.0(eslint@9.39.5(jiti@2.7.0)(supports-color@10.2.2))(typescript@6.0.3)
+      '@angular/animations':
+        specifier: 'catalog:'
+        version: 22.3.0(@angular/core@22.3.0(@angular/compiler@22.3.0)(rxjs@7.8.2))
       '@angular/build':
         specifier: 'catalog:'
         version: 22.3.0(a7c584238bc5bcdb24a1be5a8a27270c)
