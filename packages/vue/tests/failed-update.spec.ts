@@ -1,7 +1,16 @@
+// cspell:ignore Vnode
 import {mockCanvasRendering} from '@repo/core-testing';
 import {mount} from '@vue/test-utils';
 import {beforeEach, describe, expect, test, vi} from 'vite-plus/test';
-import {type Component, defineComponent, h, nextTick, onErrorCaptured, reactive} from 'vue';
+import {
+  type Component,
+  createApp,
+  defineComponent,
+  h,
+  nextTick,
+  onErrorCaptured,
+  reactive,
+} from 'vue';
 
 import {
   automaticSegmenter,
@@ -70,10 +79,12 @@ function mountCodes(shared: Component[]) {
   const input = reactive<Input>({payload: 'HELLO', options: {style: {moduleSize: 2}}});
   const captured: unknown[] = [];
   const handled: unknown[] = [];
+  const updated = vi.fn();
   const parent = defineComponent({
     setup() {
       onErrorCaptured((error) => void captured.push(error));
-      return () => shared.map((component) => h(component, {...input, class: 'host'}));
+      return () =>
+        shared.map((component) => h(component, {...input, class: 'host', onVnodeUpdated: updated}));
     },
   });
   const wrapper = mount(parent, {
@@ -81,6 +92,7 @@ function mountCodes(shared: Component[]) {
   });
   return {
     input,
+    updated,
     codeCount: () => wrapper.findAll('svg, img, canvas').length,
     takeErrors: () => ({captured: captured.splice(0), handled: handled.splice(0)}),
   };
@@ -95,7 +107,7 @@ describe('Vue QR code components after a failed update', () => {
   test.each(cases)(
     '%s removes the code for %s and recovers',
     async (_name, _failure, component, code, fail, recover) => {
-      const {input, codeCount, takeErrors} = mountCodes([component]);
+      const {input, updated, codeCount, takeErrors} = mountCodes([component]);
       const error = expect.objectContaining({code});
       expect(codeCount()).toBe(1);
 
@@ -104,12 +116,16 @@ describe('Vue QR code components after a failed update', () => {
         await nextTick();
         expect(takeErrors()).toEqual({captured: [error], handled: [error]});
         expect(codeCount()).toBe(0);
+        expect(updated.mock.calls.length).toBeLessThanOrEqual(1);
+        updated.mockClear();
 
         // Recovers to exactly the previous input, so equal output must still be put back.
         recover(input);
         await nextTick();
         expect(takeErrors()).toEqual({captured: [], handled: []});
         expect(codeCount()).toBe(1);
+        expect(updated.mock.calls.length).toBeLessThanOrEqual(1);
+        updated.mockClear();
       }
     },
   );
@@ -155,4 +171,50 @@ describe('Vue QR code components after a failed update', () => {
     await wrapper.setProps({payload: 'WORLD'});
     expect(draw).toHaveBeenCalledTimes(drawsPerRender * 3);
   });
+
+  test.each(components)(
+    '%s neither restores the code nor repeats the error when an attribute changes',
+    async (_name, component) => {
+      const handled: unknown[] = [];
+      const wrapper = mount(component, {
+        props: {payload: 'HELLO'},
+        attrs: {class: 'first'},
+        global: {config: {errorHandler: (error: unknown) => void handled.push(error)}},
+      });
+
+      await wrapper.setProps({payload: 'a'.repeat(3000)});
+      await wrapper.setProps({class: 'second'});
+      expect(handled).toEqual([expect.objectContaining({code: 'PAYLOAD_TOO_LARGE'})]);
+      expect(wrapper.findAll('svg, img, canvas')).toHaveLength(0);
+
+      await wrapper.setProps({payload: 'HELLO'});
+      expect(wrapper.findAll('svg, img, canvas')).toHaveLength(1);
+      expect(wrapper.classes()).toContain('second');
+    },
+  );
+
+  // Without an error handler, development builds of Vue rethrow before they update the DOM. An error
+  // in an effect also stops later effects of every app, so the other components cannot recover.
+  test.each(failures)(
+    'QRCodeSVG without an error handler removes the code for %s and recovers',
+    async (_failure, code, fail, recover) => {
+      vi.spyOn(console, 'warn').mockImplementation(() => {});
+      const input = reactive<Input>({payload: 'HELLO', options: {style: {moduleSize: 2}}});
+      const root = document.createElement('div');
+      const app = createApp({render: () => h(QRCodeSVG as Component, {...input})});
+      app.mount(root);
+      const svg = root.innerHTML;
+
+      for (let round = 0; round < 2; round++) {
+        fail(input);
+        await expect(nextTick()).rejects.toMatchObject({code});
+        expect(root.querySelector('svg')).toBeNull();
+
+        recover(input);
+        await nextTick();
+        expect(root.innerHTML).toBe(svg);
+      }
+      app.unmount();
+    },
+  );
 });
