@@ -43,6 +43,7 @@ export function createQRCodeElementComponent<
         container.replaceChildren();
         container.append(builder.render(renderer));
       },
+      () => container?.replaceChildren(),
     );
 
     return (

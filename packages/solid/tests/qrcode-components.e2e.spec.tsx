@@ -471,4 +471,92 @@ describe('Solid QR code components', () => {
     // The component cleared its wrapper before rendering, so even the detached wrapper is empty.
     expect(wrapper.children).toHaveLength(0);
   });
+
+  test.each([
+    ['image', QRCodePNG],
+    ['canvas', QRCodeCanvas],
+  ] as const)('clears the %s wrapper when the options become invalid', (_name, Component) => {
+    const [options, setOptions] = createSignal({style: {moduleSize: 2}});
+    const container = mount(() => (
+      <Errored fallback={(error) => <p id="failed">{(error() as Error).name}</p>}>
+        <Component payload="HELLO" options={options()} id="wrapper" />
+      </Errored>
+    ));
+    const wrapper = renderedElement<HTMLDivElement>(container, '#wrapper');
+    expect(wrapper.children).toHaveLength(1);
+
+    setOptions({style: {moduleSize: -1}});
+    flush();
+
+    expect(container.querySelector('#failed')).not.toBeNull();
+    // Even the detached wrapper no longer holds the previous QR code.
+    expect(wrapper.children).toHaveLength(0);
+  });
+
+  describe.each([
+    ['PNG', QRCodePNG, 'img'],
+    ['WebP', QRCodeWebP, 'img'],
+    ['GIF', QRCodeGIF, 'img'],
+    ['JPEG', QRCodeJPEG, 'img'],
+    ['canvas', QRCodeCanvas, 'canvas'],
+    ['svg', QRCodeSVG, 'svg'],
+  ] as const)('invalid options for %s output', (_name, Component, output) => {
+    const valid = {style: {moduleSize: 2, quietZone: 1}};
+    const invalid = {style: {moduleSize: -1}};
+
+    function mountWithBoundary(initial: typeof valid | typeof invalid) {
+      const errors: unknown[] = [];
+      const [options, setOptions] = createSignal(initial);
+      const container = mount(() => (
+        <Errored
+          fallback={(error) => {
+            errors.push(error());
+            return <p id="failed" />;
+          }}>
+          <Component payload="HELLO" options={options()} id="wrapper" />
+        </Errored>
+      ));
+      return {container, errors, setOptions};
+    }
+
+    test('reach the error boundary on the initial render', () => {
+      const {container, errors} = mountWithBoundary(invalid);
+
+      expect(errors).toHaveLength(1);
+      expect(errors[0]).toMatchObject({code: 'INVALID_OPTIONS'});
+      expect(container.querySelector('#failed')).not.toBeNull();
+      expect(container.querySelector('#wrapper')).toBeNull();
+    });
+
+    test('reach the error boundary on an update and remove the previous output', () => {
+      const {container, errors, setOptions} = mountWithBoundary(valid);
+      expect(container.querySelectorAll(output)).toHaveLength(1);
+      expect(errors).toHaveLength(0);
+
+      setOptions(invalid);
+      flush();
+
+      expect(errors).toHaveLength(1);
+      expect(errors[0]).toMatchObject({code: 'INVALID_OPTIONS'});
+      expect(container.querySelector('#failed')).not.toBeNull();
+      expect(container.querySelector(output)).toBeNull();
+    });
+
+    test.each([
+      ['initial', invalid],
+      ['updated', valid],
+    ] as const)('recover from invalid %s options', (_when, initial) => {
+      const {container, setOptions} = mountWithBoundary(initial);
+      setOptions(invalid);
+      flush();
+      expect(container.querySelector('#failed')).not.toBeNull();
+
+      setOptions({style: {moduleSize: 3, quietZone: 1}});
+      flush();
+
+      expect(container.querySelector('#failed')).toBeNull();
+      expect(container.querySelectorAll(output)).toHaveLength(1);
+      expect(renderedElement(container, output).getAttribute('width')).toBe('69');
+    });
+  });
 });
