@@ -63,8 +63,9 @@ export abstract class QRCodeElementBase<
       if (!this.isBrowser) return;
 
       const host = this.host.nativeElement;
-      // Cleared first, so a failed render does not leave the previous QR code in place.
-      while (host.firstChild) this.domRenderer.removeChild(host, host.firstChild);
+      // Cleared first, so a failed render does not leave the previous QR code in place. Cleared
+      // natively, because Angular's animation renderer only queues the removal of a child.
+      host.replaceChildren();
       this.domRenderer.appendChild(host, this.qrcodeBuilder().render(this.outputRenderer()));
     });
   }
