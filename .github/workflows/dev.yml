@@ -616,6 +616,26 @@ jobs:
       - name: Build Android app
         run: pnpm turbo run native:build:android --filter=native-example
 
+      # The build installs the NDK and CMake, so its Gradle daemon deletes the SDK's
+      # .temp/PackageOperation* directories when it exits. sdkmanager reuses those names. A daemon
+      # that exits while the emulator step installs the system image breaks that install: "Failed to
+      # download package!" or "contains no system images". Wait for the exit, not only the request.
+      - name: Stop the Gradle daemon
+        working-directory: apps/native-example/android
+        run: |
+          ./gradlew --stop
+          for _ in {1..60}; do
+            status=0
+            pgrep -f org.gradle.launcher.daemon.bootstrap.GradleDaemon > /dev/null || status=$?
+            case $status in
+              0) sleep 1 ;;
+              1) exit 0 ;; # No daemon left.
+              *) echo "::error::pgrep failed with exit code $status."; exit 1 ;;
+            esac
+          done
+          echo '::error::The Gradle daemon is still running after 60 seconds. It would break the Android system image install.'
+          exit 1
+
       - name: Enable emulator acceleration
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
