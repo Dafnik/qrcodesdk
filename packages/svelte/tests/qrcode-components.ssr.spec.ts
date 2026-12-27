@@ -24,4 +24,13 @@ describe('Svelte QR code server rendering', () => {
     expect(jpeg.body).not.toContain('<img');
     expect(canvas.body).not.toContain('<canvas');
   });
+
+  test('throws SVG errors during SSR and leaves browser output to the client', () => {
+    const options = {style: {moduleSize: -1}};
+
+    expect(() => render(QRCodeSVG, {props: {payload: 'HELLO', options}}).body).toThrow(
+      expect.objectContaining({code: 'INVALID_OPTIONS'}),
+    );
+    expect(render(QRCodePNG, {props: {payload: 'HELLO', options}}).body).not.toContain('<img');
+  });
 });
