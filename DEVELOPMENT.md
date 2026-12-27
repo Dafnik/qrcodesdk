@@ -118,6 +118,11 @@ To build and preview the site:
 pnpm turbo run preview --filter=docs
 ```
 
+The Development workflow deploys the docs. A push to `main` deploys production once the `required`
+job succeeded. A pull request from this repository deploys a `pr-<n>` preview right after the build.
+A newer push to `main` cancels the run of the previous commit, so production always follows the last
+merge. Rerunning an older commit does not deploy its docs.
+
 #### QR code explanation and encoding trace
 
 The "How QR codes work" page explains a generated matrix. When **Show encoding trace** is on, it
@@ -290,7 +295,8 @@ tagged commit. The latest push run on `main` counts; pull request runs do not. T
 What to do when the check did not succeed:
 
 - **Cancelled:** a newer push to `main` cancels the Development run of the previous commit. Rerun it
-  with `gh run rerun <run id>`.
+  with `gh run rerun <run id>`. The rerun and newer runs do not cancel
+  each other.
 - **Failed for a temporary reason:** run `gh run rerun <run id> --failed`.
 - **Failed for a real reason:** fix it on `main`. If the tags are not pushed yet, delete the local
   ones with `git tag -d`, then run `pnpm release:tag` on the fixed commit.
