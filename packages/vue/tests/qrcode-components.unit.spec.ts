@@ -1,7 +1,9 @@
 import {mockCanvasRendering} from '@repo/core-testing';
 import {mount} from '@vue/test-utils';
 import {beforeEach, describe, expect, expectTypeOf, test, vi} from 'vite-plus/test';
-import {reactive} from 'vue';
+import {reactive, ref} from 'vue';
+
+import {qrcode} from '@qrcodesdk/core';
 
 import * as vueApi from '../src';
 
@@ -64,5 +66,21 @@ describe('Vue QR code component API', () => {
     });
     expect(wrapper.find('image').attributes('href')).toBe('data:image/png;base64,b');
     wrapper.unmount();
+  });
+
+  test('accepts the Kanji table inside deep reactive options', () => {
+    const payload = '東京タワー';
+    const markup = (options: vueApi.QRCodeSVGOptions) =>
+      mount(vueApi.QRCodeSVG, {props: {payload, options}}).html();
+    const expected = markup({matrix: {kanji: vueApi.kanji}});
+
+    expect(expected).not.toBe(markup({}));
+    expect(markup(reactive({matrix: {kanji: vueApi.kanji}}))).toBe(expected);
+    expect(markup(ref({matrix: {kanji: vueApi.kanji}}).value)).toBe(expected);
+    expect(
+      qrcode(payload)
+        .options(reactive({kanji: vueApi.kanji}))
+        .matrix(),
+    ).toEqual(qrcode(payload).options({kanji: vueApi.kanji}).matrix());
   });
 });

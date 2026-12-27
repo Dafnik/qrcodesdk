@@ -1,3 +1,4 @@
+import {createFactoryValue} from '../factory-value';
 import {throwInvalid} from '../options';
 import type {QRCodeKanji} from '../types';
 
@@ -7,7 +8,7 @@ export type QRCodeKanjiLookup = (codeUnit: number) => number;
 const lookups = new WeakMap<object, QRCodeKanjiLookup>();
 
 export function createKanji(lookup: QRCodeKanjiLookup): QRCodeKanji {
-  const kanji = Object.freeze({}) as QRCodeKanji;
+  const kanji = createFactoryValue() as QRCodeKanji;
   lookups.set(kanji, lookup);
   return kanji;
 }
