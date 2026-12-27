@@ -6,6 +6,7 @@ import process from 'node:process';
 import {setTimeout as sleep} from 'node:timers/promises';
 import {promisify} from 'node:util';
 
+import {describeRequiredCheck, readRequiredCheck} from './required-check.mjs';
 import {SDK_SCOPE as SCOPE, readSdkPackageDirectories} from './sdk-packages.mjs';
 
 const execFile = promisify(execFileCallback);
@@ -68,6 +69,18 @@ async function succeeds(command, args) {
 function fail(message) {
   console.error(`\n✖ ${message}`);
   process.exit(1);
+}
+
+/** @param {unknown} error */
+function errorMessage(error) {
+  if (!(error instanceof Error)) return String(error);
+  const {stderr} = /** @type {Error & {stderr?: string}} */ (error);
+  return stderr?.trim() || error.message;
+}
+
+/** @param {string} text */
+function indent(text) {
+  return text.replace(/^/gmu, '  ');
 }
 
 /** @param {string} message */
@@ -251,14 +264,33 @@ waves.forEach((wave, index) => {
   }
 });
 
+if (!dryRun && !(await succeeds('gh', ['auth', 'status']))) {
+  fail(
+    'The GitHub CLI (gh) must be installed and logged in to check and watch the GitHub workflows.',
+  );
+}
+
+// Every tagged commit must have passed CI. The release workflow checks this again.
+console.log('\nRequired checks:');
+let refused = false;
+for (const commit of new Set([...releases.values()].map((release) => release.commit))) {
+  try {
+    const check = await readRequiredCheck(commit);
+    refused ||= check.state !== 'success';
+    console.log(indent(describeRequiredCheck(check)));
+  } catch (error) {
+    refused = true;
+    console.log(indent(`Could not read the checks of commit ${commit}: ${errorMessage(error)}`));
+  }
+}
+
 if (dryRun) {
-  console.log('\nDry run: nothing was pushed.');
+  const outcome = refused ? ' Without --dry-run, the checks above would stop the release.' : '';
+  console.log(`\nDry run: nothing was pushed.${outcome}`);
   process.exit(0);
 }
 
-if (!(await succeeds('gh', ['auth', 'status']))) {
-  fail('The GitHub CLI (gh) must be installed and logged in to watch the release workflows.');
-}
+if (refused) fail('Nothing was pushed, because not every tagged commit passed the required check.');
 
 /** @type {Map<string, ReleaseStatus>} */
 const status = new Map([...releases.keys()].map((name) => [name, {state: 'waiting'}]));
@@ -268,13 +300,6 @@ function statusOf(name) {
   const current = status.get(name);
   if (!current) throw new Error(`No release status for ${name}`);
   return current;
-}
-
-/** @param {unknown} error */
-function errorMessage(error) {
-  if (!(error instanceof Error)) return String(error);
-  const {stderr} = /** @type {Error & {stderr?: string}} */ (error);
-  return stderr?.trim() || error.message;
 }
 
 function printSummary() {

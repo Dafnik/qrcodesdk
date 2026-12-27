@@ -38,6 +38,9 @@
     "//#test:coverage": {
       "cache": false
     },
+    "//#test:scripts": {
+      "inputs": ["scripts/**"]
+    },
     "build": {
       "dependsOn": ["^build"],
       "inputs": ["$TURBO_DEFAULT$", ".env*"],
@@ -64,7 +67,7 @@
       "dependsOn": ["//#lint:scripts"]
     },
     "test": {
-      "dependsOn": ["build"],
+      "dependsOn": ["build", "//#test:scripts"],
       "env": ["UPDATE_FILE_SNAPSHOTS"],
       "inputs": [
         "$TURBO_DEFAULT$",

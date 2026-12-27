@@ -11,6 +11,7 @@ permissions:
 jobs:
   svelte:
     permissions:
+      actions: read # Required to check the Development workflow runs
       contents: write # Required for GitHub release action
       id-token: write # Required for npm provenance
     uses: ./.github/workflows/release.yml

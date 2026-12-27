@@ -39,8 +39,9 @@ pnpm turbo run check
 
 This runs formatting, spelling, terminology, linting, type checking, builds, and the regular
 tests. Linting and type checking also cover the workspace scripts in `scripts/` (the root
-`lint:scripts` and `check-types:scripts` tasks). Docs linting also checks the generated package READMEs. Roundtrip tests, coverage,
-size and speed reports, and installed-package smoke tests run separately.
+`lint:scripts` and `check-types:scripts` tasks), and `test` runs their tests (`test:scripts`).
+Docs linting also checks the generated package READMEs. Roundtrip tests, coverage, size and speed
+reports, and installed-package smoke tests run separately.
 
 To run individual checks:
 
@@ -265,7 +266,7 @@ tag is pushed.
 1. Add changesets for the unreleased changes with `pnpm changeset`.
 2. Run `pnpm release:version`. It bumps the versions, writes the changelogs, and commits them
    as `chore: release <version>`.
-3. Push `main`.
+3. Push `main` and wait until the `required` check of its Development run succeeds.
 4. Run `pnpm release:tag` to create the release tags locally.
 5. Run `pnpm release:push` to push the tags in dependency order.
 
@@ -275,3 +276,23 @@ framework adapters and the CLI. It watches the release workflows through the Git
 and stops when a workflow fails or a package does not appear on npm within 20 minutes. Running
 it again pushes the remaining tags. Use `pnpm release:push --dry-run` to print the push order
 without pushing anything.
+
+A release only goes out when the `required` job of the Development workflow succeeded for the
+tagged commit. The latest push run on `main` counts; pull request runs do not. There is no override.
+
+- `pnpm release:push` checks every pending tag before it pushes the first one, and refuses a
+  failed, cancelled, missing, or unfinished check. `--dry-run` only reports the state, and also
+  works without a `gh` login.
+- The release workflow repeats the check before it builds and before it publishes, because tags can
+  also be pushed by hand. If it refuses a tag that is already pushed, get the check to pass and rerun the release
+  workflow.
+
+What to do when the check did not succeed:
+
+- **Cancelled:** a newer push to `main` cancels the Development run of the previous commit. Rerun it
+  with `gh run rerun <run id>`.
+- **Failed for a temporary reason:** run `gh run rerun <run id> --failed`.
+- **Failed for a real reason:** fix it on `main`. If the tags are not pushed yet, delete the local
+  ones with `git tag -d`, then run `pnpm release:tag` on the fixed commit.
+- **Missing:** only the last commit of a push gets a run, and `[skip ci]` commits, such as size
+  baseline updates, get none. Tag a commit that has a run.
