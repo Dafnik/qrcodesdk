@@ -21,6 +21,21 @@ export function fromRows(rows: readonly (readonly (0 | 1)[])[]): QRCodeMatrix {
   };
 }
 
+/** Values that are not a `mode`, including keys that every object inherits. */
+export const INVALID_MODES = [
+  'byte',
+  'NUMERIC',
+  '',
+  'toString',
+  'constructor',
+  '__proto__',
+  null,
+  0,
+  1,
+  true,
+  ['numeric'],
+] as const;
+
 const FIXTURE_ALPHABETS = {
   numeric: '0123456789',
   alphanumeric: '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ $%*+-./:',

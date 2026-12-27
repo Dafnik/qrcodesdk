@@ -36,7 +36,7 @@ import {
 import {automaticSegmenter} from '../../src/segmenter';
 import {alignment, finder, rounded} from '../../src/style';
 import type {QRCodeErrorCorrectionLevel, QRCodeMode} from '../../src/types';
-import {fixturePayload, toRows} from '../helpers';
+import {INVALID_MODES, fixturePayload, toRows} from '../helpers';
 
 type Mode = Exclude<QRCodeMode, 'auto'>;
 
@@ -50,7 +50,11 @@ function rmqr(
     .matrix();
 }
 
-function expectQRCodeError(run: () => unknown, code: QRCodeError['code'], field?: string): void {
+function expectQRCodeError(
+  run: () => unknown,
+  code: QRCodeError['code'],
+  field?: string,
+): QRCodeError {
   let error: unknown;
   try {
     run();
@@ -60,6 +64,7 @@ function expectQRCodeError(run: () => unknown, code: QRCodeError['code'], field?
   expect(error).toBeInstanceOf(QRCodeError);
   expect((error as QRCodeError).code).toBe(code);
   if (field !== undefined) expect((error as QRCodeError).details.field).toBe(field);
+  return error as QRCodeError;
 }
 
 const VERSIONS = Array.from({length: RMQR_VERSION_COUNT}, (_, version) => {
@@ -485,19 +490,33 @@ describe('rMQR version selection', () => {
     const rejected = [
       {version: 1},
       {mask: 0},
-      {eci: true},
+      ...[true, 'false', 1, 0, '', null].map((eci) => ({eci})),
       {segmenter: automaticSegmenter},
     ] as unknown as QRCodeMatrixOptions[];
     for (const options of rejected) {
       expectQRCodeError(() => rmqr('1', {}, options), 'INVALID_OPTIONS', Object.keys(options)[0]);
     }
-    expect(rmqr('1', {}, {eci: false} as QRCodeMatrixOptions).width).toBe(27);
+    for (const eci of [false, undefined]) {
+      expect(rmqr('1', {}, {eci} as QRCodeMatrixOptions).width).toBe(27);
+    }
   });
 
   test('defaults to level M through the builder', () => {
     const builder = qrcode('1').options({symbol: rMQR()});
     expect(readFormat(builder.matrix()).left).toBe(ZINT_FORMAT_LEFT[10]);
     expect(builder.errorCorrection('H').matrix()).not.toBe(builder.matrix());
+  });
+
+  test.each(INVALID_MODES)('rejects the unknown mode %j', (mode) => {
+    for (const payload of ['HELLO', 'hello', 123]) {
+      const error = expectQRCodeError(
+        () => rmqr(payload, {}, {mode: mode as QRCodeMode}),
+        'INVALID_OPTIONS',
+        'mode',
+      );
+      expect(error.details.value).toBe(mode);
+    }
+    expect(rmqr('1', {}, {mode: undefined})).toEqual(rmqr('1'));
   });
 
   test('rejects invalid payloads', () => {

@@ -38,7 +38,7 @@ import {
 } from '../../src/micro/tables';
 import {finder, rounded} from '../../src/style';
 import type {QRCodeErrorCorrectionLevel, QRCodeMode} from '../../src/types';
-import {fixturePayload, toRows} from '../helpers';
+import {INVALID_MODES, fixturePayload, toRows} from '../helpers';
 
 type Level = Extract<QRCodeErrorCorrectionLevel, 'L' | 'M' | 'Q'>;
 type Mode = Exclude<QRCodeMode, 'auto'>;
@@ -53,7 +53,11 @@ function micro(
     .matrix();
 }
 
-function expectQRCodeError(run: () => unknown, code: QRCodeError['code'], field?: string): void {
+function expectQRCodeError(
+  run: () => unknown,
+  code: QRCodeError['code'],
+  field?: string,
+): QRCodeError {
   let error: unknown;
   try {
     run();
@@ -63,6 +67,7 @@ function expectQRCodeError(run: () => unknown, code: QRCodeError['code'], field?
   expect(error).toBeInstanceOf(QRCodeError);
   expect((error as QRCodeError).code).toBe(code);
   if (field !== undefined) expect((error as QRCodeError).details.field).toBe(field);
+  return error as QRCodeError;
 }
 
 // ISO/IEC 18004:2015 Table 7: data capacity by symbol, level, and mode.
@@ -304,7 +309,7 @@ describe('Micro QR version selection', () => {
     for (const [field, value] of [
       ['version', 1],
       ['mask', 0],
-      ['eci', true],
+      ...[true, 'false', 1, 0, '', null].map((eci) => ['eci', eci] as const),
       ['segmenter', () => [{mode: 'numeric', payload: '1'}]],
     ] as const) {
       expectQRCodeError(
@@ -313,7 +318,9 @@ describe('Micro QR version selection', () => {
         field,
       );
     }
-    expect(micro('1', {}, {eci: false} as QRCodeMatrixOptions).width).toBe(13);
+    for (const eci of [false, undefined]) {
+      expect(micro('1', {}, {eci} as QRCodeMatrixOptions).width).toBe(13);
+    }
     expectQRCodeError(() => microQR({version: 'M5' as 'M1'}), 'INVALID_OPTIONS', 'microQR.version');
     expectQRCodeError(() => microQR({mask: 4 as 0}), 'INVALID_OPTIONS', 'microQR.mask');
     expectQRCodeError(() => microQR({mask: 1.5 as 0}), 'INVALID_OPTIONS', 'microQR.mask');
@@ -322,6 +329,20 @@ describe('Micro QR version selection', () => {
       'INVALID_OPTIONS',
       'microQR.fallback',
     );
+  });
+
+  test.each(INVALID_MODES)('rejects the unknown mode %j', (mode) => {
+    for (const payload of ['HELLO', 'hello', 123]) {
+      for (const options of [{}, {fallback: true}, {version: 'M4'}] as const) {
+        const error = expectQRCodeError(
+          () => micro(payload, options, {mode: mode as QRCodeMode}),
+          'INVALID_OPTIONS',
+          'mode',
+        );
+        expect(error.details.value).toBe(mode);
+      }
+    }
+    expect(micro('1', {}, {mode: undefined})).toEqual(micro('1'));
   });
 
   test('rejects invalid payloads', () => {

@@ -101,6 +101,16 @@ describe('optional segmentation', () => {
     expect(() => qrcode(MIXED).segmenter(segmenter).matrix()).toThrow('payload is invalid');
   });
 
+  test.each(['byte', 'toString', 'constructor', undefined])(
+    'reports the unknown segment mode %j as an invalid payload',
+    (mode) => {
+      const segmenter = (() => [{mode, payload: 'HELLO'}]) as unknown as QRCodeSegmenter;
+      expect(() => qrcode('HELLO').segmenter(segmenter).matrix()).toThrow(
+        expect.objectContaining({code: 'INVALID_PAYLOAD', details: {payload: 'HELLO', mode}}),
+      );
+    },
+  );
+
   test('rejects segments that split a surrogate pair', () => {
     const payload = 'A🚀B';
     const split = (() => [

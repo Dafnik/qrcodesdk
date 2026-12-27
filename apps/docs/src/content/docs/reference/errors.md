@@ -41,14 +41,14 @@ import {QRCodeError, type QRCodeErrorCode, QR_CODE_ERROR_CODES} from '@qrcodesdk
 
 ## Error codes
 
-| Code                   | Thrown when                                                                                                                                                     | `details`                                                                           | `cause`                   |
-| ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- | ------------------------- |
-| `INVALID_PAYLOAD`      | The payload cannot be encoded as configured, or a payload helper rejects a field                                                                                | `payload` and optional `mode`; from payload helpers, `field`, `value`, and `reason` | `undefined`               |
-| `PAYLOAD_TOO_LARGE`    | No version from 1 to 40 (or M1 to M4) fits the payload, or the pinned version is too small                                                                      | `version` for a pinned version; otherwise usually `{}`                              | `undefined`               |
-| `INVALID_OPTIONS`      | A renderer, shape, pattern, center-image, Micro QR, or rMQR option is outside its range, the `segmenter` is not a function, or Kanji mode lacks the Kanji table | `field` and `value`                                                                 | `undefined`               |
-| `RENDERER_MISSING`     | `.render()` runs without a stored or supplied renderer                                                                                                          | `{}`                                                                                | `undefined`               |
-| `INVALID_IMAGE_SOURCE` | A center-image source is not usable                                                                                                                             | `source` for `svgCenterImage()`; otherwise `{}`                                     | PNG decoder error, if any |
-| `RENDER_FAILED`        | The runtime cannot produce the output                                                                                                                           | `{}`                                                                                | Browser error, if any     |
+| Code                   | Thrown when                                                                                                | `details`                                                                           | `cause`                   |
+| ---------------------- | ---------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- | ------------------------- |
+| `INVALID_PAYLOAD`      | The payload cannot be encoded as configured, or a payload helper rejects a field                           | `payload` and optional `mode`; from payload helpers, `field`, `value`, and `reason` | `undefined`               |
+| `PAYLOAD_TOO_LARGE`    | No version from 1 to 40 (or M1 to M4) fits the payload, or the pinned version is too small                 | `version` for a pinned version; otherwise usually `{}`                              | `undefined`               |
+| `INVALID_OPTIONS`      | A matrix, renderer, shape, pattern, or center-image option is invalid, or Kanji mode lacks the Kanji table | `field` and `value`                                                                 | `undefined`               |
+| `RENDERER_MISSING`     | `.render()` runs without a stored or supplied renderer                                                     | `{}`                                                                                | `undefined`               |
+| `INVALID_IMAGE_SOURCE` | A center-image source is not usable                                                                        | `source` for `svgCenterImage()`; otherwise `{}`                                     | PNG decoder error, if any |
+| `RENDER_FAILED`        | The runtime cannot produce the output                                                                      | `{}`                                                                                | Browser error, if any     |
 
 ### INVALID_PAYLOAD
 
@@ -61,8 +61,6 @@ The payload cannot be encoded as configured.
 
 - A numeric payload is negative, fractional, or not a safe integer.
 - A concrete `mode` does not accept the payload, such as `mode: 'numeric'` with letters.
-- A `mode` from untyped input is not one of the four documented values. If the payload uses only
-  [alphanumeric-mode characters](#payload_too_large), Core throws `PAYLOAD_TOO_LARGE` instead.
 - A custom segmenter returns invalid segments. See the table below.
 - A payload helper rejects one of its fields. Helper errors include `details.field`, `details.value`,
   and `details.reason`. Nested fields use paths such as `addresses[0].postalCode`.
@@ -132,10 +130,6 @@ the pinned `version`.
 
 **Details:** `details.version` when a version is pinned; otherwise usually `{}`.
 
-**Short payload, same error?** Check `mode`. An unknown `mode` from untyped input throws this error
-when the payload uses only alphanumeric-mode characters: digits, uppercase `A`–`Z`, space, and
-`$%*+-./:`. Pass one of the four documented modes, or omit `mode`.
-
 **Fix:** Any of these can make the payload fit:
 
 - Remove the `version` pin.
@@ -147,11 +141,15 @@ See [Version and mask](/reference/builder/#version-and-mask).
 
 ### INVALID_OPTIONS
 
-An option is outside its accepted range.
+An option has a value that is not accepted.
 
 **Thrown by:** renderer, shape, pattern, center-image, `microQR()`, and `rMQR()` factories when you
-call them. `.matrix()` and `.render()` throw it for `segmenter`, `kanji`, and matrix options that a
-Micro QR or rMQR code does not support, and `.render()` for `dimensions`.
+call them. `.matrix()` and `.render()` throw it for matrix options when they generate the matrix, and
+`.render()` for `dimensions`.
+
+The builder checks matrix options at runtime, so invalid values from JavaScript, JSON, or a type
+assertion throw too. `undefined` leaves an option unset, and so does `null` for
+`errorCorrectionLevel`. Unknown option names are ignored.
 
 **Details:** `details.field` names the option and `details.value` holds the rejected value. Built-in
 factories and renderers report these fields:
@@ -175,13 +173,19 @@ factories and renderers report these fields:
 | `diagonal.radius`                                     | `diagonal()`                                                      | A number from 0 to 1                                                                                   |
 | `customShape.<piece>`, such as `customShape.module`   | `customShape()`                                                   | Closed relative path data with `m`, `l`, `h`, `v`, `c`, `a`, and `z` that stays within the piece's box |
 | `finder.color`, `alignment.color`                     | `finder()`, `alignment()`                                         | `#RRGGBB` or `#RRGGBBAA`                                                                               |
+| `mode`                                                | `.matrix()` or `.render()`                                        | `'auto'`, `'numeric'`, `'alphanumeric'`, `'octet'`, or `'kanji'`                                       |
+| `eci`                                                 | `.matrix()` or `.render()`                                        | A boolean                                                                                              |
+| `errorCorrectionLevel`                                | `.matrix()` or `.render()`                                        | `'L'`, `'M'`, `'Q'`, or `'H'`                                                                          |
+| `version`                                             | `.matrix()` or `.render()`                                        | An integer from 1 to 40                                                                                |
+| `mask`                                                | `.matrix()` or `.render()`                                        | An integer from 0 to 7                                                                                 |
+| `symbol`                                              | `.matrix()` or `.render()`                                        | A symbol from `microQR()` or `rMQR()`                                                                  |
 | `segmenter`                                           | `.matrix()` or `.render()`                                        | A function                                                                                             |
 | `kanji`                                               | `.matrix()`, `.render()`, or `automaticSegmenter`                 | The `kanji` export of `@qrcodesdk/core/kanji`. Required by the `kanji` mode and Kanji segments         |
 | `microQR.version`, `microQR.mask`, `microQR.fallback` | `microQR()`                                                       | `'M1'` to `'M4'`, an integer from 0 to 3, and a boolean                                                |
-| `version`, `mask`, `eci`, `segmenter`                 | `.matrix()` or `.render()` with a `microQR()` symbol              | Unset                                                                                                  |
-| `errorCorrectionLevel`                                | `.matrix()` or `.render()` with a `microQR()` symbol              | `L` or `M`, or `Q` for M4. A pinned M1 accepts `L` or `M`                                              |
+| `version`, `mask`, `eci`, `segmenter`                 | `.matrix()` or `.render()` with a `microQR()` symbol              | Unset. `eci` can also be `false`                                                                       |
+| `errorCorrectionLevel`                                | `.matrix()` or `.render()` with a `microQR()` symbol              | `L` or `M`, or `Q` for M4. A pinned M1 accepts `L` or `M`. With `fallback: true`, any level            |
 | `rMQR.version`                                        | `rMQR()`                                                          | A version from `'R7x43'` to `'R17x139'`, or a height from `'R7'` to `'R17'`                            |
-| `version`, `mask`, `eci`, `segmenter`                 | `.matrix()` or `.render()` with an `rMQR()` symbol                | Unset                                                                                                  |
+| `version`, `mask`, `eci`, `segmenter`                 | `.matrix()` or `.render()` with an `rMQR()` symbol                | Unset. `eci` can also be `false`                                                                       |
 | `errorCorrectionLevel`                                | `.matrix()` or `.render()` with an `rMQR()` symbol                | `M` or `H`                                                                                             |
 | `dimensions`                                          | `.render()` with any built-in renderer                            | See below                                                                                              |
 
@@ -193,50 +197,6 @@ same with the matrix height.
   before allocating it. `details.value` then holds the width and the height.
 
 **Fix:** Change the option named in `details.field` to a value from the table.
-
-#### Matrix options are not validated at runtime
-
-TypeScript restricts `mode`, `eci`, `errorCorrectionLevel`, `version`, and `mask` to valid values.
-The builder does not check them again at runtime.
-
-Values that bypass the types, for example from JavaScript, JSON configuration, or a type assertion,
-do not throw `INVALID_OPTIONS`:
-
-| Invalid value                                                                          | Result                                                                                                                                                         |
-| -------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `mask` that is not an integer from `0` to `7`                                          | A matrix without a valid mask pattern, which scanners cannot read                                                                                              |
-| `version` that is fractional or above `40`                                             | A matrix with an invalid size, which scanners cannot read                                                                                                      |
-| `version` below `1`, or `NaN`                                                          | `PAYLOAD_TOO_LARGE`, although the payload may be small                                                                                                         |
-| `mode` other than the five documented values                                           | `INVALID_PAYLOAD` with that `mode` in `details`. `PAYLOAD_TOO_LARGE` instead if the payload uses only alphanumeric-mode characters, such as `'HELLO'` or `123` |
-| Other types, such as a string `version` or `eci`, or an unknown `errorCorrectionLevel` | Unspecified output and no error                                                                                                                                |
-
-Validate matrix options from untyped sources before you pass them to the builder:
-
-```ts
-import type {QRCodeMatrixOptions} from '@qrcodesdk/core';
-
-export function isValidMatrixOptions(options: Record<string, unknown>): boolean {
-  const {mode, eci, errorCorrectionLevel, version, mask} = options;
-  return (
-    (mode === undefined ||
-      ['auto', 'numeric', 'alphanumeric', 'octet', 'kanji'].includes(mode as string)) &&
-    (eci === undefined || typeof eci === 'boolean') &&
-    (errorCorrectionLevel === undefined ||
-      ['L', 'M', 'Q', 'H'].includes(errorCorrectionLevel as string)) &&
-    (version === undefined ||
-      (Number.isInteger(version) && (version as number) >= 1 && (version as number) <= 40)) &&
-    (mask === undefined ||
-      (Number.isInteger(mask) && (mask as number) >= 0 && (mask as number) <= 7))
-  );
-}
-
-const fromConfig: Record<string, unknown> = JSON.parse('{"version": 4, "mask": 2}');
-const matrixOptions = isValidMatrixOptions(fromConfig)
-  ? (fromConfig as QRCodeMatrixOptions)
-  : undefined;
-```
-
-The CLI validates `--mode`, `--error-correction`, `--version`, and `--mask` itself.
 
 ### RENDERER_MISSING
 
@@ -298,7 +258,7 @@ points:
 | -------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
 | When you call a renderer, shape, or center-image factory | `INVALID_OPTIONS`, `INVALID_IMAGE_SOURCE` from `svgCenterImage()` or `rasterCenterImage()`    |
 | When you call a payload helper                           | `INVALID_PAYLOAD`                                                                             |
-| When `.matrix()` or `.render()` generates the matrix     | `INVALID_PAYLOAD`, `PAYLOAD_TOO_LARGE`, `INVALID_OPTIONS` for `segmenter` and `kanji`         |
+| When `.matrix()` or `.render()` generates the matrix     | `INVALID_PAYLOAD`, `PAYLOAD_TOO_LARGE`, `INVALID_OPTIONS` for matrix options                  |
 | When `.render()` runs the renderer                       | `RENDERER_MISSING`, `INVALID_OPTIONS` for dimensions, `INVALID_IMAGE_SOURCE`, `RENDER_FAILED` |
 
 - Create renderers and center images once, at module level or when options change, so invalid

@@ -183,10 +183,10 @@ const equivalent = qrcode('Grüße ✅').options({
 });
 ```
 
-:::caution[Matrix options are checked only by TypeScript]
-The builder does not check these types and ranges at runtime. Values from JavaScript or untyped
-configuration can produce a matrix that scanners cannot read. See
-[Matrix options are not validated at runtime](/reference/errors/#matrix-options-are-not-validated-at-runtime).
+:::note[Matrix options are also checked at runtime]
+Invalid values from JavaScript or untyped configuration throw `QRCodeError` with code
+`INVALID_OPTIONS` when the matrix is generated. See the
+[errors reference](/reference/errors/#invalid_options).
 :::
 
 ### ECI and UTF-8
@@ -279,8 +279,8 @@ const {width, height} = qrcode('12345')
 
 - `qrcode()` and the option methods never throw.
 - TypeScript checks matrix option names, types, and literal values.
-- Payload format and capacity are checked when the matrix is first requested. See
-  [Errors](/reference/errors/#factory-failures-and-render-failures).
+- Matrix option values, payload format, and capacity are checked when the matrix is first requested.
+  See [Errors](/reference/errors/#factory-failures-and-render-failures).
 
 TypeScript also blocks `.matrix()` and `.render()` before a payload is set. It blocks `.render()`
 when no renderer is stored or passed.

@@ -22,8 +22,8 @@ export function createSingleSegment(
 
 /**
  * Encodes the payload as one segment in the requested mode, or the detected mode for `auto`.
- * Throws `INVALID_PAYLOAD` when the mode cannot encode it. Callers must reject Kanji mode without a
- * lookup first.
+ * Throws `INVALID_OPTIONS` for an unknown mode and `INVALID_PAYLOAD` when the mode cannot encode the
+ * payload. Callers must reject Kanji mode without a lookup first.
  */
 export function encodeSingleSegment(
   payload: QRCodePayload,
