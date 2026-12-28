@@ -54,5 +54,7 @@ export {
   QRCodeSVGRenderer,
   svgCenterImage,
 } from './svg';
+export type {QRCodeGIFOutputOptions} from './raster/gif';
+export type {QRCodeJPEGOutputOptions} from './raster/jpeg';
 export {qrcode, QRCodeBuilder} from './qrcode-builder';
 export {QR_CODE_MODULE_ROLES} from './matrix/module-roles';

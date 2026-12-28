@@ -1,13 +1,10 @@
-import type {QRCodeMatrixOptions, QRCodeRenderer} from '@qrcodesdk/core';
-import {
-  type ɵGIFOutputOptions as GIFOutputOptions,
-  ɵcreateGIFEncoder as createGIFEncoder,
-} from '@qrcodesdk/core/internal/gif';
+import type {QRCodeGIFOutputOptions, QRCodeMatrixOptions, QRCodeRenderer} from '@qrcodesdk/core';
+import {ɵcreateGIFEncoder as createGIFEncoder} from '@qrcodesdk/core/internal/gif';
 
 import {encodeCanvasDataURL} from './encoded-data-url';
 import {type QRCodeImageRendererOptions, createImageRenderer} from './image-base';
 
-export type QRCodeGIFImageRendererOptions = QRCodeImageRendererOptions & GIFOutputOptions;
+export type QRCodeGIFImageRendererOptions = QRCodeImageRendererOptions & QRCodeGIFOutputOptions;
 export type QRCodeGIFImageOptions = QRCodeGIFImageRendererOptions & {
   readonly matrix?: QRCodeMatrixOptions;
 };

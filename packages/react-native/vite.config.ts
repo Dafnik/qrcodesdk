@@ -22,6 +22,12 @@ export default defineConfig({
     format: 'es',
     platform: 'neutral',
     target: 'es2020',
+    // Core has no side effects. Without this, declarations keep bare imports of its internal entries.
+    treeshake: {
+      moduleSideEffects: [
+        {test: /^@qrcodesdk\/core\/internal/, external: true, sideEffects: false},
+      ],
+    },
   },
   resolve: {
     // Host components stand in for the native views, so tests run in jsdom.

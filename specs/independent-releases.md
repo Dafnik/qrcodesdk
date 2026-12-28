@@ -61,9 +61,9 @@ alongside the existing helper when evolving an interface during `1.x`. An adapte
 replacement and raise its Core floor in its own release.
 
 Keep the renderer contract focused on what Browser, Node, and React Native need from Core.
-GIF and JPEG options that appear in a package's public declarations are consumer-facing types and
-need supported names and compatibility. Framework-only option handling is not part of this contract.
-It lives in a [private shared package](./shared-component-options.md).
+GIF and JPEG options appear in the public declarations of other packages, so they are consumer-facing
+types. Core's main entry exports them as `QRCodeGIFOutputOptions` and `QRCodeJPEGOutputOptions`.
+Framework-only option handling is not part of this contract. It lives in a [private shared package](./shared-component-options.md).
 
 ## Release verification
 

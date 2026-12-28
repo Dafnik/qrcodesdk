@@ -58,7 +58,10 @@ Core exposes internals only as far as separately versioned packages need them. T
 `@qrcodesdk/core/internal` and its subpaths, and their names start with `ɵ`.
 
 - Do not add an internal export when the code can live in the package that uses it.
-- Do not document internal exports or show them in public type declarations.
+- Do not document internal exports or show them in public type declarations. A type that another
+  package's public types need gets a supported name in Core's main entry. The
+  [artifact verifier](../packages/core-testing/scripts/verify-package-artifact.mjs) checks that the
+  declarations of the other packages do not refer to internal entries.
 - Custom renderers receive the matrix and its module roles, not the styled drawing. See
   [ADR 0043](../docs/adr/0043-keep-the-styled-drawing-internal.md).
 

@@ -222,7 +222,8 @@ pnpm turbo run report:speed --filter=@repo/perf -- --against=main
   [`verify-package-artifact.mjs`](packages/core-testing/scripts/verify-package-artifact.mjs) checks
   the published entry points and the dependency policy between packages. It also fails when a
   package depends on a private `@repo` package at runtime, or refers to one in a packed module,
-  component, or declaration file.
+  component, or declaration file. The declarations of packages other than Core must not refer to
+  `@qrcodesdk/core/internal`.
 - The framework adapters share `@repo/component-options` and ship it in their own artifacts. See
   [Shared component options](specs/shared-component-options.md).
 - The breaking styling API changes, including the move to `@qrcodesdk/core/style` factories and

@@ -6,6 +6,8 @@ import type {
   QRCodeAlignmentStyle,
   QRCodeColor,
   QRCodeFinderStyle,
+  QRCodeGIFOutputOptions,
+  QRCodeJPEGOutputOptions,
   QRCodeMatrix,
   QRCodeModuleRole,
   QRCodeModuleShape,
@@ -65,6 +67,16 @@ describe('public API', () => {
       QRCodeAlignmentStyle | undefined
     >();
     expectTypeOf<QRCodeTextStyle>().toHaveProperty('moduleSize');
+  });
+
+  test('exposes the GIF and JPEG output options', () => {
+    expectTypeOf<QRCodeGIFOutputOptions>().toEqualTypeOf<{
+      readonly transparency?: {readonly threshold?: number};
+    }>();
+    expectTypeOf<QRCodeJPEGOutputOptions>().toEqualTypeOf<{
+      readonly quality?: number;
+      readonly transparency?: {readonly matte?: QRCodeColor};
+    }>();
   });
 
   test('exposes shape factories', () => {

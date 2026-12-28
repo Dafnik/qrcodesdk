@@ -1,12 +1,10 @@
-import {
-  type ɵGIFOutputOptions as GIFOutputOptions,
-  ɵcreateGIFEncoder as createGIFEncoder,
-} from '@qrcodesdk/core/internal/gif';
+import type {QRCodeGIFOutputOptions} from '@qrcodesdk/core';
+import {ɵcreateGIFEncoder as createGIFEncoder} from '@qrcodesdk/core/internal/gif';
 
 import {type QRCodeImageOptions, createQRCodeImageComponent} from './create-qrcode-image';
 import type {QRCodeImageProps} from './types';
 
-export type QRCodeGIFImageOptions = QRCodeImageOptions & GIFOutputOptions;
+export type QRCodeGIFImageOptions = QRCodeImageOptions & QRCodeGIFOutputOptions;
 export type QRCodeGIFProps = QRCodeImageProps<QRCodeGIFImageOptions>;
 
 /**

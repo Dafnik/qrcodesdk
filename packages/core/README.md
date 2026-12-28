@@ -157,6 +157,8 @@ import {
   QRCodeError,
   type QRCodeErrorCode,
   type QRCodeErrorOptions,
+  type QRCodeGIFOutputOptions,
+  type QRCodeJPEGOutputOptions,
   type QRCodeSVGAccessibilityOptions,
   type QRCodeSVGCenterImage,
   type QRCodeSVGCenterImageLayout,

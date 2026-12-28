@@ -56,7 +56,7 @@ export function resolveJPEGOptions(options?: JPEGEncodeOptions): Required<JPEGEn
 }
 
 /** The JPEG options of the JPEG renderers and components. */
-export type JPEGOutputOptions = {
+export type QRCodeJPEGOutputOptions = {
   /** JPEG quality from 1 to 100. Defaults to 92. */
   readonly quality?: number;
   /** Opaque color that transparent pixels are blended onto. Defaults to `#ffffff`. */
@@ -64,7 +64,9 @@ export type JPEGOutputOptions = {
 };
 
 /** Validates the JPEG options of a renderer once and returns its encoder. */
-export function createJPEGEncoder(options?: JPEGOutputOptions): (image: RGBAImage) => Uint8Array {
+export function createJPEGEncoder(
+  options?: QRCodeJPEGOutputOptions,
+): (image: RGBAImage) => Uint8Array {
   const resolved = resolveJPEGOptions({
     quality: options?.quality,
     matte: options?.transparency?.matte,

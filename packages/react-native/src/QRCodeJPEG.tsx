@@ -1,12 +1,10 @@
-import {
-  type ɵJPEGOutputOptions as JPEGOutputOptions,
-  ɵcreateJPEGEncoder as createJPEGEncoder,
-} from '@qrcodesdk/core/internal/jpeg';
+import type {QRCodeJPEGOutputOptions} from '@qrcodesdk/core';
+import {ɵcreateJPEGEncoder as createJPEGEncoder} from '@qrcodesdk/core/internal/jpeg';
 
 import {type QRCodeImageOptions, createQRCodeImageComponent} from './create-qrcode-image';
 import type {QRCodeImageProps} from './types';
 
-export type QRCodeJPEGImageOptions = QRCodeImageOptions & JPEGOutputOptions;
+export type QRCodeJPEGImageOptions = QRCodeImageOptions & QRCodeJPEGOutputOptions;
 export type QRCodeJPEGProps = QRCodeImageProps<QRCodeJPEGImageOptions>;
 
 /**
