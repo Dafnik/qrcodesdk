@@ -29,7 +29,7 @@ jobs:
 
       - name: Identify PR and validate report artifact
         id: prepare
-        uses: actions/github-script@ed597411d8f924073f98dfc5c65a23a2325f34cd # v8
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9
         with:
           script: |
             const {prepareSizeComment} = await import(`${process.env.GITHUB_WORKSPACE}/packages/perf/src/size/github.ts`);
@@ -52,7 +52,7 @@ jobs:
 
       - name: Compare committed baseline and update PR comment
         if: steps.prepare.outputs.pr != ''
-        uses: actions/github-script@ed597411d8f924073f98dfc5c65a23a2325f34cd # v8
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9
         env:
           SIZE_PR: ${{ steps.prepare.outputs.pr }}
           SIZE_REPORT: ${{ runner.temp }}/size-report/size.json
