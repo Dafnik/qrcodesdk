@@ -1,3 +1,4 @@
+import {UNPAIRED_SURROGATE_REGEXP} from '../utf8';
 import {throwInvalidPayload} from './error';
 
 // The rules of `validateText`, combined with `|`. They are bit flags instead of an options object
@@ -13,8 +14,6 @@ export const ALLOW_LINE_BREAKS = 4;
 // rejected.
 // oxlint-disable-next-line no-control-regex -- Deliberately reject unsupported controls.
 const CONTROL_REGEXP = /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/u;
-// With the `u` flag, a surrogate pair matches as one code point, so this finds only unpaired ones.
-const UNPAIRED_SURROGATE_REGEXP = /[\ud800-\udfff]/u;
 
 /**
  * Validates a text field of a payload helper: a string without unsupported control characters or

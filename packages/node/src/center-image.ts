@@ -12,7 +12,7 @@ declare const rasterCenterImageBrand: unique symbol;
 export type QRCodeRasterCenterImage = {readonly [rasterCenterImageBrand]: true};
 
 // Kept private so published declarations do not reference internal drawing types.
-export const centerImages = createCenterImageStore<RasterCenterImageRenderer>();
+export const centerImages = createCenterImageStore<RasterCenterImageRenderer>('rasterCenterImage');
 
 /**
  * Creates a center image for PNG, WebP, and GIF output from PNG bytes, which are validated and

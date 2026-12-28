@@ -59,7 +59,9 @@ The payload cannot be encoded as configured.
 
 **Common causes:**
 
+- The payload is neither a string nor a number, such as `undefined` or an object.
 - A numeric payload is negative, fractional, or not a safe integer.
+- The text contains an unpaired UTF-16 surrogate, such as half of an emoji that was cut off.
 - A concrete `mode` does not accept the payload, such as `mode: 'numeric'` with letters.
 - A custom segmenter returns invalid segments. See the table below.
 - A payload helper rejects one of its fields. Helper errors include `details.field`, `details.value`,
@@ -70,7 +72,9 @@ when a mode was involved:
 
 | Failure                                                                                                       | `details`                                       |
 | ------------------------------------------------------------------------------------------------------------- | ----------------------------------------------- |
+| A payload that is neither a string nor a number                                                               | `payload`                                       |
 | Negative, fractional, or unsafe numeric payload                                                               | `payload`                                       |
+| Text with an unpaired UTF-16 surrogate                                                                        | `payload`                                       |
 | A concrete `mode` does not accept the payload                                                                 | `payload` and the requested `mode`              |
 | A segmenter returns no array or an empty array                                                                | `payload`, the original payload                 |
 | A segment is empty (one segment may encode an empty payload), has an unknown mode, or splits a surrogate pair | `payload` with the segment text, and its `mode` |
@@ -86,24 +90,14 @@ with `'[REDACTED]'`.
 **Fix:** Omit `mode` to let `auto` choose, or pick a mode that accepts the whole payload. Check
 payloads from untyped sources before you pass them in, as shown below.
 
-#### Payload types are not validated at runtime
+#### Payloads from untyped sources
 
-`QRCodePayload` is `string | number`. TypeScript rejects other types, but at runtime the builder
-checks only numbers. Any other value goes through `String()` and is encoded as text, without an
-error:
+`QRCodePayload` is `string | number`. TypeScript rejects other types, and the builder rejects them at
+runtime when it generates the matrix. `undefined`, `null`, booleans, objects, and arrays all throw,
+and so does `qrcode().matrix()` without a payload.
 
-| Call from JavaScript or untyped code                            | Encoded text      |
-| --------------------------------------------------------------- | ----------------- |
-| `qrcode().matrix()`, `qrcode(undefined)`, `.payload(undefined)` | `undefined`       |
-| `qrcode(null)`                                                  | `null`            |
-| `qrcode(true)`                                                  | `true`            |
-| `qrcode({})`                                                    | `[object Object]` |
-| `qrcode([1, 2])`                                                | `1,2`             |
-
-The code still scans, so the mistake shows up only in the decoded text. Typical sources are a value
-that has not loaded yet, a missing JSON field, or a framework binding that receives `undefined`.
-
-Check payloads from untyped sources first:
+Typical sources are a value that has not loaded yet, a missing JSON field, or a framework binding
+that receives `undefined`. Check such payloads first to show a placeholder instead of an error:
 
 ```ts
 export function isQRCodePayload(value: unknown): value is string | number {
@@ -118,8 +112,8 @@ export function isQRCodePayload(value: unknown): value is string | number {
   which are both valid payloads.
 - Decide separately whether your application allows an empty payload.
 - For data that loads asynchronously, render the QR code only after the value arrives and passes the
-  check. See [The QR code scans as undefined](/guides/troubleshooting/#the-qr-code-scans-as-undefined)
-  for framework examples.
+  check. See [The payload is missing](/guides/troubleshooting/#the-payload-is-missing) for framework
+  examples.
 
 ### PAYLOAD_TOO_LARGE
 
@@ -127,6 +121,9 @@ The encoded payload does not fit any version at the chosen error correction leve
 the pinned `version`.
 
 **Thrown by:** `.matrix()` and `.render()` when they generate the matrix.
+
+Text longer than 7,089 characters, the most that any QR code holds, is rejected before it is
+segmented or encoded.
 
 **Details:** `details.version` when a version is pinned; otherwise usually `{}`.
 
@@ -165,6 +162,7 @@ factories and renderers report these fields:
 | `transparency.matte`                                  | `QRCodeJPEGRenderer()`, `QRCodeJPEGImageRenderer()`               | An opaque `#RRGGBB` or `#RRGGBBFF` color                                                               |
 | `transparency.threshold`                              | `QRCodeGIFRenderer()`, `QRCodeGIFImageRenderer()`                 | An integer from 0 to 256                                                                               |
 | `compression.level`                                   | `QRCodePNGRenderer()` from `@qrcodesdk/node`                      | An integer from 0 to 9                                                                                 |
+| `centerImage`                                         | SVG, Canvas, Image element, and Node.js raster renderer factories | The value returned by the center-image factory of the same package copy                                |
 | `centerImage.size`                                    | `svgCenterImage()`, `canvasCenterImage()`, `rasterCenterImage()`  | A finite number greater than 0 and at most 1                                                           |
 | `centerImage.padding`                                 | `svgCenterImage()`, `canvasCenterImage()`, `rasterCenterImage()`  | A finite number of at least 0                                                                          |
 | `centerImage.aspectRatio`                             | `svgCenterImage()`                                                | A positive finite number                                                                               |
@@ -400,5 +398,5 @@ export function UserQRCode({payload}: {payload: string}) {
 - Renderer options such as `style` usually come from your own code, not from users. Cover them with
   tests instead.
 
-For problems that do not throw, such as a missing center image, see
+For problems that do not throw, such as a QR code that does not scan, see
 [Troubleshooting](/guides/troubleshooting/).

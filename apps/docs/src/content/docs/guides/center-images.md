@@ -91,8 +91,8 @@ factory.
 - Pass the value you got from the factory. Object spread, JSON, and `structuredClone()` copies don't
   work.
 - Custom objects with rendering callbacks are not supported.
-- A renderer silently ignores a value it doesn't recognize. See
-  [The center image is missing](/guides/troubleshooting/#the-center-image-is-missing).
+- A renderer rejects a value it doesn't recognize with `INVALID_OPTIONS`. See
+  [The center image is rejected](/guides/troubleshooting/#the-center-image-is-rejected).
 
 ## Choose and prepare a source
 

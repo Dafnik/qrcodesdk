@@ -2,6 +2,7 @@ import {throwInvalid} from '../options';
 import type {QRCodeErrorCorrectionLevel, QRCodeMatrixOptions, QRCodePayload} from '../types';
 import {resolveErrorCorrectionLevel} from './error-correction-level';
 import {resolveKanjiLookup, throwMissingKanji} from './kanji';
+import {assertPayload} from './payload';
 import {encodeSingleSegment} from './segments';
 import type {QRCodeEncodedSegment} from './types';
 
@@ -16,12 +17,13 @@ export type QRCodeSymbolInput = {
  * Resolves the matrix options of an alternative symbol type, such as Micro QR: rejects the
  * standard-only options, resolves the error-correction level among `levels` (described by
  * `expectedLevels`; both default to every level), and encodes the payload as one segment in the
- * requested or detected mode.
+ * requested or detected mode. `requestedVersion` is the pinned version that errors report.
  */
 export function resolveSymbolInput(
   payload: QRCodePayload,
   options: QRCodeMatrixOptions,
   symbolName: string,
+  requestedVersion: string | undefined,
   levels?: readonly QRCodeErrorCorrectionLevel[],
   expectedLevels?: string,
 ): QRCodeSymbolInput {
@@ -38,5 +40,6 @@ export function resolveSymbolInput(
   // Kanji mode needs the Shift JIS table, as for standard QR codes.
   const kanjiLookup = resolveKanjiLookup(options.kanji);
   if (options.mode === 'kanji' && !kanjiLookup) throwMissingKanji();
+  assertPayload(payload, requestedVersion);
   return {segment: encodeSingleSegment(payload, options.mode, kanjiLookup), level};
 }

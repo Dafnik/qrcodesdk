@@ -1,4 +1,4 @@
-import {createStoredCenterImage} from './center-image-store';
+import {createStoredCenterImage, resolveStoredCenterImage} from './center-image-store';
 import {createQRCodeCenterImagePlacement} from './drawing/center-image';
 import {roundToMillionths, toQRCodePathData} from './drawing/path-data';
 import {createQRCodeStyler} from './drawing/styler';
@@ -50,8 +50,11 @@ export function QRCodeSVGRenderer(options?: QRCodeSVGRendererOptions): QRCodeRen
   const {ariaLabel, title} = options?.accessibility ?? {};
   validateOptionalXMLText(ariaLabel, 'accessibility.ariaLabel');
   validateOptionalXMLText(title, 'accessibility.title');
-  // Omitted and foreign images read as undefined.
-  const centerImage = centerImages.get(options?.centerImage as object);
+  const centerImage = resolveStoredCenterImage(
+    centerImages,
+    options?.centerImage,
+    'svgCenterImage',
+  );
   const draw = createQRCodeStyler(options?.style, [centerImage?.part]);
   const accessibleName = ariaLabel?.trim();
 

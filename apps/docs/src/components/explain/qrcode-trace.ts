@@ -462,7 +462,6 @@ class PayloadCursor {
       while (bytes < count) {
         const codePoint = this.payload.codePointAt(this.offset);
         if (codePoint === undefined) break;
-        // A lone surrogate is encoded as the 3-byte replacement character.
         bytes += codePoint < 0x80 ? 1 : codePoint < 0x800 ? 2 : codePoint < 0x10000 ? 3 : 4;
         this.offset += codePoint > 0xffff ? 2 : 1;
       }

@@ -7,7 +7,7 @@ import {automaticSegmenter} from '../../src/segmenter';
 const MIXED = 'ABCD12345678901234567890abcd';
 
 describe('optional segmentation', () => {
-  test.each(['', '00123', 0, 12345, 'HELLO WORLD', 'hello', '✅🚀', '\ud800'])(
+  test.each(['', '00123', 0, 12345, 'HELLO WORLD', 'hello', '✅🚀'])(
     'allows explicit auto without a segmenter for %s',
     (payload) => {
       expect(qrcode(payload).mode('auto').matrix()).toEqual(qrcode(payload).matrix());

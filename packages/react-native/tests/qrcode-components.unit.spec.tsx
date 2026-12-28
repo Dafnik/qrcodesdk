@@ -176,6 +176,23 @@ describe('QRCodeSVG', () => {
     );
   });
 
+  test('rejects center images of another factory', () => {
+    const image = coreSVGCenterImage('data:image/png;base64,a');
+    for (const {Component, factory} of [
+      {Component: QRCodeSVG, factory: 'svgCenterImage()'},
+      {Component: QRCodePNG, factory: 'rasterCenterImage()'},
+    ]) {
+      expect(() =>
+        render(<Component payload="HELLO" options={{centerImage: image as never}} />),
+      ).toThrow(
+        expect.objectContaining({
+          code: 'INVALID_OPTIONS',
+          message: expect.stringContaining(factory),
+        }),
+      );
+    }
+  });
+
   test('validates the center image layout', () => {
     expect(() => api.svgCenterImage(42, {size: 2})).toThrow(QRCodeError);
   });

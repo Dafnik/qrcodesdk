@@ -33,7 +33,14 @@ export function generateRMQRMatrix(
   candidates: readonly QRCodeRMQRVersionIndex[],
   requested: string | undefined,
 ): QRCodeMatrix {
-  const input = resolveSymbolInput(payload, options, 'rMQR', RMQR_LEVELS, 'M or H for rMQR codes');
+  const input = resolveSymbolInput(
+    payload,
+    options,
+    'rMQR',
+    requested,
+    RMQR_LEVELS,
+    'M or H for rMQR codes',
+  );
   const segment = input.segment;
   const level = input.level as QRCodeRMQRLevel;
 

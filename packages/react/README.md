@@ -324,7 +324,7 @@ that cannot be called.
 This needs `@qrcodesdk/core` as a direct dependency, at the exact version that `@qrcodesdk/react`
 depends on. Follow
 [Add Core to a framework project](https://qrcodesdk.dev/getting-started/choose-your-setup/#add-core-to-a-framework-project).
-Mismatched copies can draw shapes incorrectly, ignore center images, and break
+Mismatched copies can draw shapes incorrectly, reject center images, and break
 `instanceof QRCodeError`.
 
 ```tsx
