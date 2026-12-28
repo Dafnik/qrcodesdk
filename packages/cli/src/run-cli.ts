@@ -209,6 +209,7 @@ export type CliRuntime = {
 class CliError extends Error {}
 
 const missingPayloadMessage = 'Missing QR payload. Pass [payload] or --payload.';
+const emptyPayloadMessage = 'The QR payload is empty. Pass a non-empty [payload] or --payload.';
 
 export async function runCli(argv: readonly string[], runtime: CliRuntime = {}): Promise<number> {
   const stdout = runtime.stdout ?? process.stdout;
@@ -301,6 +302,9 @@ async function resolveCliOptions(
   const formatFlags = resolveFormatFlags(rawOptions);
   const flagFormat = formatFromFlags(rawOptions);
   if (flagFormat !== undefined) checkFormatFlags(flagFormat, rawOptions, formatFlags);
+  // An empty value was still passed explicitly, for example from an unset shell variable. Fail even
+  // when interactive instead of asking for it.
+  if (flagPayload === '') throw new CliError(emptyPayloadMessage);
 
   const ask = createPrompter(runtime);
   const payload =
@@ -341,8 +345,12 @@ function payloadFromFlags(
     optionPayload !== undefined &&
     positionalPayload !== optionPayload
   ) {
+    const emptySource =
+      positionalPayload === '' ? '[payload]' : optionPayload === '' ? '--payload' : undefined;
     throw new CliError(
-      'Pass QR payload either as [payload] or --payload, not both with different values.',
+      `Pass QR payload either as [payload] or --payload, not both with different values.${
+        emptySource === undefined ? '' : ` The ${emptySource} value is empty.`
+      }`,
     );
   }
   return optionPayload ?? positionalPayload;

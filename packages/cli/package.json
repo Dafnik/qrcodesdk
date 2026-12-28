@@ -5,7 +5,7 @@
   "engines": {
     "node": ">=22.12.0"
   },
-  "description": "@qrcodesdk/cli provides the qrc command for generating QR codes as terminal text, SVG files, or PNG files.",
+  "description": "@qrcodesdk/cli provides the qrc command for generating QR codes as terminal text or as SVG, PNG, WebP, GIF, and JPEG files.",
   "sideEffects": [
     "./dist/bin.mjs"
   ],

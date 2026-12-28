@@ -1,5 +1,5 @@
 import {execFile as execFileCallback} from 'node:child_process';
-import {mkdtemp, readFile, rm} from 'node:fs/promises';
+import {mkdtemp, readFile, readdir, rm} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
@@ -36,6 +36,18 @@ test('built executable loads its SVG renderer on demand', async () => {
   await run(['HELLO', '--output', 'code.svg']);
   expect(await readFile(path.join(directory, 'code.svg'), 'utf8')).toContain('<svg ');
 });
+
+test.each([[['']], [['--payload', '']]])(
+  'built executable rejects the empty payload %j without writing a file',
+  async (args) => {
+    await expect(run([...args, '--output', 'code.svg'])).rejects.toMatchObject({
+      code: 1,
+      stdout: '',
+      stderr: expect.stringContaining('The QR payload is empty.'),
+    });
+    expect(await readdir(directory)).toEqual([]);
+  },
+);
 
 test('built executable loads its PNG renderer on demand', async () => {
   await run(['HELLO', '--output', 'code.png']);

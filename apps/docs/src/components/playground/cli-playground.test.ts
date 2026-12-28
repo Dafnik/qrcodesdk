@@ -238,6 +238,7 @@ describe('CLI commands and real CLI output', () => {
     {foreground: '#abc'},
     {background: '#gggggg'},
     {format: 'svg', outputPath: ' '},
+    {payload: ''},
     {payload: 'x\0y'},
     {payload: 'HELLO', mode: 'numeric'},
     {moduleSize: 1000},

@@ -370,6 +370,7 @@ On any failure, `qrc` prints `Error: <message>` to standard error and exits with
 | `Unknown option` for a payload that starts with `-`  | End the command with `-- "-42"` after all options, or pass `--payload "-42"`       |
 | `Expected at most one payload argument`              | Quote a payload that contains spaces, and move every option in front of `--`       |
 | `Missing QR payload` in a pipeline or CI job         | Pass the payload as an argument; `qrc` does not read standard input                |
+| `The QR payload is empty`                            | Check that the shell variable or command that supplies the payload is set          |
 | `ENOENT` when writing a file                         | Create the parent directory first, for example with `mkdir -p`                     |
 | `Unable to infer output format from --output`        | Use a `.svg`, `.png`, `.webp`, `.gif`, `.jpg`, or `.jpeg` path, or pass `--format` |
 | `--<flag> is only supported with <formats> output`   | Remove the flag, or write a format that accepts it                                 |

@@ -312,9 +312,12 @@ Scripts and CI jobs can rely on this behavior:
 - `qrc` never reads the payload from standard input. Pass it as `[payload]` or `--payload`.
   `echo "text" | qrc` fails with a missing-payload error.
 - Missing required values fail instead of opening a prompt.
+- An empty payload, such as `qrc "$UNSET"`, fails with an empty-payload error and writes no file. It
+  never opens a prompt, even in a terminal. A payload of only whitespace is valid content.
 - Success, `--help`, and `-V` exit with status `0`.
 - Every failure prints `Error: <message>` to standard error and exits with status `1`. This includes
-  invalid options, a payload that does not fit, a write error, and a cancelled prompt.
+  invalid options, an empty payload, a payload that does not fit, a write error, and a cancelled
+  prompt.
 - File output overwrites existing files without asking. The parent directory must already exist.
 - After writing a file, `qrc` prints `Wrote <path>` to standard error. Standard output stays free for
   terminal QR code text and pipelines.

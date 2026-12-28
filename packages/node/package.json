@@ -5,7 +5,7 @@
   "engines": {
     "node": ">=22.0.0"
   },
-  "description": "@qrcodesdk/node adds renderers that depend on Node.js APIs or server-side packages. Use it with `@qrcodesdk/core` when your output needs to be PNG bytes.",
+  "description": "@qrcodesdk/node adds renderers that depend on Node.js APIs. Use it with `@qrcodesdk/core` when your output needs to be PNG, WebP, GIF, or JPEG bytes.",
   "sideEffects": false,
   "private": false,
   "license": "MIT",
