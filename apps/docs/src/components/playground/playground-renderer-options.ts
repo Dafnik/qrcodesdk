@@ -1,5 +1,6 @@
-import {type QRCodeCanvasOptions, canvasCenterImage} from '@qrcodesdk/browser';
-import {type QRCodeCenterImageLayout, type QRCodeSVGOptions, svgCenterImage} from '@qrcodesdk/core';
+import type {QRCodeCanvasOptions, QRCodeSVGOptions} from '@qrcodesdk/angular';
+import {canvasCenterImage} from '@qrcodesdk/browser';
+import {type QRCodeCenterImageLayout, svgCenterImage} from '@qrcodesdk/core';
 
 import {playgroundMatrixOptions} from './playground-matrix.ts';
 import {

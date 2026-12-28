@@ -2,7 +2,12 @@
 // comments below when it emits declarations, and consumers need them for whichever major they lack.
 import type {Ref} from 'solid-js';
 
-import type {QRCodePayload} from '@qrcodesdk/core';
+import type {QRCodeMatrixOptions, QRCodePayload} from '@qrcodesdk/core';
+
+/** The options of a component: the options of its renderer plus the matrix options. */
+export type QRCodeComponentOptions<TRendererOptions> = TRendererOptions & {
+  readonly matrix?: QRCodeMatrixOptions;
+};
 
 // Solid 1 owns JSX types in core. Solid 2 moves them to the optional web peer.
 // oxlint-disable-next-line typescript/ban-ts-comment -- The module depends on the consumer's installed major.

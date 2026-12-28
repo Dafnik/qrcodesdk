@@ -10,6 +10,9 @@ Every adapter has the same shape. See [ADR 0049](../docs/adr/0049-use-one-compon
 - One component per output format, such as `QRCodeSVG` and `QRCodePNG`, so an application loads only
   the encoder it uses and gets only the options that apply.
 - Two QR props: `payload` and `options`. Matrix options go in `options.matrix`.
+- One exported options type per component, such as `QRCodeSVGOptions`: the options of its renderer
+  plus `matrix`. Each adapter defines these types itself. Core and Browser do not export them,
+  because their renderers do not read `matrix`. The web adapters use the same names and fields.
 - A wrapper element that the framework owns. Other attributes, such as classes, apply to it.
 - A handle to save the output: `download()` on the web, except for Canvas, and `toDataURL()` for
   React Native images.

@@ -26,6 +26,10 @@ code inside its own artifact.
 - A fix to the shared source takes effect for an adapter when that adapter ships the updated code.
   Release only the affected adapters. Core, Browser, and Node do not depend on this workspace package.
 
+The package does not hold the public option types, such as `QRCodeSVGOptions`. The Angular, Solid,
+and Svelte builds copy only its JavaScript, so their declaration files could not refer to it. Each
+adapter [defines them itself](./framework-adapters.md#component-api).
+
 The package is limited to component options. Keep the styled drawing implementation with Core's SVG
 renderer for now. Treat the drawing interface and any future codec split as
 separate decisions under the [release policy](./independent-releases.md).

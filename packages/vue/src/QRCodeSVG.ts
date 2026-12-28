@@ -1,12 +1,18 @@
 import {type VNodeRef, computed, defineComponent, h} from 'vue';
 
 import {QRCodeDownloadSVGRenderer} from '@qrcodesdk/browser';
-import {type QRCodeSVGOptions, QRCodeSVGRenderer} from '@qrcodesdk/core';
+import {QRCodeSVGRenderer, type QRCodeSVGRendererOptions} from '@qrcodesdk/core';
 
 import {Failure, attempt, unwrap} from './attempt';
 import {qrcodeProps, useQRCode, withoutManagedContentAttributes} from './component';
-import type {QRCodeBaseProps, QRCodeComponent, QRCodeDownloadHandle} from './types';
+import type {
+  QRCodeBaseProps,
+  QRCodeComponent,
+  QRCodeComponentOptions,
+  QRCodeDownloadHandle,
+} from './types';
 
+export type QRCodeSVGOptions = QRCodeComponentOptions<QRCodeSVGRendererOptions>;
 export type QRCodeSVGProps = QRCodeBaseProps<QRCodeSVGOptions>;
 
 export const QRCodeSVG = /* @__PURE__ */ defineComponent({

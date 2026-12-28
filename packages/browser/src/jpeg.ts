@@ -1,13 +1,10 @@
-import type {QRCodeJPEGOutputOptions, QRCodeMatrixOptions, QRCodeRenderer} from '@qrcodesdk/core';
+import type {QRCodeJPEGOutputOptions, QRCodeRenderer} from '@qrcodesdk/core';
 import {ɵcreateJPEGEncoder as createJPEGEncoder} from '@qrcodesdk/core/internal/jpeg';
 
 import {encodeCanvasDataURL} from './encoded-data-url';
 import {type QRCodeImageRendererOptions, createImageRenderer} from './image-base';
 
 export type QRCodeJPEGImageRendererOptions = QRCodeImageRendererOptions & QRCodeJPEGOutputOptions;
-export type QRCodeJPEGImageOptions = QRCodeJPEGImageRendererOptions & {
-  readonly matrix?: QRCodeMatrixOptions;
-};
 
 /**
  * Renders an image element backed by a baseline JPEG data URL. JPEG is lossy and has no

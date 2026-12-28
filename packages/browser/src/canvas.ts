@@ -1,7 +1,6 @@
 import type {
   QRCodeCenterImageLayout,
   QRCodeMatrix,
-  QRCodeMatrixOptions,
   QRCodeRenderer,
   QRCodeVisualStyle,
 } from '@qrcodesdk/core';
@@ -39,9 +38,6 @@ export type QRCodeCanvasRendererOptions = {
   readonly style?: QRCodeVisualStyle;
   readonly accessibility?: QRCodeCanvasAccessibilityOptions;
   readonly centerImage?: QRCodeCanvasCenterImage;
-};
-export type QRCodeCanvasOptions = QRCodeCanvasRendererOptions & {
-  readonly matrix?: QRCodeMatrixOptions;
 };
 
 export function QRCodeCanvasRenderer(

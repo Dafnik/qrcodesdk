@@ -1,13 +1,12 @@
 import {Component} from '@angular/core';
 
-import {
-  type QRCodeCanvasOptions,
-  QRCodeCanvasRenderer,
-  type QRCodeCanvasRendererOptions,
-} from '@qrcodesdk/browser';
+import {QRCodeCanvasRenderer, type QRCodeCanvasRendererOptions} from '@qrcodesdk/browser';
 import type {QRCodeRenderer} from '@qrcodesdk/core';
 
 import {QRCodeElementBase} from './qrcode-base';
+import type {QRCodeComponentOptions} from './types';
+
+export type QRCodeCanvasOptions = QRCodeComponentOptions<QRCodeCanvasRendererOptions>;
 
 @Component({
   selector: 'qrcode-canvas',

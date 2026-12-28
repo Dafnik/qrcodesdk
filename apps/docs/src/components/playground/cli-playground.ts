@@ -1,8 +1,8 @@
 import {atom, computed} from 'nanostores';
 
+import type {QRCodeSVGOptions} from '@qrcodesdk/angular';
 import {
   type QRCodeColor,
-  type QRCodeSVGOptions,
   QRCodeSVGRenderer,
   type QRCodeStandardMatrixOptions,
   QRCodeTextRenderer,

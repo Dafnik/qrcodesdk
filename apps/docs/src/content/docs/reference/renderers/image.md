@@ -86,7 +86,8 @@ A threshold of `0` keeps every pixel opaque. `256` makes every pixel transparent
   `QRCodeWebPImageRendererOptions`, `QRCodeGIFImageRendererOptions`, and
   `QRCodeJPEGImageRendererOptions`.
 - Framework components take `QRCodePNGImageOptions`, `QRCodeWebPImageOptions`,
-  `QRCodeGIFImageOptions`, or `QRCodeJPEGImageOptions`. These add `matrix`.
+  `QRCodeGIFImageOptions`, or `QRCodeJPEGImageOptions`. These add `matrix` and come from the
+  framework package, not from `@qrcodesdk/browser`.
 
 ## PNG
 

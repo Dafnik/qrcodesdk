@@ -1,8 +1,9 @@
-import {type QRCodePNGImageOptions, QRCodePNGImageRenderer} from '@qrcodesdk/browser/png';
+import {QRCodePNGImageRenderer, type QRCodePNGImageRendererOptions} from '@qrcodesdk/browser/png';
 
 import {createQRCodeImageComponent} from './create-qrcode-image';
-import type {QRCodeBaseProps} from './types';
+import type {QRCodeBaseProps, QRCodeComponentOptions} from './types';
 
+export type QRCodePNGImageOptions = QRCodeComponentOptions<QRCodePNGImageRendererOptions>;
 export type QRCodePNGProps = QRCodeBaseProps<QRCodePNGImageOptions>;
 
 /** Renders the QR code as an image element backed by a PNG data URL. */

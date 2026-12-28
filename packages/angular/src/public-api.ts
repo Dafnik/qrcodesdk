@@ -2,22 +2,17 @@
  * Public API Surface of angular
  */
 
-export {QRCodeCanvas} from './lib/QRCodeCanvas';
-export {QRCodeGIF} from './lib/QRCodeGIF';
-export {QRCodeJPEG} from './lib/QRCodeJPEG';
-export {QRCodePNG} from './lib/QRCodePNG';
-export {QRCodeSVG} from './lib/QRCodeSVG';
-export {QRCodeWebP} from './lib/QRCodeWebP';
+export {QRCodeCanvas, type QRCodeCanvasOptions} from './lib/QRCodeCanvas';
+export {QRCodeGIF, type QRCodeGIFImageOptions} from './lib/QRCodeGIF';
+export {QRCodeJPEG, type QRCodeJPEGImageOptions} from './lib/QRCodeJPEG';
+export {QRCodePNG, type QRCodePNGImageOptions} from './lib/QRCodePNG';
+export {QRCodeSVG, type QRCodeSVGOptions} from './lib/QRCodeSVG';
+export {QRCodeWebP, type QRCodeWebPImageOptions} from './lib/QRCodeWebP';
 export type {QRCodeDownloadHandle} from './lib/types';
 export type {
   QRCodeCanvasAccessibilityOptions,
   QRCodeCanvasCenterImage,
-  QRCodeCanvasOptions,
-  QRCodeGIFImageOptions,
   QRCodeImageAccessibilityOptions,
-  QRCodeJPEGImageOptions,
-  QRCodePNGImageOptions,
-  QRCodeWebPImageOptions,
 } from '@qrcodesdk/browser';
 export type {
   QRCodeBuilder,
@@ -38,7 +33,6 @@ export type {
   QRCodeVersion,
   QRCodeSVGAccessibilityOptions,
   QRCodeSVGCenterImage,
-  QRCodeSVGOptions,
 } from '@qrcodesdk/core';
 export {canvasCenterImage} from '@qrcodesdk/browser';
 export {QRCodeError, qrcode, svgCenterImage} from '@qrcodesdk/core';

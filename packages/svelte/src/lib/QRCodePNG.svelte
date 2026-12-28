@@ -2,11 +2,11 @@
   import {createQRCodeOptionsSplitter} from '@repo/component-options';
 
   import {QRCodeDownloadImageRenderer} from '@qrcodesdk/browser/download';
-  import {type QRCodePNGImageOptions, QRCodePNGImageRenderer} from '@qrcodesdk/browser/png';
+  import {QRCodePNGImageRenderer} from '@qrcodesdk/browser/png';
   import {qrcode} from '@qrcodesdk/core';
 
   import {Failure, attempt, unwrap} from './attempt.js';
-  import type {QRCodePNGProps} from './types.js';
+  import type {QRCodePNGImageOptions, QRCodePNGProps} from './types.js';
 
   // Each image component holds its whole state instead of wrapping a shared base component, so it
   // does not load the Svelte runtime for spreading component props.

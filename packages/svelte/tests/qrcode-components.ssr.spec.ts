@@ -2,10 +2,15 @@
 import {render} from 'svelte/server';
 import {describe, expect, test} from 'vite-plus/test';
 
-import type {QRCodeCanvasOptions, QRCodePNGImageOptions} from '@qrcodesdk/browser';
-import type {QRCodeSVGOptions} from '@qrcodesdk/core';
-
-import {QRCodeCanvas, QRCodeJPEG, QRCodePNG, QRCodeSVG} from '../src/lib/index.js';
+import {
+  QRCodeCanvas,
+  type QRCodeCanvasOptions,
+  QRCodeJPEG,
+  QRCodePNG,
+  type QRCodePNGImageOptions,
+  QRCodeSVG,
+  type QRCodeSVGOptions,
+} from '../src/lib/index.js';
 
 const svgOptions: QRCodeSVGOptions = {style: {moduleSize: 2, quietZone: 1}};
 const imageOptions: QRCodePNGImageOptions = {style: {moduleSize: 2, quietZone: 1}};

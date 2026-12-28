@@ -162,7 +162,6 @@ import {
   type QRCodeSVGAccessibilityOptions,
   type QRCodeSVGCenterImage,
   type QRCodeSVGCenterImageLayout,
-  type QRCodeSVGOptions,
   QRCodeSVGRenderer,
   type QRCodeSVGRendererOptions,
   type QRCodeTextANSIBackgroundOptions,

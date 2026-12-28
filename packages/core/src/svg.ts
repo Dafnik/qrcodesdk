@@ -9,7 +9,6 @@ import type {
   QRCodeCenterImageLayout,
   QRCodeColor,
   QRCodeMatrix,
-  QRCodeMatrixOptions,
   QRCodeRenderer,
   QRCodeVisualStyle,
 } from './types';
@@ -40,9 +39,6 @@ export type QRCodeSVGRendererOptions = {
   readonly style?: QRCodeVisualStyle;
   readonly accessibility?: QRCodeSVGAccessibilityOptions;
   readonly centerImage?: QRCodeSVGCenterImage;
-};
-export type QRCodeSVGOptions = QRCodeSVGRendererOptions & {
-  readonly matrix?: QRCodeMatrixOptions;
 };
 
 /** Prepares styling and accessibility options and returns a renderer that serializes a matrix as SVG. */
