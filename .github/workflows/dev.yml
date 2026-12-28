@@ -667,6 +667,8 @@ jobs:
           if-no-files-found: warn
           retention-days: 7
 
+  # `native-ios` is left out on purpose: GitHub sometimes assigns no macOS runner for the job, which
+  # must not block merges, releases, or the production docs.
   required:
     name: required
     if: always()
@@ -680,7 +682,6 @@ jobs:
       - browser-runtime
       - framework-runtime
       - react-native-runtime
-      - native-ios
       - native-android
     runs-on: ubuntu-latest
     steps:
@@ -695,7 +696,6 @@ jobs:
           needs['browser-runtime'].result != 'success' ||
           needs['framework-runtime'].result != 'success' ||
           needs['react-native-runtime'].result != 'success' ||
-          needs['native-ios'].result != 'success' ||
           needs['native-android'].result != 'success'
         run: exit 1
 
