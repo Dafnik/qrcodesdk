@@ -20,9 +20,9 @@ let workers: FakeDecodeWorker[];
 let frames: FrameRequestCallback[];
 let logged: () => number;
 
-/** Uses a pool of one worker, so two pairs are in flight at a time. */
-function createResults(prepare?: (worker: FakeDecodeWorker) => void): DecodeResults {
-  const pool = new DecodePool(1, () => {
+/** Uses a pool of one worker by default, so two pairs are in flight at a time. */
+function createResults(prepare?: (worker: FakeDecodeWorker) => void, size = 1): DecodeResults {
+  const pool = new DecodePool(size, () => {
     const worker = new FakeDecodeWorker();
     prepare?.(worker);
     workers.push(worker);
@@ -224,5 +224,37 @@ describe('DecodeResults', () => {
     await settle();
     assert.equal(logged(), 3);
     assert.equal(results.summary().zxing.error, 1);
+  });
+
+  test('does not retry a tile that failed while the run had not reached it', async () => {
+    const results = createResults();
+    const fixtures = FIXTURES.slice(0, 3);
+    decodeAll(results, fixtures);
+    await settle();
+    mountTile(results, fixtures[2]!);
+    await settle();
+    const worker = workers[0]!;
+    worker.respond({id: worker.requests.pop()!.id, error: 'Tile failure'});
+    await settle();
+    await passAll();
+
+    assert.equal(results.bulkProgress(), undefined);
+    assert.deepEqual(results.summary().zxing, {pass: 2, fail: 0, 'known-fail': 0, error: 1});
+    assert.match(results.get(key(fixtures[2]!))!.message, /Tile failure/u);
+  });
+
+  test('reports that decoding is unavailable when the last workers fail without jobs', async () => {
+    const results = createResults(undefined, 3);
+    decodeAll(results, FIXTURES.slice(0, 1));
+    await settle();
+    workers[0]!.fail();
+    await settle();
+    assert.equal(results.bulkProgress(), undefined);
+    assert.equal(results.unavailable(), false);
+
+    workers[1]!.fail();
+    workers[2]!.fail();
+    await settle();
+    assert.equal(results.unavailable(), true);
   });
 });

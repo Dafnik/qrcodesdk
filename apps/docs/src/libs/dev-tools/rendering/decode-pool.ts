@@ -36,6 +36,8 @@ function createDecodeWorker(): DecodeWorker {
 export class DecodePool {
   /** How many jobs keep every worker busy without queueing much work that a cancel discards. */
   readonly capacity: number;
+  /** Runs after a worker failed, even if it had no jobs, because `unavailable` may have changed. */
+  onWorkerFailure: (() => void) | undefined;
 
   private readonly workers = new Set<PoolWorker>();
   /** Worker failures since the last response of any worker. */
@@ -143,5 +145,6 @@ export class DecodePool {
     const error = new Error(`A decode worker failed: ${reason}`);
     for (const job of poolWorker.pending.values()) job.reject(error);
     poolWorker.pending.clear();
+    this.onWorkerFailure?.();
   }
 }

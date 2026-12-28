@@ -18,6 +18,13 @@ const EMPTY_COUNTS: Counts = {pass: 0, fail: 0, 'known-fail': 0, error: 0};
 
 type MutableDecoderCounts = Record<DecoderId, Record<DecodeStatus, number>>;
 
+/** A pair of a "Decode all" run, with the missing or failed results it had when the run began. */
+type BulkPair = {
+  readonly fixture: DevFixture;
+  readonly renderer: RendererId;
+  readonly before: ReadonlyMap<DecoderId, DecodeResult | undefined>;
+};
+
 /** Copies the counts of every decoder, so the copy can be published or updated. */
 function copyDecoderCounts(counts: (decoder: DecoderId) => Counts): MutableDecoderCounts {
   return Object.fromEntries(DECODERS.map(({id}) => [id, {...counts(id)}])) as MutableDecoderCounts;
@@ -70,6 +77,10 @@ export class DecodeResults {
   readonly unavailable = this._unavailable.asReadonly();
   /** Changes when results are reset, so tiles that stay mounted across runs decode again. */
   readonly runId = this._runId.asReadonly();
+
+  constructor() {
+    this.pool.onWorkerFailure = () => this.scheduleFlush();
+  }
 
   /** Results of one decoder, without the failed attempts. */
   checked(decoder: DecoderId): number {
@@ -133,12 +144,15 @@ export class DecodeResults {
     decoders: readonly DecoderId[],
   ): void {
     if (this._bulk()) return;
-    const pairs: [DevFixture, RendererId][] = [];
+    const pairs: BulkPair[] = [];
     for (const fixture of fixtures) {
       for (const renderer of renderers) {
-        if (decoders.some((decoder) => !this.isDecoded(resultKey(fixture, renderer, decoder)))) {
-          pairs.push([fixture, renderer]);
+        const before = new Map<DecoderId, DecodeResult | undefined>();
+        for (const decoder of decoders) {
+          const result = this.results.get(resultKey(fixture, renderer, decoder));
+          if (!result || result.status === 'error') before.set(decoder, result);
         }
+        if (before.size > 0) pairs.push({fixture, renderer, before});
       }
     }
     if (pairs.length === 0) return;
@@ -147,7 +161,7 @@ export class DecodeResults {
     this.bulkDone = 0;
     this._bulk.set({done: 0, total: pairs.length});
     this.scheduleFlush();
-    void this.runBulk(++this.bulkRun, pairs, decoders);
+    void this.runBulk(++this.bulkRun, pairs);
   }
 
   /** Stops "Decode all". Jobs that already run finish, and their results still count. */
@@ -160,14 +174,10 @@ export class DecodeResults {
    * Keeps `pool.capacity` pairs in flight until all are done, the run is cancelled, or no worker
    * can start.
    */
-  private async runBulk(
-    run: number,
-    pairs: readonly [DevFixture, RendererId][],
-    decoders: readonly DecoderId[],
-  ): Promise<void> {
+  private async runBulk(run: number, pairs: readonly BulkPair[]): Promise<void> {
     const inFlight = new Set<Promise<void>>();
-    for (const [fixture, renderer] of pairs) {
-      const job = this.decodePair(fixture, renderer, decoders).then(() => {
+    for (const pair of pairs) {
+      const job = this.decodePair(pair).then(() => {
         inFlight.delete(job);
         if (run !== this.bulkRun) return;
         this.bulkDone++;
@@ -182,19 +192,18 @@ export class DecodeResults {
     if (run === this.bulkRun) this._bulk.set(undefined);
   }
 
-  /** Decodes what has no result yet, and waits for the jobs that tiles or a cancelled run began. */
-  private async decodePair(
-    fixture: DevFixture,
-    renderer: RendererId,
-    decoders: readonly DecoderId[],
-  ): Promise<void> {
+  /**
+   * Waits for the jobs that tiles or a cancelled run began, and decodes the rest, except what a
+   * tile finished or failed to decode since the run began.
+   */
+  private async decodePair({fixture, renderer, before}: BulkPair): Promise<void> {
     const jobs: Promise<void>[] = [];
     const missing: DecoderId[] = [];
-    for (const decoder of decoders) {
+    for (const [decoder, result] of before) {
       const key = resultKey(fixture, renderer, decoder);
       const running = this.jobs.get(key);
       if (running) jobs.push(running);
-      else if (!this.isDecoded(key)) missing.push(decoder);
+      else if (this.results.get(key) === result) missing.push(decoder);
     }
     if (missing.length > 0) {
       jobs.push(
@@ -240,12 +249,6 @@ export class DecodeResults {
       });
     for (const decoder of decoders) this.jobs.set(resultKey(fixture, renderer, decoder), job);
     return job;
-  }
-
-  /** Whether the decoder ran, whatever it found. */
-  private isDecoded(key: string): boolean {
-    const result = this.results.get(key);
-    return result !== undefined && result.status !== 'error';
   }
 
   private storeAll(
