@@ -90,7 +90,7 @@
     "jsdom": "catalog:",
     "svelte": "catalog:",
     "svelte-check": "4.7.8",
-    "typescript": "catalog:svelte-typescript",
+    "typescript": "5.9.3",
     "typescript-eslint": "8.74.0",
     "vite": "catalog:",
     "vite-plus": "catalog:"

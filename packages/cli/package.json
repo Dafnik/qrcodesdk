@@ -26,6 +26,9 @@
     "terminal",
     "svg",
     "png",
+    "webp",
+    "gif",
+    "jpeg",
     "esm",
     "modules"
   ],
