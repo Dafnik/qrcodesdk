@@ -1,4 +1,4 @@
-import type {QRCodeMatrixOptions} from './types';
+import type {QRCodeMatrixOptions} from '@qrcodesdk/core';
 
 /** Component options: matrix options plus the options of one renderer. */
 type QRCodeComponentOptions = {readonly matrix?: QRCodeMatrixOptions};

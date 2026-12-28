@@ -1,10 +1,16 @@
 import {describe, expect, test} from 'vite-plus/test';
 
-import {type QRCodeMatrixOptions, type QRCodeSVGOptions, QRCodeSVGRenderer, qrcode} from '../src';
-import {ɵcreateQRCodeOptionsSplitter as createQRCodeOptionsSplitter} from '../src/internal';
-import {kanji} from '../src/kanji';
-import {microQR} from '../src/micro';
-import {svgCenterImage} from '../src/svg';
+import {
+  type QRCodeMatrixOptions,
+  type QRCodeSVGOptions,
+  QRCodeSVGRenderer,
+  qrcode,
+  svgCenterImage,
+} from '@qrcodesdk/core';
+import {kanji} from '@qrcodesdk/core/kanji';
+import {microQR} from '@qrcodesdk/core/micro';
+
+import {createQRCodeOptionsSplitter} from '../src/component-options';
 
 describe('createQRCodeOptionsSplitter', () => {
   test('splits matrix options from renderer options', () => {

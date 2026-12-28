@@ -1,0 +1,32 @@
+{
+  "name": "@repo/component-options",
+  "type": "module",
+  "version": "0.0.0",
+  "private": true,
+  "sideEffects": false,
+  "types": "./dist/component-options.d.mts",
+  "exports": {
+    ".": "./dist/component-options.mjs",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "vp pack",
+    "watch": "vp pack --watch",
+    "test": "vp test run",
+    "test:coverage:raw": "vp test run --coverage",
+    "check-types": "tsc --noEmit && tsc -p tsconfig.spec.json",
+    "lint": "vp lint scripts src tests --max-warnings 0",
+    "clean": "rm -rf .turbo dist"
+  },
+  "dependencies": {
+    "@qrcodesdk/core": "workspace:*"
+  },
+  "devDependencies": {
+    "@repo/typescript-config": "workspace:*",
+    "typescript": "catalog:",
+    "vite-plus": "catalog:"
+  }
+}

@@ -1,7 +1,7 @@
+import {createQRCodeOptionsSplitter} from '@repo/component-options';
 import {useState} from 'react';
 
 import type {QRCodeMatrixOptions} from '@qrcodesdk/core';
-import {ɵcreateQRCodeOptionsSplitter as createQRCodeOptionsSplitter} from '@qrcodesdk/core/internal';
 
 /**
  * Splits component options into matrix options and renderer options. Each part keeps its identity

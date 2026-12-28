@@ -21,11 +21,10 @@ can reach framework parity through successive independent releases. See the
 `1.0` means the public contract is right and can be kept, not that every feature exists. No new
 features are required and there is no fixed date. These come first:
 
-1. [Shared component options](./shared-component-options.md) move out of Core.
-2. The server-safe [`@qrcodesdk/react/style`](./framework-installation.md#react-server-components)
+1. The server-safe [`@qrcodesdk/react/style`](./framework-installation.md#react-server-components)
    entry point exists.
-3. SDK packages use compatible [ranges](#dependency-ranges) instead of exact pins.
-4. The matrix is no longer frozen, and the runtime checks that repeat the types are gone. See
+2. SDK packages use compatible [ranges](#dependency-ranges) instead of exact pins.
+3. The matrix is no longer frozen, and the runtime checks that repeat the types are gone. See
    [Known gaps](./README.md#known-gaps).
 
 ## Generated artifacts
@@ -68,8 +67,8 @@ replacement and raise its Core floor in its own release.
 
 Keep the renderer contract focused on what Browser, Node, and React Native need from Core.
 GIF and JPEG options that appear in a package's public declarations are consumer-facing types and
-need supported names and compatibility. The [shared package spec](./shared-component-options.md)
-moves framework-only option handling out of Core before this contract is set.
+need supported names and compatibility. Framework-only option handling is not part of this contract.
+It lives in a [private shared package](./shared-component-options.md).
 
 ## Release verification
 

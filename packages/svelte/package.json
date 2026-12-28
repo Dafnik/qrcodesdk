@@ -63,7 +63,7 @@
   ],
   "scripts": {
     "build": "svelte-package",
-    "postbuild": "cp ../../LICENSE .",
+    "postbuild": "cp ../../LICENSE . && node ../component-options/scripts/copy-into-dist.mjs dist/src",
     "watch": "svelte-package --watch",
     "test": "vp test run && node ../core-testing/scripts/verify-package-artifact.mjs",
     "test:coverage:raw": "vp test run --coverage",
@@ -80,6 +80,7 @@
     "@qrcodesdk/core": "workspace:*"
   },
   "devDependencies": {
+    "@repo/component-options": "workspace:*",
     "@repo/core-testing": "workspace:*",
     "@repo/typescript-config": "workspace:*",
     "@sveltejs/package": "4.0.1",

@@ -75,6 +75,7 @@
     "@qrcodesdk/core": "workspace:*"
   },
   "devDependencies": {
+    "@repo/component-options": "workspace:*",
     "@repo/core-testing": "workspace:*",
     "@repo/typescript-config": "workspace:*",
     "@vue/server-renderer": "3.5.48",

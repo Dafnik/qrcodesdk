@@ -1,7 +1,7 @@
+import {createQRCodeOptionsSplitter} from '@repo/component-options';
 import {createMemo} from 'solid-js';
 
 import {type QRCodeMatrixOptions, type QRCodeRenderer, qrcode} from '@qrcodesdk/core';
-import {ɵcreateQRCodeOptionsSplitter as createQRCodeOptionsSplitter} from '@qrcodesdk/core/internal';
 
 import type {QRCodeBaseProps, QRCodeDownloadHandle, QRCodeDownloadProps} from './types.js';
 

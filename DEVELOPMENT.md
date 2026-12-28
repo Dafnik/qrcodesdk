@@ -220,7 +220,11 @@ pnpm turbo run report:speed --filter=@repo/perf -- --against=main
   `@qrcodesdk/core/internal/gif`, `@qrcodesdk/core/internal/jpeg`, `@qrcodesdk/core/internal/raster`,
   `@qrcodesdk/core/internal/webp`, and `@qrcodesdk/core/internal/zlib`. Their names start with `ɵ`, as [AGENTS.md](./AGENTS.md) requires.
   [`verify-package-artifact.mjs`](packages/core-testing/scripts/verify-package-artifact.mjs) checks
-  the published entry points and the dependency policy between packages.
+  the published entry points and the dependency policy between packages. It also fails when a
+  package depends on a private `@repo` package at runtime, or refers to one in a packed module,
+  component, or declaration file.
+- The framework adapters share `@repo/component-options` and ship it in their own artifacts. See
+  [Shared component options](specs/shared-component-options.md).
 - The breaking styling API changes, including the move to `@qrcodesdk/core/style` factories and
   the removal of `@qrcodesdk/core/drawing`, are recorded under 0.0.5 in the
   [core changelog](packages/core/CHANGELOG.md).

@@ -8,6 +8,12 @@ const mock = (name: string) => fileURLToPath(new URL(`tests/mocks/${name}.tsx`, 
 
 export default defineConfig({
   pack: {
+    // Bundles the TypeScript source, so that source maps lead to it instead of the built helper.
+    alias: {
+      '@repo/component-options': fileURLToPath(
+        new URL('../component-options/src/component-options.ts', import.meta.url),
+      ),
+    },
     dts: {
       generator: 'tsgo',
     },

@@ -64,7 +64,7 @@
   ],
   "scripts": {
     "build": "tsc",
-    "postbuild": "cp ../../LICENSE . && cp src/types.d.ts dist/types.d.ts",
+    "postbuild": "cp ../../LICENSE . && cp src/types.d.ts dist/types.d.ts && node ../component-options/scripts/copy-into-dist.mjs dist",
     "watch": "tsc --watch",
     "test": "vp test run && node ../core-testing/scripts/verify-package-artifact.mjs",
     "test:coverage:raw": "vp test run --coverage",
@@ -82,6 +82,7 @@
     "@qrcodesdk/core": "workspace:*"
   },
   "devDependencies": {
+    "@repo/component-options": "workspace:*",
     "@repo/core-testing": "workspace:*",
     "@repo/typescript-config": "workspace:*",
     "@solidjs/vite-plugin": "catalog:",

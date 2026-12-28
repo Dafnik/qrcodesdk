@@ -70,6 +70,7 @@ describe('codeAreaOf', () => {
     ['packages/browser/src/image-base.ts', 'browser:image'],
     ['packages/browser/src/download.ts', 'browser:download'],
     ['packages/browser/src/download-helper.ts', 'browser:download'],
+    ['packages/component-options/src/component-options.ts', 'adapter:options'],
     ['node_modules/@vue/runtime-core/', 'framework:vue'],
     ['node_modules/react-dom/', 'framework:react'],
     ['node_modules/@angular/core/', 'framework:angular'],

@@ -1,7 +1,8 @@
 <script lang="ts">
+  import {createQRCodeOptionsSplitter} from '@repo/component-options';
+
   import {type QRCodeCanvasOptions, QRCodeCanvasRenderer} from '@qrcodesdk/browser';
   import {qrcode} from '@qrcodesdk/core';
-  import {ɵcreateQRCodeOptionsSplitter as createQRCodeOptionsSplitter} from '@qrcodesdk/core/internal';
 
   import {Failure, attempt, unwrap} from './attempt.js';
   import type {QRCodeCanvasProps} from './types.js';

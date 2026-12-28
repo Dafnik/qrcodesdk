@@ -123,7 +123,6 @@ test(
     for (const name of [
       'ɵcreateCenterImageStore',
       'ɵcreateQRCodeCenterImagePlacement',
-      'ɵcreateQRCodeOptionsSplitter',
       'ɵcreateQRCodeStyler',
       'ɵresolveStoredCenterImage',
       'ɵtoQRCodePathData',
@@ -275,6 +274,7 @@ test('React publishes a client entry', onlyFor('@qrcodesdk/react'), async () => 
 const webFrameworkAdapters = Object.keys(sdkDependencyPolicy).filter((name) =>
   sdkDependencyPolicy[name].dependencies?.includes('@qrcodesdk/browser'),
 );
+const frameworkAdapters = [...webFrameworkAdapters, '@qrcodesdk/react-native'];
 // Source entry conventions: Angular's `public-api.ts`, SvelteKit's `lib/index.ts`, otherwise
 // `index.ts`. The root turbo.json lists the same paths as `test` inputs.
 const sourceEntryCandidates = ['src/public-api.ts', 'src/lib/index.ts', 'src/index.ts'];
@@ -420,6 +420,33 @@ test('packed package contains every declared entrypoint', async () => {
     assert.ok(packageJsonEntry, 'Packed artifact must contain package/package.json');
 
     const packageJson = JSON.parse(packageJsonEntry.data.toString('utf8'));
+
+    // Private workspace packages are not on npm. Source maps may still quote imports of them.
+    for (const field of ['dependencies', 'peerDependencies', 'optionalDependencies']) {
+      assert.deepEqual(
+        Object.keys(packageJson[field] ?? {}).filter((name) => name.startsWith('@repo/')),
+        [],
+        `${packageJson.name} must not publish private @repo packages in ${field}`,
+      );
+    }
+    for (const [name, {data}] of entries) {
+      if (!/\.(?:[cm]?[jt]sx?|svelte)$/u.test(name)) continue;
+      assert.equal(
+        data.includes('@repo/'),
+        false,
+        `${packageJson.name} must not refer to a private @repo package in ${name}`,
+      );
+    }
+
+    if (frameworkAdapters.includes(packageJson.name)) {
+      const sources = [...entries]
+        .filter(([name]) => name.endsWith('.map'))
+        .flatMap(([, {data}]) => JSON.parse(data.toString('utf8')).sources);
+      assert.ok(
+        sources.some((source) => source.endsWith('component-options/src/component-options.ts')),
+        `${packageJson.name} source maps must lead to the source of the shared component options`,
+      );
+    }
 
     if (packageJson.bin === undefined) {
       const exportTargets = collectStringTargets(packageJson.exports);

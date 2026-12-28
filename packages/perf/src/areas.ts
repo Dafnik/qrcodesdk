@@ -191,6 +191,12 @@ const CODE_AREA_LIST = [
   {id: 'adapter:solid', title: 'Solid components', match: /^packages\/solid\//, sdk: true},
   {id: 'adapter:svelte', title: 'Svelte components', match: /^packages\/svelte\//, sdk: true},
   {id: 'adapter:angular', title: 'Angular components', match: /^packages\/angular\//, sdk: true},
+  {
+    id: 'adapter:options',
+    title: 'Component options',
+    match: /^packages\/component-options\//,
+    sdk: true,
+  },
   {id: 'framework:react', title: 'React runtime', match: npm('react|react-dom|scheduler')},
   {id: 'framework:vue', title: 'Vue runtime', match: npm('vue|@vue/[^/]+')},
   {id: 'framework:solid', title: 'Solid runtime', match: npm('solid-js|@solidjs/[^/]+')},
