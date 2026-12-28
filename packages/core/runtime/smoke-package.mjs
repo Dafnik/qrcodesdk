@@ -92,7 +92,7 @@ for (const exportName of [
 }
 logSuccess('payload subpath exposes the payload serializers');
 
-const builder = core.qrcode('Runtime ✅ 你好').mode('octet').errorCorrection('H').mask(3);
+const builder = core.qrcode('Runtime ✅ 你好').mode('octet').errorCorrectionLevel('H').mask(3);
 const matrix = builder.matrix();
 assertMatrix(matrix);
 logSuccess('builder creates the expected 29×29 matrix and checksum');

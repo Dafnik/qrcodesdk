@@ -172,7 +172,7 @@ describe('svgCenterImage', () => {
 
   test('adds the image and clears modules instead of masking them', () => {
     const source = 'data:image/png;base64,iVBORw0KGgo=' as const;
-    const matrix = qrcode('center image').errorCorrection('H').matrix();
+    const matrix = qrcode('center image').errorCorrectionLevel('H').matrix();
     const plain = QRCodeSVGRenderer({style: {quietZone: 0}})(matrix);
     const svg = QRCodeSVGRenderer({
       style: {quietZone: 0},

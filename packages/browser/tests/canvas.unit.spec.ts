@@ -77,7 +77,7 @@ describe('QRCodeCanvasRenderer', () => {
     const canvas = QRCodeCanvasRenderer({
       style: {moduleSize: 4, quietZone: 0},
       centerImage: canvasCenterImage(logo, {size: 0.2, padding: 1}),
-    })(qrcode('canvas center image').errorCorrection('H').matrix());
+    })(qrcode('canvas center image').errorCorrectionLevel('H').matrix());
 
     const moduleCount = canvas.width / 4;
     const center = canvas.width / 2;

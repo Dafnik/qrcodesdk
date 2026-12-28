@@ -92,7 +92,7 @@ describe('QRCodeJPEGRenderer', () => {
   });
 
   test('trades detail for size at lower quality', () => {
-    const builder = qrcode('https://qrcodesdk.dev/quality').errorCorrection('H');
+    const builder = qrcode('https://qrcodesdk.dev/quality').errorCorrectionLevel('H');
     const style = {moduleSize: 5, modules: circle(), foreground: '#7c3aed'} as const;
     const sizes = [20, 50, 92, 100].map(
       (quality) => builder.render(QRCodeJPEGRenderer({style, quality})).length,

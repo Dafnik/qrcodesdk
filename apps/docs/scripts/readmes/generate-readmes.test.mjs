@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict';
-import {mkdir, mkdtemp, rm, writeFile} from 'node:fs/promises';
+import {mkdir, mkdtemp, readFile, rm, writeFile} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import path from 'node:path';
 import {test} from 'node:test';
+import {URL} from 'node:url';
 
 import {assertReadmeCurrent, generateReadme} from './generate-readmes.mjs';
 
@@ -108,3 +109,40 @@ PNG panel.
   assert.match(content, /### SVG\n\nSVG panel\.\n\n### PNG\n\nPNG panel\./);
   assert.ok(!content.includes('Tabs'));
 });
+
+const ADAPTER_ENTRIES = {
+  angular: 'src/public-api.ts',
+  react: 'src/index.ts',
+  'react-native': 'src/index.ts',
+  solid: 'src/index.ts',
+  svelte: 'src/lib/index.ts',
+  vue: 'src/index.ts',
+};
+
+for (const [adapter, entry] of Object.entries(ADAPTER_ENTRIES)) {
+  test(`the ${adapter} docs list every export of the adapter`, async () => {
+    const read = (file) => readFile(new URL(`../../../../${file}`, import.meta.url), 'utf8');
+    const source = await read(`packages/${adapter}/${entry}`);
+    const page = await read(`apps/docs/src/content/docs/packages/${adapter}.mdx`);
+    const [, publicAPI] = page.split('## Public API');
+
+    assert.doesNotMatch(
+      source,
+      /export\s+(?:type\s+)?\*/u,
+      'the entry must list its exports by name',
+    );
+    assert.deepEqual(
+      readNames(publicAPI, new RegExp(`import \\{([^}]*)\\} from '@qrcodesdk/${adapter}'`, 'gu')),
+      readNames(source, /export\s+(?:type\s+)?\{([^}]*)\}/gu),
+    );
+  });
+}
+
+/** Lists the names in the braces of every matching import or export, without `type` and aliases. */
+function readNames(source, pattern) {
+  return [...source.matchAll(pattern)]
+    .flatMap(([, list]) => list.split(','))
+    .map((specifier) => specifier.trim().replace(/^type\s+|^.*\s+as\s+/u, ''))
+    .filter(Boolean)
+    .sort();
+}

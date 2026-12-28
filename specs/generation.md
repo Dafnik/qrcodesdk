@@ -22,8 +22,9 @@ major scanners implement.
 
 ## Symbols
 
-Standard QR is the default. Micro QR and rMQR are selected with the `symbol` matrix option. A symbol
-owns its version and mask, so the standard options for those, the segmenter, and ECI do not apply.
+Standard QR is the default. Micro QR and rMQR are selected with the `symbol` matrix option or
+`.symbol()`. A symbol owns its version and mask, so the standard options for those, the segmenter, and
+ECI do not apply.
 
 - The smallest symbol that fits is used unless a version is pinned.
 - Micro QR M1 only detects errors, so it is used only when requested.
@@ -32,7 +33,8 @@ owns its version and mask, so the standard options for those, the segmenter, and
 
 ## Builder and matrix
 
-The builder is immutable. Changing the payload or options returns a new builder. Each builder
+The builder is immutable. Changing the payload or options returns a new builder. Every matrix option
+has a method of the same name, which clears the option when called without an argument. Each builder
 generates its matrix on first use and reuses it for every output, so rendering SVG and PNG from one
 builder encodes once.
 

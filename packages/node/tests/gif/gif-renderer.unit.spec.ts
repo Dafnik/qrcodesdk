@@ -57,7 +57,7 @@ describe('QRCodeGIFRenderer', () => {
       .toBuffer();
     const gif = await readRaster(
       qrcode('many colors')
-        .errorCorrection('H')
+        .errorCorrectionLevel('H')
         .render(
           QRCodeGIFRenderer({
             style: {moduleSize: 8, foreground: '#123456', background: '#fedcba'},

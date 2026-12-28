@@ -90,7 +90,7 @@ import {QRCodeWebPRenderer, rasterCenterImage} from '@qrcodesdk/node';
 
 const centerImage = rasterCenterImage(await readFile('./logo.png'), {size: 0.3});
 const webp = qrcode('https://qrcodesdk.dev')
-  .errorCorrection('H')
+  .errorCorrectionLevel('H')
   .render(QRCodeWebPRenderer({centerImage}));
 ```
 

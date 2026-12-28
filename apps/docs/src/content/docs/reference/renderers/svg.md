@@ -91,7 +91,7 @@ import {QRCodeSVGRenderer, qrcode, svgCenterImage} from '@qrcodesdk/core';
 const logo =
   'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMCAxMCI+PGNpcmNsZSBjeD0iNSIgY3k9IjUiIHI9IjUiIGZpbGw9IiNlMTFkNDgiLz48L3N2Zz4=';
 const svg = qrcode('https://qrcodesdk.dev')
-  .errorCorrection('H')
+  .errorCorrectionLevel('H')
   .render(QRCodeSVGRenderer({centerImage: svgCenterImage(logo, {size: 0.3})}));
 ```
 

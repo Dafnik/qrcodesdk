@@ -33,6 +33,7 @@ export type {
   QRCodeVersion,
   QRCodeSVGAccessibilityOptions,
   QRCodeSVGCenterImage,
+  QRCodeSVGCenterImageLayout,
 } from '@qrcodesdk/core';
 export {canvasCenterImage} from '@qrcodesdk/browser';
 export {QRCodeError, qrcode, svgCenterImage} from '@qrcodesdk/core';

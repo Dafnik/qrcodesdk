@@ -36,6 +36,7 @@ import {
   getMicroErrorCorrectionCodewords,
   getMicroSymbolNumber,
 } from '../../src/micro/tables';
+import {automaticSegmenter} from '../../src/segmenter';
 import {finder, rounded} from '../../src/style';
 import type {QRCodeErrorCorrectionLevel, QRCodeMode} from '../../src/types';
 import {INVALID_MODES, fixturePayload, toRows} from '../helpers';
@@ -355,20 +356,40 @@ describe('Micro QR version selection', () => {
     expectQRCodeError(() => micro('hello', {version: 'M2'}), 'PAYLOAD_TOO_LARGE');
     expect(micro(payload, {fallback: true})).toEqual(qrcode(payload).matrix());
     expect(micro(payload, {fallback: true}, {errorCorrectionLevel: 'Q'})).toEqual(
-      qrcode(payload).errorCorrection('Q').matrix(),
+      qrcode(payload).errorCorrectionLevel('Q').matrix(),
     );
     expect(micro('1', {fallback: true}, {errorCorrectionLevel: 'H'})).toEqual(
-      qrcode('1').errorCorrection('H').matrix(),
+      qrcode('1').errorCorrectionLevel('H').matrix(),
     );
     expect(micro('12345', {fallback: true}).width).toBe(13);
   });
 
   test('works through the builder chain and caches the matrix', () => {
-    const builder = qrcode('12345').options({symbol: microQR()}).errorCorrection('L');
+    const builder = qrcode('12345').symbol(microQR()).errorCorrectionLevel('L');
     expect(builder.matrix()).toBe(builder.matrix());
     expect(builder.matrix().width).toBe(13);
-    expectQRCodeError(() => builder.version(2).matrix(), 'INVALID_OPTIONS', 'version');
+    expect(builder.matrix()).toEqual(micro('12345', {}, {errorCorrectionLevel: 'L'}));
+    expect(builder.symbol().matrix().width).toBe(21);
+    expect(builder.matrix().width).toBe(13);
     expect(builder.options({symbol: undefined}).matrix().width).toBe(21);
+  });
+
+  test('rejects standard options that a builder chain combines with a symbol', () => {
+    const builder = qrcode('12345').symbol(microQR());
+    expectQRCodeError(() => builder.version(4).matrix(), 'INVALID_OPTIONS', 'version');
+    expectQRCodeError(() => builder.mask(0).matrix(), 'INVALID_OPTIONS', 'mask');
+    expectQRCodeError(() => builder.eci(true).matrix(), 'INVALID_OPTIONS', 'eci');
+    expectQRCodeError(
+      () => builder.segmenter(automaticSegmenter).matrix(),
+      'INVALID_OPTIONS',
+      'segmenter',
+    );
+    expectQRCodeError(
+      () => qrcode('12345').version(4).symbol(microQR()).matrix(),
+      'INVALID_OPTIONS',
+      'version',
+    );
+    expect(builder.version(4).symbol().matrix().width).toBe(33);
   });
 
   test('types the symbol options', () => {

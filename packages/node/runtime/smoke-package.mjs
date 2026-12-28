@@ -17,7 +17,7 @@ globalThis.console.log('Testing the installed @qrcodesdk/node package');
 
 const png = qrcode('Runtime ✅ 你好')
   .mode('octet')
-  .errorCorrection('H')
+  .errorCorrectionLevel('H')
   .mask(3)
   .render(QRCodePNGRenderer({style: {moduleSize: 1, quietZone: 1}}));
 
@@ -31,7 +31,7 @@ assert.equal(png.readUInt32BE(16), 31);
 assert.equal(png.readUInt32BE(20), 31);
 logSuccess('rendered PNG has the expected 31×31 dimensions');
 
-const builder = qrcode('Runtime ✅ 你好').mode('octet').errorCorrection('H').mask(3);
+const builder = qrcode('Runtime ✅ 你好').mode('octet').errorCorrectionLevel('H').mask(3);
 
 const webp = builder.render(QRCodeWebPRenderer({style: {moduleSize: 1, quietZone: 1}}));
 assert.equal(Buffer.isBuffer(webp), true);

@@ -83,7 +83,7 @@ logo.src = '/logo.png';
 await logo.decode();
 
 const canvas = qrcode('https://qrcodesdk.dev')
-  .errorCorrection('H')
+  .errorCorrectionLevel('H')
   .render(QRCodeCanvasRenderer({centerImage: canvasCenterImage(logo, {size: 0.3})}));
 ```
 

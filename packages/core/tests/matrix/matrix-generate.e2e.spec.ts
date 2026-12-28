@@ -143,7 +143,7 @@ describe('qrcode().matrix()', () => {
     const matrix = qrcode('123456789').mode('numeric').mask(1).matrix();
 
     expect(matrix).toEqual(
-      qrcode('123456789').mode('numeric').errorCorrection('M').mask(1).matrix(),
+      qrcode('123456789').mode('numeric').errorCorrectionLevel('M').mask(1).matrix(),
     );
     expect(
       qrcode('123456789')
@@ -167,7 +167,7 @@ describe('qrcode().matrix()', () => {
     expect(builder.render()).toBe(matrix);
     expect(renderedMatrices).toEqual([matrix, matrix]);
     expect(builder.payload('new payload').matrix()).not.toBe(matrix);
-    expect(builder.errorCorrection('H').matrix()).not.toBe(matrix);
+    expect(builder.errorCorrectionLevel('H').matrix()).not.toBe(matrix);
   });
 
   test('builder options are immutable and retain the selected renderer', () => {
@@ -175,7 +175,7 @@ describe('qrcode().matrix()', () => {
     const configuredBuilders = [
       original.mode('numeric'),
       original.options({mode: 'numeric'}),
-      original.errorCorrection('H'),
+      original.errorCorrectionLevel('H'),
       original.version(2),
       original.mask(0),
       original.eci(true),
@@ -199,7 +199,7 @@ describe('qrcode().matrix()', () => {
           .mode(mode)
           .kanji(kanji)
           .version(version)
-          .errorCorrection(errorCorrectionLevel)
+          .errorCorrectionLevel(errorCorrectionLevel)
           .mask(0)
           .matrix(),
         17 + 4 * version,
@@ -209,7 +209,7 @@ describe('qrcode().matrix()', () => {
           .mode(mode)
           .kanji(kanji)
           .version(version)
-          .errorCorrection(errorCorrectionLevel)
+          .errorCorrectionLevel(errorCorrectionLevel)
           .mask(0)
           .matrix(),
       ).toThrow('QR code payload is too large');
@@ -299,8 +299,8 @@ describe('qrcode().matrix()', () => {
   });
 
   test('accepts every valid version, mask, and error-correction level', () => {
-    expect(qrcode('HELLO').version(40).mask(7).errorCorrection('H').matrix().width).toBe(177);
-    expect(qrcode('HELLO').version(1).mask(0).errorCorrection('L').matrix().width).toBe(21);
+    expect(qrcode('HELLO').version(40).mask(7).errorCorrectionLevel('H').matrix().width).toBe(177);
+    expect(qrcode('HELLO').version(1).mask(0).errorCorrectionLevel('L').matrix().width).toBe(21);
   });
 
   test('reports oversized payloads with the requested version', () => {

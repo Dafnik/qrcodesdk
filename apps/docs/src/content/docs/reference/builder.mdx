@@ -171,7 +171,12 @@ Set options one by one or together:
 ```ts
 import {qrcode} from '@qrcodesdk/core';
 
-const builder = qrcode('Grüße ✅').mode('octet').eci(true).errorCorrection('H').version(4).mask(2);
+const builder = qrcode('Grüße ✅')
+  .mode('octet')
+  .eci(true)
+  .errorCorrectionLevel('H')
+  .version(4)
+  .mask(2);
 
 const equivalent = qrcode('Grüße ✅').options({
   mode: 'octet',
@@ -240,11 +245,11 @@ import {microQR} from '@qrcodesdk/core/micro';
 import {rMQR} from '@qrcodesdk/core/rmqr';
 
 qrcode('12345')
-  .options({symbol: microQR({version: 'M2'})})
+  .symbol(microQR({version: 'M2'}))
   .matrix().width; // 13
 
 const {width, height} = qrcode('12345')
-  .options({symbol: rMQR({version: 'R7'})})
+  .symbol(rMQR({version: 'R7'}))
   .matrix(); // 43 × 7
 ```
 
@@ -254,20 +259,21 @@ const {width, height} = qrcode('12345')
 
 ## Builder methods
 
-| Method                     | Returns                   | Effect                                                         |
-| -------------------------- | ------------------------- | -------------------------------------------------------------- |
-| `.payload(value)`          | a builder with a payload  | Sets or replaces the payload                                   |
-| `.options(options?)`       | a configured builder      | Merges all supplied matrix options                             |
-| `.mode(mode?)`             | a configured builder      | Forces or clears the encoding mode                             |
-| `.segmenter(segmenter?)`   | a configured builder      | Sets or clears optional mixed-mode segmentation                |
-| `.kanji(kanji?)`           | a configured builder      | Sets or clears the Kanji table                                 |
-| `.eci(enabled?)`           | a configured builder      | Enables or clears the UTF-8 ECI declaration                    |
-| `.errorCorrection(level?)` | a configured builder      | Sets or clears the error correction level                      |
-| `.version(version?)`       | a configured builder      | Pins or clears the version                                     |
-| `.mask(mask?)`             | a configured builder      | Pins or clears the mask                                        |
-| `.matrix()`                | `QRCodeMatrix`            | Generates the matrix; TypeScript requires a payload            |
-| `.renderer(renderer)`      | a builder with a renderer | Stores a renderer for a later call                             |
-| `.render(renderer?)`       | renderer output           | Generates the matrix and invokes a supplied or stored renderer |
+| Method                          | Returns                   | Effect                                                         |
+| ------------------------------- | ------------------------- | -------------------------------------------------------------- |
+| `.payload(value)`               | a builder with a payload  | Sets or replaces the payload                                   |
+| `.options(options?)`            | a configured builder      | Merges all supplied matrix options                             |
+| `.mode(mode?)`                  | a configured builder      | Forces or clears the encoding mode                             |
+| `.segmenter(segmenter?)`        | a configured builder      | Sets or clears optional mixed-mode segmentation                |
+| `.kanji(kanji?)`                | a configured builder      | Sets or clears the Kanji table                                 |
+| `.eci(enabled?)`                | a configured builder      | Enables or clears the UTF-8 ECI declaration                    |
+| `.errorCorrectionLevel(level?)` | a configured builder      | Sets or clears the error correction level                      |
+| `.version(version?)`            | a configured builder      | Pins or clears the version                                     |
+| `.mask(mask?)`                  | a configured builder      | Pins or clears the mask                                        |
+| `.symbol(symbol?)`              | a configured builder      | Selects another symbol type or returns to a standard QR code   |
+| `.matrix()`                     | `QRCodeMatrix`            | Generates the matrix; TypeScript requires a payload            |
+| `.renderer(renderer)`           | a builder with a renderer | Stores a renderer for a later call                             |
+| `.render(renderer?)`            | renderer output           | Generates the matrix and invokes a supplied or stored renderer |
 
 | Static method                             | Returns   | Effect                                               |
 | ----------------------------------------- | --------- | ---------------------------------------------------- |

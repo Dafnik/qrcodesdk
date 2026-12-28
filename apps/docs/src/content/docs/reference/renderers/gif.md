@@ -92,7 +92,7 @@ import {QRCodeGIFRenderer, rasterCenterImage} from '@qrcodesdk/node';
 
 const centerImage = rasterCenterImage(await readFile('./logo.png'), {size: 0.3});
 const gif = qrcode('https://qrcodesdk.dev')
-  .errorCorrection('H')
+  .errorCorrectionLevel('H')
   .render(QRCodeGIFRenderer({centerImage}));
 ```
 

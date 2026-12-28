@@ -17,7 +17,7 @@ related:
 
 A center image covers some of the encoded modules. To keep the code readable:
 
-- Use high error correction: `.errorCorrection('H')` or `errorCorrectionLevel: 'H'`.
+- Use high error correction: `.errorCorrectionLevel('H')` or `errorCorrectionLevel: 'H'`.
 - Start with a small image, around `size: 0.2` to `0.3`.
 - Test the result with real scanners.
 
@@ -46,7 +46,7 @@ const logo: QRCodeDataImageURL = `data:image/svg+xml,${encodeURIComponent(
 )}`;
 
 const svg = qrcode('https://qrcodesdk.dev')
-  .errorCorrection('H')
+  .errorCorrectionLevel('H')
   .render(
     QRCodeSVGRenderer({
       centerImage: svgCenterImage(logo, {size: 0.3, padding: 1, clearBackground: true}),
@@ -115,7 +115,7 @@ const bytes = await readFile('./logo.png');
 const source = `data:image/png;base64,${bytes.toString('base64')}` as QRCodeDataImageURL;
 
 const svg = qrcode('https://qrcodesdk.dev')
-  .errorCorrection('H')
+  .errorCorrectionLevel('H')
   .render(QRCodeSVGRenderer({centerImage: svgCenterImage(source, {size: 0.3})}));
 ```
 
@@ -136,7 +136,7 @@ source.src = '/logo.png';
 await source.decode();
 
 const canvas = qrcode('https://qrcodesdk.dev')
-  .errorCorrection('H')
+  .errorCorrectionLevel('H')
   .render(QRCodeCanvasRenderer({centerImage: canvasCenterImage(source, {size: 0.3})}));
 ```
 
@@ -160,7 +160,7 @@ import {qrcode} from '@qrcodesdk/core';
 import {QRCodePNGRenderer, QRCodeWebPRenderer, rasterCenterImage} from '@qrcodesdk/node';
 
 const centerImage = rasterCenterImage(await readFile('./logo.png'), {size: 0.3});
-const builder = qrcode('https://qrcodesdk.dev').errorCorrection('H');
+const builder = qrcode('https://qrcodesdk.dev').errorCorrectionLevel('H');
 
 const png = builder.render(QRCodePNGRenderer({centerImage}));
 const webp = builder.render(QRCodeWebPRenderer({centerImage}));
