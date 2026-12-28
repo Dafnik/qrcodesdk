@@ -35,6 +35,7 @@ if (unknownArguments.length > 0) {
  *   workflow: string;
  *   commit: string;
  *   dependencies: Map<string, string>;
+ *   peerDependencies: Record<string, string>;
  *   waitsFor: string[];
  * }} Release
  * @typedef {{state: 'waiting' | 'pushed' | 'ready'; pushedAt?: number; runUrl?: string}} ReleaseStatus
@@ -202,6 +203,8 @@ for (const tag of pendingTags) {
 
   /** @type {Map<string, string>} */
   const dependencies = new Map();
+  /** @type {Record<string, string>} */
+  const peerDependencies = {};
   for (const field of DEPENDENCY_FIELDS) {
     for (const [dependency, specifier] of Object.entries(manifest[field] ?? {})) {
       if (!dependency.startsWith(SCOPE)) continue;
@@ -211,10 +214,21 @@ for (const tag of pendingTags) {
       const range = publishedRange(specifier, workspaceVersion);
       if (!range) fail(`${name} uses unsupported specifier ${specifier} for ${dependency}.`);
       dependencies.set(dependency, range);
+      if (field === 'peerDependencies') peerDependencies[dependency] = range;
     }
   }
 
-  releases.set(name, {tag, name, version, directory, workflow, commit, dependencies, waitsFor: []});
+  releases.set(name, {
+    tag,
+    name,
+    version,
+    directory,
+    workflow,
+    commit,
+    dependencies,
+    peerDependencies,
+    waitsFor: [],
+  });
 }
 
 // Every tagged commit must already be on the remote main branch.
@@ -242,11 +256,15 @@ for (const release of releases.values()) {
     let published = [];
     if (isMinimum(range)) {
       const manifests = await readPublishedManifests(name);
-      const rejected = findRejectedPeer(range, manifests, release.dependencies);
+      const rejected = findRejectedPeer(
+        range,
+        pending ? {...manifests, [pending.version]: pending} : manifests,
+        release.dependencies,
+      );
       if (rejected) {
         const {version, peer, accepted, own} = rejected;
         fail(
-          `${release.tag} allows ${name}@${version}, which needs ${peer}@${accepted}, but declares ${peer}@${own}. Raise the minimum of ${peer}.`,
+          `${release.tag} allows ${name}@${version}, which needs ${peer}@${accepted}, but declares ${peer}@${own}. Raise the minimum of ${peer}, or raise the minimum of ${name} to a version that accepts ${peer}@${own}.`,
         );
       }
       published = Object.keys(manifests);

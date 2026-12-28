@@ -25,19 +25,20 @@ export function selectDependencySource(range, pendingVersion, publishedVersions)
 }
 
 /**
- * Finds a peer dependency of the lowest published version in a minimum range that the package's own
+ * Finds a peer dependency of the lowest available version in a minimum range that the package's own
  * range does not fit. The artifact verifier cannot check it, because the workspace only has the
  * current version of the dependency.
  *
  * @param {string} range Minimum range of the dependency, such as `^1.0.0`.
- * @param {Record<string, {peerDependencies?: Record<string, string>}>} published Manifests on npm.
+ * @param {Record<string, {peerDependencies?: Record<string, string>}>} available Manifests
+ *   on npm and in the batch.
  * @param {ReadonlyMap<string, string>} ownRanges Published ranges of the package itself.
  * @returns {{version: string; peer: string; accepted: string; own: string} | undefined}
  */
-export function findRejectedPeer(range, published, ownRanges) {
-  const version = semver.minSatisfying(Object.keys(published), range);
+export function findRejectedPeer(range, available, ownRanges) {
+  const version = semver.minSatisfying(Object.keys(available), range);
   if (version === null) return undefined;
-  for (const [peer, accepted] of Object.entries(published[version]?.peerDependencies ?? {})) {
+  for (const [peer, accepted] of Object.entries(available[version]?.peerDependencies ?? {})) {
     const own = ownRanges.get(peer);
     if (own !== undefined && !semver.subset(own, accepted)) return {version, peer, accepted, own};
   }

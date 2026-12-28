@@ -98,7 +98,7 @@ export function checkSdkDependencies(manifest, packed, workspace) {
         );
       } else if (
         // The peers of an older minimum are not in the workspace. push-release-tags.mjs checks them
-        // on npm, and the installed-package tests install them.
+        // on npm and in the batch, and the installed-package tests install them.
         semver.minVersion(range)?.version === dependency.version &&
         !semver.subset(own, accepted)
       ) {

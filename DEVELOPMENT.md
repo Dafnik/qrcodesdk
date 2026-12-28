@@ -325,7 +325,8 @@ SDK packages pin each other with `workspace:*` until the dependency reaches `1.0
 1. Release the dependency as `1.0.0` first. Its dependents still pin it, so they are released with it.
 2. Change `workspace:*` to `workspace:^1.0.0` under `dependencies` or `peerDependencies`. Leave
    `devDependencies` alone. Migrate Core in Browser and Node first, then Core in the adapters and the
-   CLI, then Browser and Node in the adapters and the CLI.
+   CLI, then Browser and Node in the adapters and the CLI. The minimum of Browser or Node must be a
+   version that already has the Core range.
 3. Run `pnpm install` and `pnpm turbo run check`. The artifact verifier reports ranges that do not
    fit together.
 4. Test the adapters with

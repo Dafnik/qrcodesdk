@@ -30,7 +30,7 @@ test('refuses a minimum that neither npm nor the batch satisfies', () => {
   assert.equal(selectDependencySource('^1.0.0', undefined, ['1.0.0-rc.1']), undefined);
 });
 
-test('checks the peers of the lowest published version that a minimum allows', () => {
+test('checks the peers of the lowest available version that a minimum allows', () => {
   const core = '@qrcodesdk/core';
   const published = {
     '1.0.0': {peerDependencies: {[core]: '^1.0.0'}},
@@ -50,6 +50,8 @@ test('checks the peers of the lowest published version that a minimum allows', (
   // Vue keeps its minimums after a newer Browser raised the Core version it needs.
   assert.equal(check('^1.0.0', '^1.0.0'), undefined);
   assert.equal(check('^2.0.0', '^2.0.0'), undefined);
+  // The lowest version can be newer than the minimum, such as a pending 1.2.0 for ^1.1.5.
+  assert.equal(check('^1.1.5', '^1.0.0')?.version, '1.2.0');
 });
 
 /** @param {Record<string, string[]>} releases */
