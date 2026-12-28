@@ -275,6 +275,8 @@ test('React publishes server-safe entries', onlyFor('@qrcodesdk/react'), async (
     const packageImports = new Set();
     await collectImportGraph([exportFile(subpath)], (file, source) => {
       assert.doesNotMatch(source, /['"]use client['"]/u, `${file} must not be client code`);
+      // The import graph follows only static imports.
+      assert.doesNotMatch(source, /\bimport\s*\(/u, `${file} must not import dynamically`);
       for (const [, name] of source.matchAll(/(?:from\s*|import\s*)['"]([^'".][^'"]*)['"]/gu)) {
         packageImports.add(name);
       }
