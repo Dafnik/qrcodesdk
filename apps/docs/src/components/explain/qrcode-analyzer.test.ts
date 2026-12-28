@@ -1,7 +1,13 @@
 import assert from 'node:assert/strict';
 import {describe, test} from 'vite-plus/test';
 
-import {type QRCodeMask, type QRCodeSegmenter, type QRCodeVersion, qrcode} from '@qrcodesdk/core';
+import {
+  type QRCodeMask,
+  QRCodeSVGRenderer,
+  type QRCodeSegmenter,
+  type QRCodeVersion,
+  qrcode,
+} from '@qrcodesdk/core';
 import {kanji} from '@qrcodesdk/core/kanji';
 import {QR_CODE_MODULE_ROLES} from '@qrcodesdk/core/matrix';
 import {type QRCodeMicroVersion, microQR} from '@qrcodesdk/core/micro';
@@ -243,6 +249,10 @@ describe('explainQRCode', () => {
       microFallback: true,
     });
     assert.equal(fallback.quietZone, 4);
+    for (const {matrix, viewSize, moduleSize} of [micro, fallback]) {
+      const svg = QRCodeSVGRenderer()(matrix);
+      assert.match(svg, new RegExp(` width="${viewSize * moduleSize}"`));
+    }
   });
 
   test('validates matrix and styling inputs through public APIs', () => {

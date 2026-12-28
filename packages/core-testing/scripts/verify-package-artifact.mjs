@@ -132,12 +132,8 @@ test(
     const gif = await importExport('./internal/gif');
     const jpeg = await importExport('./internal/jpeg');
     const webp = await importExport('./internal/webp');
-    for (const name of ['ɵcreateGIFEncoder', 'ɵencodeGIF']) {
-      assert.equal(typeof gif[name], 'function');
-    }
-    for (const name of ['ɵcreateJPEGEncoder', 'ɵencodeJPEG']) {
-      assert.equal(typeof jpeg[name], 'function');
-    }
+    assert.equal(typeof gif.ɵcreateGIFEncoder, 'function');
+    assert.equal(typeof jpeg.ɵcreateJPEGEncoder, 'function');
     assert.equal(typeof webp.ɵencodeWebP, 'function');
     const raster = await importExport('./internal/raster');
     const zlib = await importExport('./internal/zlib');

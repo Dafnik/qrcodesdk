@@ -1,5 +1,5 @@
-import {ɵencodeGIF} from '@qrcodesdk/core/internal/gif';
-import {ɵencodeJPEG} from '@qrcodesdk/core/internal/jpeg';
+import {ɵcreateGIFEncoder} from '@qrcodesdk/core/internal/gif';
+import {ɵcreateJPEGEncoder} from '@qrcodesdk/core/internal/jpeg';
 import {ɵencodeWebP} from '@qrcodesdk/core/internal/webp';
 import {type QRCodeMatrix, qrcode} from '@qrcodesdk/core/matrix';
 import {rounded} from '@qrcodesdk/core/style';
@@ -89,15 +89,15 @@ export const group: WorkloadGroup = {
         id: `encoder/jpeg-gray-v${version}`,
         title: `Version ${version}: JPEG encoder, grayscale pixels`,
         features: ['jpeg'],
-        setup: () => pixelsOf(matrixOf(version), GRAY),
-        run: (pixels) => ɵencodeJPEG(pixels),
+        setup: () => ({pixels: pixelsOf(matrixOf(version), GRAY), encode: ɵcreateJPEGEncoder()}),
+        run: ({pixels, encode}) => encode(pixels),
       }),
       workload({
         id: `encoder/jpeg-color-v${version}`,
         title: `Version ${version}: JPEG encoder, color pixels`,
         features: ['jpeg'],
-        setup: () => pixelsOf(matrixOf(version), COLOR),
-        run: (pixels) => ɵencodeJPEG(pixels),
+        setup: () => ({pixels: pixelsOf(matrixOf(version), COLOR), encode: ɵcreateJPEGEncoder()}),
+        run: ({pixels, encode}) => encode(pixels),
       }),
       workload({
         id: `encoder/webp-v${version}`,
@@ -110,8 +110,8 @@ export const group: WorkloadGroup = {
         id: `encoder/gif-v${version}`,
         title: `Version ${version}: GIF encoder`,
         features: ['gif'],
-        setup: () => pixelsOf(matrixOf(version), DARK),
-        run: (pixels) => ɵencodeGIF(pixels),
+        setup: () => ({pixels: pixelsOf(matrixOf(version), DARK), encode: ɵcreateGIFEncoder()}),
+        run: ({pixels, encode}) => encode(pixels),
       }),
     ]),
     workload({
