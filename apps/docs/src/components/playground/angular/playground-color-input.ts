@@ -32,7 +32,7 @@ export const LIGHT_COLOR_PRESETS = ['#FFFFFF', '#F0F0F0', '#E0E0E0', '#D0D0D0', 
         hlmPopoverTrigger
         type="button"
         variant="outline"
-        aria-label="Open color palette">
+        [attr.aria-label]="label() + ': ' + color()">
         <span class="size-5 rounded-sm border shadow-xs" [style.background]="color()"></span>
         <span class="truncate">{{ color() }}</span>
       </button>
@@ -62,6 +62,8 @@ export const LIGHT_COLOR_PRESETS = ['#FFFFFF', '#F0F0F0', '#E0E0E0', '#D0D0D0', 
 })
 export class PlaygroundColorInput {
   buttonId = input.required<string>();
+  /** Name of the field, which the button announces together with the current color. */
+  label = input.required<string>();
   color = model.required<QRCodeColor>();
   presets = input.required<readonly string[]>();
   disabled = input<boolean>(false);

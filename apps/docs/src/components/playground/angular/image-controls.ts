@@ -74,12 +74,7 @@ import {
           </div>
         </div>
 
-        <input
-          class="sr-only"
-          #imageInput
-          (change)="selectImage($event)"
-          type="file"
-          accept="image/*" />
+        <input #imageInput (change)="selectImage($event)" type="file" accept="image/*" hidden />
         <div class="flex flex-wrap items-center gap-2">
           <button
             [disabled]="status().state === 'loading'"
@@ -93,6 +88,7 @@ import {
           </button>
           <button
             [disabled]="status().state === 'loading'"
+            [attr.aria-label]="preparedImage() ? 'Replace center image' : 'Upload center image'"
             (click)="imageInput.click()"
             hlmBtn
             type="button"

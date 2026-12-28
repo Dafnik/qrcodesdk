@@ -78,7 +78,8 @@ import {QrEncodingControls, QrMatrixControls} from './qr-matrix-controls.ts';
               [presets]="DARK_COLOR_PRESETS"
               [color]="foreground()"
               (colorChange)="updateQrOptions({foreground: $event})"
-              buttonId="darkColor" />
+              buttonId="darkColor"
+              label="Dark color" />
           </div>
 
           <div hlmField>
@@ -87,7 +88,8 @@ import {QrEncodingControls, QrMatrixControls} from './qr-matrix-controls.ts';
               [presets]="LIGHT_COLOR_PRESETS"
               [color]="background()"
               (colorChange)="updateQrOptions({background: $event})"
-              buttonId="lightColor" />
+              buttonId="lightColor"
+              label="Light color" />
           </div>
         </div>
 
@@ -154,7 +156,8 @@ import {QrEncodingControls, QrMatrixControls} from './qr-matrix-controls.ts';
                         [color]="finderColor()"
                         [disabled]="!overrideFinder.checked()"
                         (colorChange)="updateQrOptions({finderColor: $event})"
-                        buttonId="finderColor" />
+                        buttonId="finderColor"
+                        label="Finder color" />
                     </div>
                   </div>
                 </playground-override-card>
@@ -188,7 +191,8 @@ import {QrEncodingControls, QrMatrixControls} from './qr-matrix-controls.ts';
                           [color]="alignmentColor()"
                           [disabled]="!overrideAlignment.checked()"
                           (colorChange)="updateQrOptions({alignmentColor: $event})"
-                          buttonId="alignmentColor" />
+                          buttonId="alignmentColor"
+                          label="Alignment color" />
                       </div>
                     </div>
                   </playground-override-card>
