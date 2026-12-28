@@ -1,12 +1,12 @@
 {
-  "name": "qrcodesdk-svelte-5.56-consumer",
+  "name": "qrcodesdk-svelte-5.63-consumer",
   "private": true,
   "type": "module",
   "scripts": {
     "build": "vite build"
   },
   "dependencies": {
-    "svelte": "5.56.10"
+    "svelte": "5.63.0"
   },
   "devDependencies": {
     "typescript": "5.9.3",
