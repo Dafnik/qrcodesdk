@@ -9,8 +9,8 @@ import {QRCodeError} from '@qrcodesdk/core/error';
 import {
   type ɵQRCodeDrawing as QRCodeDrawing,
   type ɵQRCodeStylePart as QRCodeStylePart,
-  ɵcreateCenterImageStore as createCenterImageStore,
   ɵcreateQRCodeCenterImagePlacement as createQRCodeCenterImagePlacement,
+  ɵcreateStoredCenterImage as createStoredCenterImage,
 } from '@qrcodesdk/core/internal';
 import {
   type ɵRasterCenterImageRenderer as RasterCenterImageRenderer,
@@ -27,13 +27,15 @@ declare const rasterCenterImageBrand: unique symbol;
 export type QRCodeRasterCenterImage = {readonly [rasterCenterImageBrand]: true};
 
 // Kept private so published declarations do not reference internal drawing types.
-export const svgCenterImages = createCenterImageStore<{
-  readonly part: QRCodeStylePart;
-  readonly source: number | ImageURISource | QRCodeDataImageURL;
-  place(drawing: QRCodeDrawing): {x: number; y: number; width: number; height: number};
-}>('svgCenterImage');
-export const rasterCenterImages =
-  createCenterImageStore<RasterCenterImageRenderer>('rasterCenterImage');
+export const svgCenterImages = new WeakMap<
+  object,
+  {
+    readonly part: QRCodeStylePart;
+    readonly source: number | ImageURISource | QRCodeDataImageURL;
+    place(drawing: QRCodeDrawing): {x: number; y: number; width: number; height: number};
+  }
+>();
+export const rasterCenterImages = new WeakMap<object, RasterCenterImageRenderer>();
 
 const SVG_DATA_URL = /^data:image\/svg\+xml(?:[;,]|$)/i;
 
@@ -53,7 +55,7 @@ export function svgCenterImage(
     );
   }
   const {part, place} = createQRCodeCenterImagePlacement(layout, layout?.aspectRatio);
-  return svgCenterImages.create({part, source, place}) as QRCodeSVGCenterImage;
+  return createStoredCenterImage(svgCenterImages, {part, source, place}) as QRCodeSVGCenterImage;
 }
 
 /**
@@ -64,7 +66,8 @@ export function rasterCenterImage(
   source: Uint8Array,
   layout?: QRCodeCenterImageLayout,
 ): QRCodeRasterCenterImage {
-  return rasterCenterImages.create(
+  return createStoredCenterImage(
+    rasterCenterImages,
     createRasterCenterImage(source, layout, zlibInflate),
   ) as QRCodeRasterCenterImage;
 }

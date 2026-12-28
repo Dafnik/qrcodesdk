@@ -11,6 +11,7 @@ import {
 } from '@qrcodesdk/core';
 import {
   ɵcreateQRCodeStyler as createQRCodeStyler,
+  ɵresolveStoredCenterImage as resolveStoredCenterImage,
   ɵtoQRCodePathData as toQRCodePathData,
 } from '@qrcodesdk/core/internal';
 
@@ -41,7 +42,11 @@ export function QRCodeSVG({payload, options, ...viewProps}: QRCodeSVGProps) {
 function createSVGRenderer(
   options: Omit<QRCodeSVGOptions, 'matrix'> | undefined,
 ): (matrix: QRCodeMatrix) => ReactElement {
-  const centerImage = svgCenterImages.resolve(options?.centerImage);
+  const centerImage = resolveStoredCenterImage(
+    svgCenterImages,
+    options?.centerImage,
+    'svgCenterImage',
+  );
   const draw = createQRCodeStyler(options?.style, [centerImage?.part]);
 
   return function renderSVG(matrix) {

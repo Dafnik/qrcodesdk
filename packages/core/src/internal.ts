@@ -1,5 +1,4 @@
 export {
-  createCenterImageStore as ɵcreateCenterImageStore,
   createStoredCenterImage as ɵcreateStoredCenterImage,
   resolveStoredCenterImage as ɵresolveStoredCenterImage,
 } from './center-image-store';

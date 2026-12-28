@@ -36,12 +36,3 @@ export function resolveStoredCenterImage<T extends object>(
   }
   return value;
 }
-
-/** Keeps rendering functions behind the object identities that `factory` returns. */
-export function createCenterImageStore<T extends object>(factory: string) {
-  const values = new WeakMap<object, T>();
-  return {
-    create: (value: T): object => createStoredCenterImage(values, value),
-    resolve: (image: unknown): T | undefined => resolveStoredCenterImage(values, image, factory),
-  };
-}

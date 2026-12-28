@@ -1,6 +1,7 @@
 import type {QRCodeMatrix, QRCodeVisualStyle} from '@qrcodesdk/core';
+import {ɵresolveStoredCenterImage as resolveStoredCenterImage} from '@qrcodesdk/core/internal';
 import {
-  type ɵRenderedRGBAImage as RenderedRGBAImage,
+  type ɵRGBAImage as RGBAImage,
   ɵcreateRGBARenderer as createCoreRGBARenderer,
 } from '@qrcodesdk/core/internal/raster';
 
@@ -15,6 +16,9 @@ export type QRCodeRasterRendererOptions = {
 /** Creates a renderer that draws a QR code into RGBA pixels for the raster encoders. */
 export function createRGBARenderer(
   options: QRCodeRasterRendererOptions | undefined,
-): (matrix: QRCodeMatrix) => RenderedRGBAImage {
-  return createCoreRGBARenderer(options?.style, centerImages.resolve(options?.centerImage));
+): (matrix: QRCodeMatrix) => RGBAImage {
+  return createCoreRGBARenderer(
+    options?.style,
+    resolveStoredCenterImage(centerImages, options?.centerImage, 'rasterCenterImage'),
+  );
 }

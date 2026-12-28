@@ -1,22 +1,23 @@
 import {describe, expect, test} from 'vite-plus/test';
 
 import {QRCodeSVGRenderer, svgCenterImage} from '../src';
-import {createCenterImageStore} from '../src/center-image-store';
+import {createStoredCenterImage, resolveStoredCenterImage} from '../src/center-image-store';
 
 const SOURCE = 'data:image/png;base64,a';
 const image = svgCenterImage(SOURCE);
 
 describe('center image recognition', () => {
   test('resolves created and omitted images', () => {
-    const store = createCenterImageStore<{id: number}>('testImage');
+    const values = new WeakMap<object, {id: number}>();
     const value = {id: 1};
-    expect(store.resolve(store.create(value))).toBe(value);
-    expect(store.resolve(undefined)).toBeUndefined();
+    const created = createStoredCenterImage(values, value);
+    expect(resolveStoredCenterImage(values, created, 'testImage')).toBe(value);
+    expect(resolveStoredCenterImage(values, undefined, 'testImage')).toBeUndefined();
   });
 
   test('rejects an image of another store', () => {
-    const other = createCenterImageStore<{id: number}>('testImage').create({id: 1});
-    expect(() => createCenterImageStore('testImage').resolve(other)).toThrowError(
+    const other = createStoredCenterImage(new WeakMap(), {id: 1});
+    expect(() => resolveStoredCenterImage(new WeakMap(), other, 'testImage')).toThrowError(
       expect.objectContaining({
         code: 'INVALID_OPTIONS',
         message: expect.stringContaining('testImage()'),

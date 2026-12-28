@@ -24,13 +24,20 @@ export type QRCodeDrawing = {
   readonly layers: readonly QRCodeDrawingLayer[];
 };
 
+/**
+ * One color of the drawing. Its geometry is private to Core. Other packages pass the layer to
+ * `toQRCodePathData()`.
+ */
 export type QRCodeDrawingLayer = {
   readonly color: QRCodeColor;
-  /** Filled rectangles as flat x, y, width, height values. */
+  /** @internal Filled rectangles as flat x, y, width, height values. */
   readonly rects: readonly number[];
-  /** Whether any rectangle has a fractional position or size, so its edges need antialiasing. */
+  /**
+   * @internal Whether any rectangle has a fractional position or size, so its edges need
+   * antialiasing.
+   */
   readonly fractional: boolean;
-  /** Shaped pieces: one path and the flat x, y positions of its top-left corners. */
+  /** @internal Shaped pieces: one path and the flat x, y positions of its top-left corners. */
   readonly tiles: readonly (readonly [path: PreparedShapePath, positions: readonly number[]])[];
 };
 
