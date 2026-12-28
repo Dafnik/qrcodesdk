@@ -83,7 +83,8 @@ const subtitle = !report
 
   {runs.map(({title, run, baselineRun}) => (
     <p class="perf-muted">
-      <strong>{title}:</strong> {describeEnvironment(run.environment)}
+      <strong>{title}:</strong>
+      {` ${describeEnvironment(run.environment)}`}
       {run.against
         ? ` · compared with ${run.against.ref} (${run.against.commit}), measured interleaved`
         : baselineRun && !sameEnvironment(run.environment, baselineRun.environment)
@@ -100,9 +101,10 @@ const subtitle = !report
           <li>
             <span class={change.change === 'slower' ? 'perf-bad' : 'perf-good'}>
               {formatPercent(change.ratio)} {change.change}
-            </span>{' '}
-            {target}: <a href={`#workload-${row.workload.id}`}>{row.workload.title}</a> vs{' '}
-            {change.against}
+            </span>
+            {` ${target}: `}
+            <a href={`#workload-${row.workload.id}`}>{row.workload.title}</a>
+            {` vs ${change.against}`}
           </li>
         ))}
       </ul>
