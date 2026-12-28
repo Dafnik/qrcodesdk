@@ -1,0 +1,40 @@
+name: Feature request
+description: Suggest a new feature or a change to an existing one.
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem
+      description: What do you want to do, and what stops you today?
+    validations:
+      required: true
+  - type: textarea
+    id: solution
+    attributes:
+      label: Suggested solution
+      description: How could it work? Example code helps.
+    validations:
+      required: true
+  - type: dropdown
+    id: packages
+    attributes:
+      label: Packages
+      multiple: true
+      options:
+        - '@qrcodesdk/core'
+        - '@qrcodesdk/browser'
+        - '@qrcodesdk/node'
+        - '@qrcodesdk/cli'
+        - '@qrcodesdk/angular'
+        - '@qrcodesdk/react'
+        - '@qrcodesdk/react-native'
+        - '@qrcodesdk/solid'
+        - '@qrcodesdk/svelte'
+        - '@qrcodesdk/vue'
+        - Documentation or playground
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives
+      description: Workarounds or other libraries you have tried.

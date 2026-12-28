@@ -1,0 +1,11 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Troubleshooting
+    url: https://qrcodesdk.dev/guides/troubleshooting/
+    about: Find the cause of common errors and of QR codes that do not scan.
+  - name: Question
+    url: https://github.com/Dafnik/qrcodesdk/discussions
+    about: Ask for help or discuss an idea.
+  - name: Security vulnerability
+    url: https://github.com/Dafnik/qrcodesdk/security/advisories/new
+    about: Report a vulnerability privately. Do not open a public issue.

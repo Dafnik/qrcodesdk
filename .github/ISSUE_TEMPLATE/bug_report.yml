@@ -1,0 +1,65 @@
+name: Bug report
+description: Report an error, wrong output, or a QR code that does not scan.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Check [Troubleshooting](https://qrcodesdk.dev/guides/troubleshooting/) first. Report
+        vulnerabilities [privately](https://github.com/Dafnik/qrcodesdk/security/advisories/new).
+  - type: dropdown
+    id: packages
+    attributes:
+      label: Packages
+      multiple: true
+      options:
+        - '@qrcodesdk/core'
+        - '@qrcodesdk/browser'
+        - '@qrcodesdk/node'
+        - '@qrcodesdk/cli'
+        - '@qrcodesdk/angular'
+        - '@qrcodesdk/react'
+        - '@qrcodesdk/react-native'
+        - '@qrcodesdk/solid'
+        - '@qrcodesdk/svelte'
+        - '@qrcodesdk/vue'
+        - Documentation or playground
+    validations:
+      required: true
+  - type: textarea
+    id: versions
+    attributes:
+      label: Versions
+      description: Every installed QRCodeSDK package, as listed by `npm ls` or `pnpm why @qrcodesdk/core`.
+      placeholder: |
+        @qrcodesdk/core 0.0.6
+        @qrcodesdk/react 0.0.6
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Environment
+      description: Runtime or browser, framework, and operating system, each with its version.
+      placeholder: Node.js 24.15, React 19.3, Safari 26 on macOS 26
+    validations:
+      required: true
+  - type: textarea
+    id: description
+    attributes:
+      label: What happens?
+      description: >-
+        Describe the actual and the expected result. For an error, include `error.code` and the
+        message. For a QR code that does not scan, name the scanner app and attach the image.
+    validations:
+      required: true
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Reproduction
+      description: >-
+        The smallest code that shows the problem, or a link to a repository or playground. Replace
+        private payloads, such as Wi-Fi passwords.
+      render: ts
+    validations:
+      required: true
