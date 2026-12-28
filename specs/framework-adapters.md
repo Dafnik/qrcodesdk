@@ -13,8 +13,9 @@ Every adapter has the same shape. See [ADR 0049](../docs/adr/0049-use-one-compon
 - A wrapper element that the framework owns. Other attributes, such as classes, apply to it.
 - A handle to save the output: `download()` on the web, except for Canvas, and `toDataURL()` for
   React Native images.
-- Re-exports of the factories and payload helpers that applications pass in, so the adapter is the
-  only package they install.
+- Re-exports of the factories and payload helpers that applications pass in, and of `qrcode()` and
+  `QRCodeError` to validate payloads and handle errors, so the adapter is the only package they
+  install.
 
 ## Updates
 

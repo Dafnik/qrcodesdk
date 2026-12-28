@@ -13,6 +13,8 @@ import {
   svgCenterImage,
 } from '@qrcodesdk/react';
 
+import {InvalidQRCode} from './qrcode-error';
+
 const options = {style: {moduleSize: 2, quietZone: 1}};
 // The Kanji table cannot cross the server-client boundary, so client code passes it. Kanji mode
 // fits this payload into version 1; UTF-8 octets would need version 2.
@@ -55,6 +57,7 @@ export function QRCodeConsumer() {
           }}
         />
       </section>
+      <InvalidQRCode />
     </main>
   );
 }

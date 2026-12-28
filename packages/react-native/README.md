@@ -242,8 +242,10 @@ Components compare `options` by value, so an object literal written inline in JS
 ## Errors
 
 Components throw `QRCodeError` during rendering for invalid payloads and options. Place an error
-boundary above the component to catch them. `onError` does not receive them. `QRCodeError` comes from
-`@qrcodesdk/core`. To use it, [add Core to the project](https://qrcodesdk.dev/getting-started/choose-your-setup/#add-core-to-a-framework-project).
+boundary above the component to catch them. `onError` does not receive them.
+
+`@qrcodesdk/react-native` exports `qrcode()` and `QRCodeError`, to
+[validate payloads before rendering](https://qrcodesdk.dev/reference/errors/#validate-before-rendering).
 
 ## Public API
 
@@ -255,11 +257,14 @@ import {
   type QRCodeAlignmentRingShape,
   type QRCodeAlignmentStyle,
   type QRCodeBaseProps,
+  type QRCodeBuilder,
   type QRCodeCenterImageLayout,
   type QRCodeCircleShapeOptions,
   type QRCodeColor,
   type QRCodeDataImageURL,
   type QRCodeEncodingMode,
+  QRCodeError,
+  type QRCodeErrorCode,
   type QRCodeErrorCorrectionLevel,
   type QRCodeFinderCenterShape,
   type QRCodeFinderOptions,
@@ -275,6 +280,7 @@ import {
   type QRCodeJPEGProps,
   type QRCodeKanji,
   type QRCodeMask,
+  type QRCodeMatrix,
   type QRCodeMatrixOptions,
   type QRCodeMode,
   type QRCodeModulePattern,
@@ -308,6 +314,7 @@ import {
   diagonal,
   finder,
   kanji,
+  qrcode,
   rasterCenterImage,
   rounded,
   svgCenterImage,

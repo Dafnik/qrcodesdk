@@ -12,11 +12,12 @@ Each framework/version pair in `fixtures/` has exact dependency versions and an 
 The fixture directories, named `<framework>-<version>`, define the supported versions. Add or
 remove a directory to change them. CI generates its test matrix from these directories.
 The runner copies the shared template and existing smoke component into a temporary consumer,
-runs `npm ci`, then installs the current local tarballs. The runner records the Solid
-tarballs in the temporary app's manifest so its Vite plugin can compile the package for SSR.
-The Next.js consumer installs only the React tarball as a direct dependency. npm `overrides` supply
+runs `npm ci`, then installs the current local tarballs.
+Every consumer installs only the adapter tarball as a direct dependency. The runner saves it in the
+manifest, where Solid's Vite plugin finds packages to compile for SSR. npm `overrides` supply
 the Core and Browser tarballs, nested inside the adapter, so the build fails if the application
-imports either one.
+imports either one. The consumers also check that the adapter's `QRCodeError` matches an error that
+one of its components throws.
 The tarballs are intentionally absent from the fixture lock files because their contents and
 versions change with the library under test. No application generator runs during CI.
 

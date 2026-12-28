@@ -2,6 +2,7 @@ import {createElement} from 'react';
 import {renderToStaticMarkup} from 'react-dom/server.browser';
 
 import {
+  QRCodeError,
   QRCodeGIF,
   QRCodeJPEG,
   QRCodePNG,
@@ -9,6 +10,7 @@ import {
   QRCodeWebP,
   finder,
   kanji,
+  qrcode,
   rasterCenterImage,
   rounded,
   svgCenterImage,
@@ -58,3 +60,20 @@ for (const [name, Component, payload, options] of cases) {
   const markup = renderToStaticMarkup(createElement(Component, {payload, options}));
   globalThis.print(JSON.stringify({name, payload, markup}));
 }
+
+const oversized = 'A'.repeat(8000);
+for (const [source, fail] of [
+  ['qrcode()', () => qrcode(oversized).matrix()],
+  ['QRCodeSVG', () => renderToStaticMarkup(createElement(QRCodeSVG, {payload: oversized}))],
+]) {
+  let error;
+  try {
+    fail();
+  } catch (caught) {
+    error = caught;
+  }
+  if (!(error instanceof QRCodeError) || error.code !== 'PAYLOAD_TOO_LARGE') {
+    throw new Error(`Expected ${source} to throw the re-exported QRCodeError, received ${error}`);
+  }
+}
+globalThis.print('QRCodeError checks passed');

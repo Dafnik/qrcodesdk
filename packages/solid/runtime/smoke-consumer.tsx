@@ -1,15 +1,21 @@
+import * as Solid from 'solid-js';
 import {createSignal} from 'solid-js';
 import {version} from 'solid-js/package.json';
 
 import {
+  type QRCodeBuilder,
   QRCodeCanvas,
   type QRCodeDownloadHandle,
+  QRCodeError,
+  type QRCodeErrorCode,
   QRCodeGIF,
   QRCodeJPEG,
+  type QRCodeMatrix,
   QRCodePNG,
   QRCodeSVG,
   QRCodeWebP,
   kanji,
+  qrcode,
 } from '@qrcodesdk/solid';
 
 const options = {style: {moduleSize: 2, quietZone: 1}};
@@ -84,5 +90,44 @@ export function SmokeConsumer() {
         Download PNG
       </button>
     </main>
+  );
+}
+
+const oversized = 'A'.repeat(8000);
+
+function validate(builder: QRCodeBuilder): QRCodeMatrix | QRCodeErrorCode {
+  try {
+    return builder.matrix();
+  } catch (error) {
+    if (error instanceof QRCodeError) return error.code;
+    throw error;
+  }
+}
+
+declare function BoundaryType(props: {
+  fallback: (error: unknown) => string;
+  children: unknown;
+}): ReturnType<typeof QRCodeSVG>;
+
+/** Rendered only in the browser, because a server cannot send a `QRCodeError` instance. */
+export function InvalidQRCode() {
+  // Solid 2 renamed `ErrorBoundary` to `Errored` and passes the error as an accessor.
+  const {ErrorBoundary, Errored} = Solid as unknown as Record<string, typeof BoundaryType>;
+  const Boundary = Errored ?? ErrorBoundary!;
+  const fallback = (value: unknown) => {
+    const error: unknown = typeof value === 'function' ? value() : value;
+    if (error instanceof QRCodeError) return error.code;
+    throw error;
+  };
+
+  return (
+    <>
+      <p data-testid="validation-error">{String(validate(qrcode(oversized)))}</p>
+      <section data-testid="component-error">
+        <Boundary fallback={fallback}>
+          <QRCodeSVG payload={oversized} />
+        </Boundary>
+      </section>
+    </>
   );
 }

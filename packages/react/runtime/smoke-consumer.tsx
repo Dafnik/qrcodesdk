@@ -3,6 +3,8 @@ import {createRoot} from 'react-dom/client';
 
 import {QRCodeCanvas, QRCodeJPEG, QRCodePNG, QRCodeSVG, kanji} from '@qrcodesdk/react';
 
+import {InvalidQRCode} from './qrcode-error';
+
 const options = {style: {moduleSize: 2, quietZone: 1}};
 // Kanji mode fits this payload into version 1; UTF-8 octets would need version 2.
 const kanjiOptions = {...options, matrix: {kanji}};
@@ -33,6 +35,7 @@ createRoot(document.getElementById('root')!).render(
       <section data-testid="qrcode-kanji-svg">
         <QRCodeSVG payload="東京タワー" options={kanjiOptions} />
       </section>
+      <InvalidQRCode />
     </main>
   </StrictMode>,
 );
