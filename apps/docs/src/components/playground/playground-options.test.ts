@@ -114,11 +114,15 @@ test('reports out-of-range sizes and quiet zones instead of replacing them', () 
     [{moduleSize: 0}, /moduleSize must be a positive safe integer/],
     [{moduleSize: 2.5}, /moduleSize must be a positive safe integer/],
     [{quietZone: -3}, /quietZone must be a non-negative safe integer/],
+    // The size check of the raster previews must not hide the reason.
+    [{moduleSize: 5000.5}, /moduleSize must be a positive safe integer/],
   ] as const) {
-    assert.match(
-      String(hasQRCodeError({...defaultPlaygroundOptions, ...patch}, undefined)),
-      message,
-    );
+    for (const output of ['svg', 'canvas', 'png', 'webp', 'gif', 'jpeg'] as const) {
+      assert.match(
+        String(hasQRCodeError({...defaultPlaygroundOptions, ...patch, output}, undefined)),
+        message,
+      );
+    }
   }
 });
 

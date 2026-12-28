@@ -10,7 +10,3 @@ export type {
   QRCodeDrawing as ɵQRCodeDrawing,
   QRCodeStylePart as ɵQRCodeStylePart,
 } from './drawing/types';
-export {
-  resolveQRCodeTextStyle as ɵresolveQRCodeTextStyle,
-  resolveQuietZone as ɵresolveQuietZone,
-} from './styling';

@@ -2,14 +2,12 @@ import {
   type QRCodeErrorCorrectionLevel,
   type QRCodeKanji,
   type QRCodeMask,
-  type QRCodeMatrix,
   type QRCodeMatrixOptions,
   type QRCodeMode,
   type QRCodeSegmenter,
   type QRCodeVersion,
   qrcode,
 } from '@qrcodesdk/core';
-import {ɵresolveQuietZone} from '@qrcodesdk/core/internal';
 import {type QRCodeMicroMask, type QRCodeMicroVersion, microQR} from '@qrcodesdk/core/micro';
 import {type QRCodeRMQRHeight, type QRCodeRMQRVersion, rMQR} from '@qrcodesdk/core/rmqr';
 import {automaticSegmenter} from '@qrcodesdk/core/segmenter';
@@ -191,12 +189,8 @@ export function playgroundMatrixOptions(
   );
 }
 
-/** The smallest matrix of each symbol, whose size selects the default quiet zone. */
-const SMALLEST_SYMBOLS = {
-  standard: {width: 21, height: 21},
-  micro: {width: 11, height: 11},
-  rmqr: {width: 27, height: 7},
-} as const satisfies Record<PlaygroundSymbol, Pick<QRCodeMatrix, 'width' | 'height'>>;
+/** The width of a version 1 standard QR code. Every Micro QR code is narrower. */
+const SMALLEST_STANDARD_WIDTH = 21;
 
 /**
  * The symbol that the options generate for their payload: a standard QR code when a Micro QR code
@@ -209,7 +203,7 @@ export function generatedPlaygroundSymbol(
   if (symbol !== 'micro' || !options.microFallback) return symbol;
   try {
     const {width} = qrcode(options.payload).options(playgroundMatrixOptions(options)).matrix();
-    return width < SMALLEST_SYMBOLS.standard.width ? 'micro' : 'standard';
+    return width < SMALLEST_STANDARD_WIDTH ? 'micro' : 'standard';
   } catch {
     // The preview reports the error.
     return 'micro';
@@ -218,8 +212,7 @@ export function generatedPlaygroundSymbol(
 
 /** The quiet zone that core renderers use for a symbol when none is set. */
 export function defaultSymbolQuietZone(symbol: PlaygroundSymbol): number {
-  // The core rule only reads the matrix dimensions.
-  return ɵresolveQuietZone(undefined, SMALLEST_SYMBOLS[symbol] as QRCodeMatrix);
+  return symbol === 'standard' ? 4 : 2;
 }
 
 export interface PlaygroundSymbolPatch {

@@ -6,11 +6,11 @@ import {
   type QRCodeSegment,
   type QRCodeSegmenter,
   type QRCodeStandardMatrixOptions,
+  QRCodeTextRenderer,
   type QRCodeTextStyle,
   type QRCodeVersion,
   qrcode,
 } from '@qrcodesdk/core';
-import {ɵresolveQRCodeTextStyle, ɵresolveQuietZone} from '@qrcodesdk/core/internal';
 import type {QRCodeMicroMask, QRCodeMicroVersion} from '@qrcodesdk/core/micro';
 import {automaticSegmenter} from '@qrcodesdk/core/segmenter';
 
@@ -19,6 +19,7 @@ import {
   type PlaygroundMatrix,
   type PlaygroundMatrixInput,
   createPlaygroundMatrixOptions,
+  defaultSymbolQuietZone,
   resolvePlaygroundMatrix,
 } from '../playground/playground-matrix.ts';
 import {MODES_MAP, MODE_ECI} from './qrcode-core-source.ts';
@@ -145,9 +146,10 @@ export function explainQRCode(options: QRCodeExplainOptions): QRCodeExplanation 
     )
     .matrix();
   const format = readSymbolFormat(matrix);
-  // Renderers validate and default the module size and quiet zone the same way.
-  const {moduleSize, quietZone: requestedQuietZone} = ɵresolveQRCodeTextStyle(options);
-  const quietZone = ɵresolveQuietZone(requestedQuietZone, matrix);
+  // Creating a renderer validates the module size and quiet zone. The defaults match the renderers.
+  QRCodeTextRenderer({style: options});
+  const moduleSize = options.moduleSize ?? 5;
+  const quietZone = options.quietZone ?? defaultSymbolQuietZone(format.family);
 
   const {width: size} = matrix;
   const placements = createPlacements(matrix, format.family === 'micro');
