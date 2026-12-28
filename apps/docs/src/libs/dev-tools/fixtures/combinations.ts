@@ -1,6 +1,5 @@
 import {
   type QRCodeTestFixture,
-  ZXING_MICRO_QR_CODE_DECODE_FAILURES,
   fixtureMicroMatrixOptions,
   fixtureRMQRMatrixOptions,
   getAllMicroQRCodeCombinations,
@@ -25,7 +24,6 @@ import {
   QR_CODE_MODES,
   QR_CODE_VERSIONS,
 } from '../../../utils/qrcode-values.ts';
-import type {KnownDecodeIssues} from '../rendering/decode';
 import {type DevFixture, PLAIN_STYLE} from './fixture-catalog';
 
 export type CombinationSet = 'standard' | 'eci' | 'auto-mask' | 'kanji' | 'micro' | 'rmqr';
@@ -73,10 +71,6 @@ export const DEFAULT_COMBINATION_FILTER: CombinationFilter = {
 /** The style the Micro QR and rMQR roundtrip tests use, with the default quiet zone of 2 modules. */
 const SMALL_SYMBOL_STYLE: QRCodeVisualStyle = {moduleSize: 4};
 
-const ZXING_MICRO_DECODE_ISSUES: KnownDecodeIssues = {
-  zxing: 'ZXing cannot decode this Micro QR code. segno generates the same modules.',
-};
-
 /** A generated combination with the values the filter matches. */
 type Combination = {
   readonly name: string;
@@ -84,7 +78,6 @@ type Combination = {
   readonly matrix: QRCodeMatrixOptions;
   readonly style: QRCodeVisualStyle;
   readonly matrixDescription?: string;
-  readonly knownDecodeIssues?: KnownDecodeIssues;
   /** The standard QR version, which Micro QR and rMQR combinations leave out. */
   readonly version?: number;
   readonly errorCorrectionLevel?: QRCodeErrorCorrectionLevel;
@@ -131,9 +124,6 @@ function* microCombinations(): Generator<Combination> {
         `mask ${String(mask)}`,
         mode,
       ].join(' · '),
-      knownDecodeIssues: ZXING_MICRO_QR_CODE_DECODE_FAILURES.has(fixture.name)
-        ? ZXING_MICRO_DECODE_ISSUES
-        : undefined,
       errorCorrectionLevel,
       mask,
       mode,
@@ -189,7 +179,6 @@ export function* combinationFixtures(filter: CombinationFilter): Generator<DevFi
         matrix: combination.matrix,
         style: combination.style,
         matrixDescription: combination.matrixDescription,
-        knownDecodeIssues: combination.knownDecodeIssues,
       };
     }
   }

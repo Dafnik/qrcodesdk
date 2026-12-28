@@ -11,7 +11,6 @@ export {
   TOTAL_QR_CODE_COMBINATIONS,
   TOTAL_QR_CODE_KANJI_COMBINATIONS,
   TOTAL_RMQR_CODE_COMBINATIONS,
-  ZXING_MICRO_QR_CODE_DECODE_FAILURES,
 } from './all-combinations';
 export type {
   QRCodeAutoMaskCombination,

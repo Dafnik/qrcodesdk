@@ -26,22 +26,22 @@
     "pack:runtime": "node scripts/pack-runtime.mjs"
   },
   "devDependencies": {
-    "@astrojs/compiler-rs": "0.5.3",
-    "@changesets/cli": "3.1.0",
+    "@astrojs/compiler-rs": "0.6.0",
+    "@changesets/cli": "3.2.0",
     "@types/node": "catalog:",
     "@vitest/coverage-v8": "5.1.2",
-    "cspell": "10.6.0",
+    "cspell": "10.7.0",
     "eslint-plugin-react": "7.37.5",
     "eslint-plugin-react-hooks": "7.1.1",
-    "eslint-plugin-turbo": "2.11.13",
+    "eslint-plugin-turbo": "2.11.17",
     "nyc": "18.0.0",
     "svelte": "catalog:",
-    "turbo": "2.11.13",
+    "turbo": "2.11.17",
     "typescript": "catalog:",
     "vite-plus": "catalog:",
     "vitest": "catalog:"
   },
-  "packageManager": "pnpm@12.24.0",
+  "packageManager": "pnpm@12.31.0",
   "engines": {
     "node": "^22.22.3 || ^24.15.0 || >=26.0.0"
   }

@@ -1,7 +1,6 @@
 import {
   type QRCodeFixtureImage,
   type RGBAPixel,
-  ZXING_MICRO_QR_CODE_DECODE_FAILURES,
   getAllMicroQRCodeCombinations,
   getAllQRCodeCombinations,
   getAllRMQRCodeCombinations,
@@ -31,11 +30,8 @@ function halves<T>(combinations: Iterable<T>): readonly [T[], T[]] {
 export const [ROUNDTRIP_COMBINATIONS_ONE, ROUNDTRIP_COMBINATIONS_TWO] = halves(
   getAllQRCodeCombinations(),
 );
-/** Leaves out the Micro QR combinations that ZXing cannot decode. */
 export const [MICRO_ROUNDTRIP_COMBINATIONS_ONE, MICRO_ROUNDTRIP_COMBINATIONS_TWO] = halves(
-  [...getAllMicroQRCodeCombinations()].filter(
-    ({name}) => !ZXING_MICRO_QR_CODE_DECODE_FAILURES.has(name),
-  ),
+  getAllMicroQRCodeCombinations(),
 );
 export const [RMQR_ROUNDTRIP_COMBINATIONS_ONE, RMQR_ROUNDTRIP_COMBINATIONS_TWO] = halves(
   getAllRMQRCodeCombinations(),
