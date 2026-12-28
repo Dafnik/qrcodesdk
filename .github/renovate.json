@@ -2,7 +2,9 @@
   "assignees": ["Dafnik"],
   "baseBranchPatterns": ["main"],
   "commitBody": "See associated pull request for more information.",
-  "dependencyDashboard": true,
+  "dependencyDashboard": {
+    "enabled": true
+  },
   "enabledManagers": ["npm", "github-actions"],
   "extends": [
     "config:recommended",
@@ -29,23 +31,75 @@
   "packageRules": [
     {
       "groupName": "typescript types",
-      "matchPackageNames": ["/^@types/i"]
+      "matchPackageNames": ["/^@types/i"],
+      "matchUpdateTypes": ["minor", "patch", "pin", "digest"]
     },
     {
       "groupName": "eslint dependencies",
-      "matchPackageNames": ["eslint", "@typescript-eslint/{/,}**"]
+      "matchPackageNames": [
+        "eslint",
+        "@eslint/**",
+        "eslint-plugin-**",
+        "!eslint-plugin-turbo",
+        "typescript-eslint",
+        "@typescript-eslint/{/,}**"
+      ]
     },
     {
       "groupName": "typescript dependencies",
       "matchPackageNames": ["typescript", "tslib"]
     },
     {
-      "extends": ["monorepo:angular"],
-      "groupName": "angular monorepo"
+      "allowedVersions": ">=6.0 <6.1",
+      "description": "Follow the typescript peer range of @angular/compiler-cli and @angular/build. Also covers the tsquery override. Update the packageExtensions entry by hand.",
+      "matchDepTypes": ["pnpm.catalog.angular-typescript", "pnpm-workspace.overrides"],
+      "matchPackageNames": ["typescript"]
     },
     {
-      "extends": ["monorepo:angular-cli"],
-      "groupName": "angular monorepo"
+      "allowedVersions": "<6.1",
+      "description": "Follow the typescript peer ranges of svelte-check and typescript-eslint. Update the packageExtensions entry by hand.",
+      "matchFileNames": ["packages/svelte/package.json"],
+      "matchPackageNames": ["typescript"]
+    },
+    {
+      "description": "Angular and the libraries whose peer ranges follow its major version.",
+      "groupName": "angular",
+      "matchPackageNames": [
+        "@angular/**",
+        "@angular-eslint/**",
+        "@analogjs/**",
+        "@ng-icons/**",
+        "@spartan-ng/**"
+      ]
+    },
+    {
+      "groupName": "react",
+      "matchPackageNames": ["react", "react-dom", "@types/react", "@types/react-dom"]
+    },
+    {
+      "groupName": "react native",
+      "matchPackageNames": ["expo", "expo-**", "react-native", "react-native-**"]
+    },
+    {
+      "groupName": "solid",
+      "matchPackageNames": ["solid-js", "@solidjs/**"]
+    },
+    {
+      "groupName": "svelte",
+      "matchPackageNames": ["svelte", "svelte-check", "@sveltejs/**"]
+    },
+    {
+      "groupName": "astro",
+      "matchPackageNames": ["astro", "astro-**", "@astrojs/**", "starlight-**"]
+    },
+    {
+      "groupName": "nanostores",
+      "matchPackageNames": ["nanostores", "@nanostores/**"]
+    },
+    {
+      "groupName": "github actions",
+      "matchDepTypes": ["action"],
+      "matchManagers": ["github-actions"]
     },
     {
       "groupName": "minor-updates",
@@ -59,14 +113,23 @@
       "matchUpdateTypes": ["minor", "patch", "pin", "digest"]
     },
     {
-      "groupName": "major-update",
-      "matchUpdateTypes": ["major"]
+      "description": "Keep the React types in the same PR as React.",
+      "groupName": "minor-updates",
+      "matchPackageNames": ["@types/react", "@types/react-dom"],
+      "matchUpdateTypes": ["minor", "patch", "pin", "digest"]
+    },
+    {
+      "description": "Open no further major PR while this many PRs are open. Other updates have no limit, so open major PRs cannot block them.",
+      "matchUpdateTypes": ["major"],
+      "prConcurrentLimit": 8
     },
     {
       "extends": ["packages:vitePlus"],
       "groupName": "Vite+ packages"
     }
   ],
+  "prConcurrentLimit": 0,
+  "prHourlyLimit": 0,
   "semanticCommitScope": "deps",
   "semanticCommitType": "chore",
   "semanticCommits": "enabled",
