@@ -18,7 +18,8 @@ export function decoderLabel(decoder: DecoderId): string {
 /** Why a decoder is known to fail on a fixture, so a failed decode isn't a regression. */
 export type KnownDecodeIssues = Readonly<Partial<Record<DecoderId, string>>>;
 
-export type DecodeStatus = 'pass' | 'fail' | 'known-fail';
+/** `error` means that the decoder did not run, for example because its worker failed. */
+export type DecodeStatus = 'pass' | 'fail' | 'known-fail' | 'error';
 
 export type DecodeResult = {
   readonly status: DecodeStatus;

@@ -88,8 +88,20 @@ const PAYLOAD_PREVIEW_EDGE_LENGTH = 44;
               <span class="text-amber-700 dark:text-amber-400" hlmBadge variant="outline">
                 {{ counts['known-fail'] }} known
               </span>
+              @if (counts.error > 0) {
+                <span hlmBadge variant="destructive">{{ counts.error }} not decoded</span>
+              }
               <span class="text-muted-foreground text-xs">
                 {{ results.checked(decoder) }} / {{ totalRenders() }} checked
+              </span>
+            }
+
+            @if (results.unavailable()) {
+              <span
+                class="text-destructive text-xs"
+                role="alert"
+                title="The decode workers could not start. Press Decode all or Run to try again.">
+                Decoding unavailable
               </span>
             }
 
@@ -216,7 +228,7 @@ export class ResultsView {
         case 'pass':
           return statuses.every((value) => value === 'pass');
         case 'unchecked':
-          return statuses.includes(undefined);
+          return statuses.includes(undefined) || statuses.includes('error');
       }
     });
   });
