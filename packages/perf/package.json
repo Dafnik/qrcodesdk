@@ -54,6 +54,6 @@
     "vite-plus": "catalog:",
     "vitest": "catalog:",
     "vue": "catalog:",
-    "webpack": "5.113.0"
+    "webpack": "5.114.4"
   }
 }

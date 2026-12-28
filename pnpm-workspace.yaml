@@ -12,33 +12,33 @@ allowBuilds:
   sharp: true
 
 catalog:
-  '@angular/animations': 22.3.0
-  '@angular/build': 22.3.0
-  '@angular/common': 22.3.0
-  '@angular/compiler': 22.3.0
-  '@angular/compiler-cli': 22.3.0
-  '@angular/core': 22.3.0
-  '@angular/platform-browser': 22.3.0
-  '@angular/platform-server': 22.3.0
+  '@angular/animations': 22.3.4
+  '@angular/build': 22.3.2
+  '@angular/common': 22.3.4
+  '@angular/compiler': 22.3.4
+  '@angular/compiler-cli': 22.3.4
+  '@angular/core': 22.3.4
+  '@angular/platform-browser': 22.3.4
+  '@angular/platform-server': 22.3.4
   '@solidjs/vite-plugin': 3.0.1
-  '@solidjs/web': 2.0.4
-  '@sveltejs/vite-plugin-svelte': 7.3.2
+  '@solidjs/web': 2.0.6
+  '@sveltejs/vite-plugin-svelte': 7.4.0
   '@testing-library/react': 16.3.3
   '@types/node': 25.9.13
-  '@types/react': 19.3.0
+  '@types/react': 19.3.4
   '@types/react-dom': 19.3.0
   eslint: 9.39.5
   jsdom: 31.3.0
-  playwright: 1.65.1
+  playwright: 1.66.1
   react: 19.3.1
   react-dom: 19.3.1
   react-native: 0.89.1
   react-native-svg: 15.16.2
-  vue: 3.5.46
-  zxing-wasm: 3.1.8
-  sharp: 0.35.5
-  solid-js: 2.0.4
-  svelte: 5.59.2
+  vue: 3.5.48
+  zxing-wasm: 3.1.9
+  sharp: 0.35.6
+  solid-js: 2.0.6
+  svelte: 5.63.0
   tslib: 2.8.1
   typescript: 7.0.2
   vite: npm:@voidzero-dev/vite-plus-core@8.4.5000
