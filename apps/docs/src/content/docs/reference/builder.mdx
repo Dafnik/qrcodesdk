@@ -319,11 +319,11 @@ The module at column `x` and row `y` is at index `y * width + x` in both arrays.
 [Module roles](/reference/custom-renderers/#module-roles) for every role.
 
 Treat the matrix as read-only and call `slice()` on an array for a mutable copy. TypeScript enforces
-this, but the matrix is not frozen at runtime. A change to `roles` would affect every matrix of the
-same version.
+this, but the matrix is not frozen at runtime. Later custom renders would see a change, and a change
+to `roles` would reach every matrix of the same version.
 
-Keep matrices out of deep reactive state, whose proxies make rendering much slower. Use `shallowRef`
-or `markRaw` in Vue, `$state.raw` in Svelte, and a signal in Solid. In Vue, do the same for builders.
+Keep matrices and builders out of deep reactive state, whose proxies make rendering much slower. Use
+`shallowRef` or `markRaw` in Vue, `$state.raw` in Svelte, and a signal in Solid.
 
 ```ts
 import {type QRCodeMatrix, qrcode} from '@qrcodesdk/core';
