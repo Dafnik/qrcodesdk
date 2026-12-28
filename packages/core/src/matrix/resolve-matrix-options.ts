@@ -10,6 +10,7 @@ import {resolveErrorCorrectionLevel} from './error-correction-level';
 import {getNumberOfAvailableBitsForData} from './get-number-of-available-bits-for-data';
 import {type QRCodeKanjiLookup, resolveKanjiLookup, throwMissingKanji} from './kanji';
 import {isEncodingMode} from './mode';
+import {assertPayload} from './payload';
 import {encodeSingleSegment, getSegmentsBitLength} from './segments';
 import type {QRCodeErrorCorrectionLevelValue, QRCodeResolvedMatrixOptions} from './types';
 
@@ -17,9 +18,6 @@ export function resolveQRCodeMatrixOptions(
   payload: QRCodePayload,
   options: QRCodeStandardMatrixOptions = {},
 ): QRCodeResolvedMatrixOptions {
-  if (typeof payload === 'number' && (!Number.isSafeInteger(payload) || payload < 0)) {
-    throw invalidPayload({payload});
-  }
   const {eci = false, mask, version: requestedVersion} = options;
   if (
     requestedVersion !== undefined &&
@@ -39,6 +37,7 @@ export function resolveQRCodeMatrixOptions(
   }
   const kanjiLookup = resolveKanjiLookup(options.kanji);
   if (options.mode === 'kanji' && !kanjiLookup) throwMissingKanji();
+  assertPayload(payload, requestedVersion);
 
   const forced = !options.segmenter || (options.mode !== undefined && options.mode !== 'auto');
   let segments: QRCodeResolvedMatrixOptions['segments'] | undefined = forced

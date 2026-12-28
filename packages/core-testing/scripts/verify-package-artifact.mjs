@@ -125,6 +125,7 @@ test(
       'ɵcreateQRCodeCenterImagePlacement',
       'ɵcreateQRCodeOptionsSplitter',
       'ɵcreateQRCodeStyler',
+      'ɵresolveStoredCenterImage',
       'ɵtoQRCodePathData',
     ]) {
       assert.equal(typeof internal[name], 'function');
@@ -242,6 +243,26 @@ test('alternative symbols work across copies of core', onlyFor('@qrcodesdk/core'
   assert.deepEqual([micro.width, micro.height], [13, 13]);
   assert.deepEqual([rectangular.width, rectangular.height], [43, 7]);
 });
+
+test(
+  'center images from another copy of core are rejected',
+  onlyFor('@qrcodesdk/core'),
+  async (t) => {
+    const directory = await mkdtemp(path.join(tmpdir(), 'qrcodesdk-core-copy-'));
+    t.after(() => rm(directory, {recursive: true, force: true}));
+    await cp(path.join(packageDirectory, 'dist'), path.join(directory, 'dist'), {recursive: true});
+
+    const {QRCodeSVGRenderer} = await importExport('./svg');
+    const {svgCenterImage} = await importExport('./svg', directory);
+
+    assert.throws(
+      () => QRCodeSVGRenderer({centerImage: svgCenterImage('data:image/png;base64,a')}),
+      {
+        code: 'INVALID_OPTIONS',
+      },
+    );
+  },
+);
 
 test('React publishes a client entry', onlyFor('@qrcodesdk/react'), async () => {
   const entry = await readFile(exportFile('.'), 'utf8');

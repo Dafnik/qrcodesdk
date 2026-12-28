@@ -1,10 +1,10 @@
 import {matrixFromRows} from '@repo/core-testing';
 import {describe, expect, test} from 'vite-plus/test';
 
-import {QRCodeError, qrcode} from '@qrcodesdk/core';
+import {QRCodeError, qrcode, svgCenterImage} from '@qrcodesdk/core';
 import {circle, finder} from '@qrcodesdk/core/style';
 
-import {QRCodeCanvasRenderer, canvasCenterImage} from '../src';
+import {QRCodeCanvasRenderer, QRCodePNGImageRenderer, canvasCenterImage} from '../src';
 import {BLACK, WHITE, expectPixel} from './helper';
 
 describe('QRCodeCanvasRenderer', () => {
@@ -85,6 +85,21 @@ describe('QRCodeCanvasRenderer', () => {
     const padding = Math.floor((moduleCount * 0.8) / 2 - 1) * 4 + 2;
     expectPixel(canvas, center, center, {red: 255, green: 0, blue: 0, alpha: 255});
     expectPixel(canvas, padding, center, WHITE);
+  });
+
+  test.each([
+    ['a loaded image', new Image()],
+    ['an SVG center image', svgCenterImage('data:image/png;base64,a')],
+    ['null', null],
+  ])('rejects %s as center image', (_name, value) => {
+    const invalid = expect.objectContaining({
+      code: 'INVALID_OPTIONS',
+      message: expect.stringContaining('canvasCenterImage()'),
+      details: {field: 'centerImage', value},
+    });
+    const options = {centerImage: value as never};
+    expect(() => QRCodeCanvasRenderer(options)).toThrowError(invalid);
+    expect(() => QRCodePNGImageRenderer(options)).toThrowError(invalid);
   });
 
   test('rejects center image sources that are not ready when rendering', async () => {

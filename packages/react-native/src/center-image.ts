@@ -31,8 +31,9 @@ export const svgCenterImages = createCenterImageStore<{
   readonly part: QRCodeStylePart;
   readonly source: number | ImageURISource | QRCodeDataImageURL;
   place(drawing: QRCodeDrawing): {x: number; y: number; width: number; height: number};
-}>();
-export const rasterCenterImages = createCenterImageStore<RasterCenterImageRenderer>();
+}>('svgCenterImage');
+export const rasterCenterImages =
+  createCenterImageStore<RasterCenterImageRenderer>('rasterCenterImage');
 
 const SVG_DATA_URL = /^data:image\/svg\+xml(?:[;,]|$)/i;
 

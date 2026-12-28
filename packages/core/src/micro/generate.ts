@@ -39,7 +39,13 @@ export function generateMicroQRCodeMatrix(
   requestedMask: QRCodeMicroMask | undefined,
   fallback: boolean,
 ): QRCodeMatrix {
-  const {segment, level} = resolveSymbolInput(payload, options, 'Micro QR');
+  const {segment, level} = resolveSymbolInput(
+    payload,
+    options,
+    'Micro QR',
+    // With a fallback, a payload that is too large exceeds the standard QR code instead.
+    requestedVersion && !fallback ? getMicroVersionName(requestedVersion) : undefined,
+  );
 
   let supportsLevel = false;
   for (const version of requestedVersion ? [requestedVersion] : MICRO_VERSION_NUMBERS) {

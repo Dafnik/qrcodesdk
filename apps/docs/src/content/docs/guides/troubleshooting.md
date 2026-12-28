@@ -12,25 +12,25 @@ related:
 
 Find your symptom, apply the fix, and check the result.
 
-Most failures throw a `QRCodeError` with a `code`. Some problems, such as a missing center image,
-produce output without any error.
+Most failures throw a `QRCodeError` with a `code`. Some problems, such as a QR code that does not
+scan, produce output without any error.
 
-| Symptom                                   | Go to                                                                 |
-| ----------------------------------------- | --------------------------------------------------------------------- |
-| `PAYLOAD_TOO_LARGE`                       | [The payload does not fit](#the-payload-does-not-fit)                 |
-| `INVALID_PAYLOAD`                         | [The payload is rejected](#the-payload-is-rejected)                   |
-| Scans as `undefined` or `[object Object]` | [The QR code scans as undefined](#the-qr-code-scans-as-undefined)     |
-| `INVALID_OPTIONS`                         | [An option is rejected](#an-option-is-rejected)                       |
-| No center image, no error                 | [The center image is missing](#the-center-image-is-missing)           |
-| `RENDER_FAILED` with a `SecurityError`    | [The canvas is tainted](#the-canvas-is-tainted)                       |
-| `QR code image rendering failed`          | [An Image element fails to render](#an-image-element-fails-to-render) |
-| `image.decode()` rejects                  | [The center image fails to load](#the-center-image-fails-to-load)     |
-| Clicking download does nothing            | [A download does nothing](#a-download-does-nothing)                   |
-| Terminal output is huge or wraps          | [Terminal text is too large](#terminal-text-is-too-large)             |
-| Terminal output doesn't scan              | [A terminal QR code does not scan](#a-terminal-qr-code-does-not-scan) |
-| `ERR_REQUIRE_ESM`                         | [`ERR_REQUIRE_ESM` in CommonJS](#err_require_esm-in-commonjs)         |
-| `qrc` prints `Error:`                     | [CLI commands fail](#cli-commands-fail)                               |
-| Styled code doesn't scan                  | [The QR code does not scan](#the-qr-code-does-not-scan)               |
+| Symptom                                | Go to                                                                 |
+| -------------------------------------- | --------------------------------------------------------------------- |
+| `PAYLOAD_TOO_LARGE`                    | [The payload does not fit](#the-payload-does-not-fit)                 |
+| `INVALID_PAYLOAD`                      | [The payload is rejected](#the-payload-is-rejected)                   |
+| `INVALID_PAYLOAD` while data loads     | [The payload is missing](#the-payload-is-missing)                     |
+| `INVALID_OPTIONS`                      | [An option is rejected](#an-option-is-rejected)                       |
+| `INVALID_OPTIONS` for `centerImage`    | [The center image is rejected](#the-center-image-is-rejected)         |
+| `RENDER_FAILED` with a `SecurityError` | [The canvas is tainted](#the-canvas-is-tainted)                       |
+| `QR code image rendering failed`       | [An Image element fails to render](#an-image-element-fails-to-render) |
+| `image.decode()` rejects               | [The center image fails to load](#the-center-image-fails-to-load)     |
+| Clicking download does nothing         | [A download does nothing](#a-download-does-nothing)                   |
+| Terminal output is huge or wraps       | [Terminal text is too large](#terminal-text-is-too-large)             |
+| Terminal output doesn't scan           | [A terminal QR code does not scan](#a-terminal-qr-code-does-not-scan) |
+| `ERR_REQUIRE_ESM`                      | [`ERR_REQUIRE_ESM` in CommonJS](#err_require_esm-in-commonjs)         |
+| `qrc` prints `Error:`                  | [CLI commands fail](#cli-commands-fail)                               |
+| Styled code doesn't scan               | [The QR code does not scan](#the-qr-code-does-not-scan)               |
 
 ## Before you start
 
@@ -87,31 +87,29 @@ reason after a colon
 | ---------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
 | A concrete `mode`, such as `'numeric'`, doesn't accept the whole payload                       | Remove `mode`, or use `'auto'`                                                                                 |
 | A numeric payload is negative, fractional, or above `Number.MAX_SAFE_INTEGER`                  | Pass it as a string. Do the same for identifiers with leading zeroes                                           |
+| The payload is `undefined`, `null`, or another value that isn't a string or number             | See [The payload is missing](#the-payload-is-missing)                                                          |
+| The text was cut in the middle of an emoji or another surrogate pair                           | Shorten text by code points, such as with `Array.from(text)`, not with `slice()`                               |
 | A custom segmenter returns segments that don't join to the original payload                    | Fix the segmenter                                                                                              |
 | `mode: 'kanji'` gets ASCII, half-width katakana, emoji, or another character outside Shift JIS | Use auto mode with `automaticSegmenter` and `kanji`, which puts those characters in other segments             |
 | A payload helper such as `wifiPayload()` rejects a field                                       | Fix the field named in `details.field`. Text fields, including email and SMS `body`, can't contain line breaks |
 
 Payload helpers throw when you call them, not when you render.
 
-## The QR code scans as undefined
+## The payload is missing
 
-**Symptom:** The code decodes to `undefined`, `null`, `true`, or `[object Object]`. No error is
-thrown.
+**Error:** `INVALID_PAYLOAD`, with the message
+`QR code payload is invalid: expected a string or a number`
 
-**Cause:** The builder received something that isn't a payload. TypeScript requires a `string` or
-`number`, but the builder doesn't check the type at runtime. It converts any value with `String()`
-and encodes that text. Calling `qrcode().matrix()` from JavaScript with no payload encodes the text
-`undefined`. See
-[Payload types are not validated at runtime](/reference/errors/#payload-types-are-not-validated-at-runtime).
+**Cause:** The builder or component received `undefined`, `null`, or another value that is neither a
+string nor a number. Usually the data has not loaded yet, or a JSON field is missing.
 
 **Fix:**
 
 1. Render the QR code only once the payload exists. For data that loads asynchronously, show a
    placeholder until the request completes.
 2. Check values from JavaScript, JSON, or other untyped sources with the
-   [`isQRCodePayload()` guard](/reference/errors/#payload-types-are-not-validated-at-runtime). A
-   truthiness check such as `if (payload)` would also drop `0` and the empty string.
-3. Scan the result and compare the decoded text with what you expect.
+   [`isQRCodePayload()` guard](/reference/errors/#payloads-from-untyped-sources). A truthiness check
+   such as `if (payload)` would also drop `0` and the empty string.
 
 In a framework component, wrap the QR code in a conditional that uses the guard. Import
 `isQRCodePayload()` into the component file. In Angular, also assign it to a class field so the
@@ -178,13 +176,13 @@ Convert values from forms and query strings first: `'false'` is not a boolean, a
 integer. For every other option, see the
 [errors reference](/reference/errors/#invalid_options).
 
-## The center image is missing
+## The center image is rejected
 
-**Symptom:** The QR code renders without its center image. No error is thrown.
+**Error:** `INVALID_OPTIONS` with `centerImage` in `details.field`
 
 **Cause:** Usually, the center image comes from a different copy of the package than the renderer.
 Each renderer only recognizes values from its own copy of `svgCenterImage()`, `canvasCenterImage()`,
-or `rasterCenterImage()`. It silently ignores anything else.
+or `rasterCenterImage()`. It rejects everything else, such as a plain URL.
 
 **Fix:**
 

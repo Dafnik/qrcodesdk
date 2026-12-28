@@ -37,11 +37,10 @@ QRCodeBuilder.create('https://qrcodesdk.dev', {errorCorrectionLevel: 'H'});
 - Typed [payload helpers](/reference/payloads/) turn email, phone, SMS, geographic, and Wi-Fi values
   into a payload string.
 
-:::caution[Payload types are checked only by TypeScript]
-At runtime, the builder rejects invalid numbers but converts other types to text with `String()`.
-Check payloads from untyped sources, as
-[Payload types are not validated at runtime](/reference/errors/#payload-types-are-not-validated-at-runtime)
-describes.
+:::note[Payloads that have not loaded yet]
+A payload that is neither a string nor a number, such as `undefined`, throws `INVALID_PAYLOAD` when
+the matrix is generated. See
+[Payloads from untyped sources](/reference/errors/#payloads-from-untyped-sources) for a check.
 :::
 
 ### Unsupported QR features
@@ -285,9 +284,8 @@ const {width, height} = qrcode('12345')
 TypeScript also blocks `.matrix()` and `.render()` before a payload is set. It blocks `.render()`
 when no renderer is stored or passed.
 
-The payload check exists only in the types. From JavaScript, `.matrix()` without a payload does not
-throw. It encodes the text `undefined`. See
-[Payload types are not validated at runtime](/reference/errors/#payload-types-are-not-validated-at-runtime).
+From JavaScript, `.matrix()` without a payload throws `INVALID_PAYLOAD`. See
+[Payloads from untyped sources](/reference/errors/#payloads-from-untyped-sources).
 
 ### Annotate a builder
 

@@ -96,6 +96,10 @@ pnpm turbo run test:native:android --filter=native-example
 
 These tasks require native build tools and simulators. They run separately from `test` and `check`.
 
+The `required` job does not wait for the iOS job, because GitHub sometimes assigns no macOS runner to
+it. An iOS failure therefore blocks neither merges nor releases. Check the iOS job yourself before
+you release `@qrcodesdk/react-native`, and rerun it if it was cancelled.
+
 ### Docs
 
 Run the documentation site locally:

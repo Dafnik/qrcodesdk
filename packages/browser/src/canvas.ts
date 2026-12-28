@@ -10,7 +10,10 @@ import type {
   ɵQRCodeDrawing as QRCodeDrawing,
   ɵQRCodeStylePart as QRCodeStylePart,
 } from '@qrcodesdk/core/internal';
-import {ɵcreateStoredCenterImage as createStoredCenterImage} from '@qrcodesdk/core/internal';
+import {
+  ɵcreateStoredCenterImage as createStoredCenterImage,
+  ɵresolveStoredCenterImage as resolveStoredCenterImage,
+} from '@qrcodesdk/core/internal';
 import {
   ɵcreateQRCodeCenterImagePlacement as createQRCodeCenterImagePlacement,
   ɵcreateQRCodeStyler as createQRCodeStyler,
@@ -44,8 +47,11 @@ export type QRCodeCanvasOptions = QRCodeCanvasRendererOptions & {
 export function QRCodeCanvasRenderer(
   options?: QRCodeCanvasRendererOptions,
 ): QRCodeRenderer<HTMLCanvasElement> {
-  // Omitted and foreign images read as undefined.
-  const centerImage = centerImages.get(options?.centerImage as object);
+  const centerImage = resolveStoredCenterImage(
+    centerImages,
+    options?.centerImage,
+    'canvasCenterImage',
+  );
   const draw = createQRCodeStyler(options?.style, [centerImage?.part]);
   const accessibility = options?.accessibility ? {...options.accessibility} : undefined;
 

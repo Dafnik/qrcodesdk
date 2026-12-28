@@ -242,6 +242,20 @@ describe('QRCodePNGRenderer', () => {
     expect(() => QRCodePNGRenderer({compression: {level: 10}})).toThrowError(QRCodeError);
   });
 
+  test.each([
+    ['PNG bytes', new Uint8Array(8)],
+    ['null', null],
+    ['an object', {}],
+  ])('rejects %s as center image', (_name, value) => {
+    expect(() => QRCodePNGRenderer({centerImage: value as never})).toThrowError(
+      expect.objectContaining({
+        code: 'INVALID_OPTIONS',
+        message: expect.stringContaining('rasterCenterImage()'),
+        details: {field: 'centerImage', value},
+      }),
+    );
+  });
+
   test('rejects center-image PNG headers above the pixel budget before decoding', () => {
     const source = Buffer.alloc(24);
     source.write('89504e470d0a1a0a', 'hex');
