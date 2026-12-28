@@ -309,35 +309,31 @@ For manual downloads, see [Export a canvas manually](https://qrcodesdk.dev/guide
 The package entry declares `'use client'`, so Server Components can import its components directly.
 Props that cross this boundary must be serializable.
 
-Shape path objects from `@qrcodesdk/core/style`, such as `rounded()`, can cross it. Create these
-values inside a client component instead:
+On the server, every export of a `'use client'` module is a client reference that cannot be called.
+In a Server Component, import the values that can cross the boundary from these entry points instead:
+
+- `@qrcodesdk/react/style` for the shapes `rounded()`, `circle()`, `diagonal()`, and `customShape()`;
+- `@qrcodesdk/react/payload` for the [payload helpers](https://qrcodesdk.dev/reference/payloads/), such as `wifiPayload()`.
+
+Create these values inside a client component:
 
 - `finder()` and `alignment()` results, which are functions;
 - center images from `svgCenterImage()` and `canvasCenterImage()`;
 - `matrix.segmenter`, including `automaticSegmenter`, which is a function.
 - `matrix.kanji`, the Kanji table, which loses its identity when it is serialized.
 
-In a Server Component, import shape factories from `@qrcodesdk/core/style`, not from
-`@qrcodesdk/react`. On the server, every export of a `'use client'` module is a client reference
-that cannot be called.
-
-This needs `@qrcodesdk/core` as a direct dependency, at the exact version that `@qrcodesdk/react`
-depends on. Follow
-[Add Core to a framework project](https://qrcodesdk.dev/getting-started/choose-your-setup/#add-core-to-a-framework-project).
-Mismatched copies can draw shapes incorrectly, reject center images, and break
-`instanceof QRCodeError`.
-
 ```tsx
-import {rounded} from '@qrcodesdk/core/style';
 import {QRCodeSVG} from '@qrcodesdk/react';
+import {wifiPayload} from '@qrcodesdk/react/payload';
+import {rounded} from '@qrcodesdk/react/style';
 
 export default function Page() {
   return (
     <QRCodeSVG
-      payload="https://qrcodesdk.dev"
+      payload={wifiPayload({ssid: 'Office Wi-Fi', password: 'correct horse battery staple'})}
       options={{
         style: {modules: rounded()},
-        accessibility: {ariaLabel: 'Scan to open qrcodesdk.dev'},
+        accessibility: {ariaLabel: 'Scan to join Office Wi-Fi'},
       }}
     />
   );
@@ -514,6 +510,45 @@ import {
   rounded,
   svgCenterImage,
 } from '@qrcodesdk/react';
+```
+
+Server Components can also call the exports of these entry points:
+
+```ts
+import {
+  type QRCodeCalendarPayload,
+  type QRCodeEmailPayload,
+  type QRCodeGeoPayload,
+  type QRCodePhonePayload,
+  type QRCodeSMSPayload,
+  type QRCodeVCardAddress,
+  type QRCodeVCardEmail,
+  type QRCodeVCardName,
+  type QRCodeVCardPayload,
+  type QRCodeVCardPhone,
+  type QRCodeWiFiEncryption,
+  type QRCodeWiFiPayload,
+  calendarPayload,
+  emailPayload,
+  geoPayload,
+  phonePayload,
+  smsPayload,
+  vcardPayload,
+  wifiPayload,
+} from '@qrcodesdk/react/payload';
+import {
+  type QRCodeCircleShapeOptions,
+  type QRCodeModulePattern,
+  type QRCodeModuleShape,
+  type QRCodeRoundedShapeOptions,
+  type QRCodeShape,
+  type QRCodeShapePath,
+  type QRCodeShapePiece,
+  circle,
+  customShape,
+  diagonal,
+  rounded,
+} from '@qrcodesdk/react/style';
 ```
 
 ## Documentation

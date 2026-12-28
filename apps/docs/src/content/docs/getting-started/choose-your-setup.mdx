@@ -69,9 +69,8 @@ Keep the versions your app already uses.
 
 React and React DOM are peer dependencies. Keep the versions your app already uses.
 
-Next.js Server Components that import style factories also need Core as a direct dependency. See
-[Add Core to a framework project](#add-core-to-a-framework-project) and
-[Next.js client boundary](/packages/react/#nextjs-client-boundary).
+In Next.js Server Components, import shapes and payload helpers from the package's server-safe entry
+points. See [Next.js client boundary](/packages/react/#nextjs-client-boundary).
 
   </TabItem>
   <TabItem label="React Native">
@@ -126,8 +125,7 @@ The Angular, React, React Native, Solid, Svelte, and Vue packages depend on Core
 - types
 
 They do **not** re-export `qrcode()` or `QRCodeError`.
-Add Core as a direct dependency when you need those, or when Next.js Server Components import style
-factories from `@qrcodesdk/core/style`. Your app can only import packages it declares.
+Add Core as a direct dependency when you need those. Your app can only import packages it declares.
 
 Install the same Core version your framework package uses:
 

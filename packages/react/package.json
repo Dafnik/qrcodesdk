@@ -51,6 +51,8 @@
   "types": "./dist/index.d.mts",
   "exports": {
     ".": "./dist/index.mjs",
+    "./payload": "./dist/payload.mjs",
+    "./style": "./dist/style.mjs",
     "./package.json": "./package.json"
   },
   "files": [
