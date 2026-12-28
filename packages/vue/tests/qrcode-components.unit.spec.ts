@@ -25,8 +25,18 @@ describe('Vue QR code component API', () => {
     const svg = mount(vueApi.QRCodeSVG, {props: {payload: 'HELLO'}});
     const image = mount(vueApi.QRCodePNG, {props: {payload: 'HELLO'}});
 
-    expect((svg.vm as unknown as QRCodeDownloadHandle).download).toBeTypeOf('function');
-    expect((image.vm as unknown as QRCodeDownloadHandle).download).toBeTypeOf('function');
+    expect(svg.vm.download).toBeTypeOf('function');
+    expect(image.vm.download).toBeTypeOf('function');
+  });
+
+  // The installed-package tests check the published types with every supported Vue version.
+  test('types the download method of every instance except Canvas', () => {
+    expectTypeOf<InstanceType<typeof vueApi.QRCodeSVG>>().toExtend<QRCodeDownloadHandle>();
+    expectTypeOf<InstanceType<typeof vueApi.QRCodePNG>>().toExtend<QRCodeDownloadHandle>();
+    expectTypeOf<InstanceType<typeof vueApi.QRCodeWebP>>().toExtend<QRCodeDownloadHandle>();
+    expectTypeOf<InstanceType<typeof vueApi.QRCodeGIF>>().toExtend<QRCodeDownloadHandle>();
+    expectTypeOf<InstanceType<typeof vueApi.QRCodeJPEG>>().toExtend<QRCodeDownloadHandle>();
+    expectTypeOf<InstanceType<typeof vueApi.QRCodeCanvas>>().not.toHaveProperty('download');
   });
 
   test('re-exports the payload helpers', () => {

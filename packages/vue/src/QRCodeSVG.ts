@@ -5,7 +5,7 @@ import {type QRCodeSVGOptions, QRCodeSVGRenderer} from '@qrcodesdk/core';
 
 import {Failure, attempt, unwrap} from './attempt';
 import {qrcodeProps, useQRCode, withoutManagedContentAttributes} from './component';
-import type {QRCodeBaseProps, QRCodeDownloadHandle} from './types';
+import type {QRCodeBaseProps, QRCodeComponent, QRCodeDownloadHandle} from './types';
 
 export type QRCodeSVGProps = QRCodeBaseProps<QRCodeSVGOptions>;
 
@@ -58,4 +58,4 @@ export const QRCodeSVG = /* @__PURE__ */ defineComponent({
       });
     };
   },
-});
+}) as QRCodeComponent<QRCodeSVGProps, QRCodeDownloadHandle>;

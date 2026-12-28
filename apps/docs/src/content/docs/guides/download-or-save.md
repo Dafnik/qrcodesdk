@@ -190,6 +190,9 @@ const qrcode = ref<QRCodeDownloadHandle | null>(null);
 </template>
 ```
 
+`QRCodeDownloadHandle` fits every component with a download. `InstanceType<typeof QRCodePNG>` works
+too. With Vue 3.5 or later, you can use `const qrcode = useTemplateRef('qrcode')` without a type.
+
 ## Export a Canvas manually
 
 Already using Canvas for drawing? Export it with `toBlob()`:

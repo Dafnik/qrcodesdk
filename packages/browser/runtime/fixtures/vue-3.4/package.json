@@ -1,0 +1,16 @@
+{
+  "name": "qrcodesdk-vue-3.4-consumer",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "vue-tsc --noEmit && vite build"
+  },
+  "dependencies": {
+    "vue": "3.4.38"
+  },
+  "devDependencies": {
+    "typescript": "5.9.3",
+    "vite": "8.3.4",
+    "vue-tsc": "3.4.2"
+  }
+}

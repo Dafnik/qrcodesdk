@@ -4,11 +4,11 @@ import {type QRCodeCanvasOptions, QRCodeCanvasRenderer} from '@qrcodesdk/browser
 
 import {unwrap} from './attempt';
 import {qrcodeProps, renderIntoHost, useQRCode, withoutManagedContentAttributes} from './component';
-import type {QRCodeBaseProps} from './types';
+import type {QRCodeBaseProps, QRCodeComponent} from './types';
 
 export type QRCodeCanvasProps = QRCodeBaseProps<QRCodeCanvasOptions>;
 
-export const QRCodeCanvas = /* @__PURE__ */ defineComponent({
+export const QRCodeCanvas: QRCodeComponent<QRCodeCanvasProps> = /* @__PURE__ */ defineComponent({
   name: 'QRCodeCanvas',
   inheritAttrs: false,
   props: qrcodeProps<QRCodeCanvasOptions>(),

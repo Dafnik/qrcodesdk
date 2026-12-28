@@ -140,6 +140,10 @@ For PNG, WebP, GIF, JPEG, and Canvas components:
 Every component except `QRCodeCanvas` exposes `download(filename?)`. Get it through a template
 `ref`. The method appends the file extension when needed.
 
+To type the ref, use `QRCodeDownloadHandle` or the component's instance type, such as
+`InstanceType<typeof QRCodeSVG>`. With Vue 3.5 or later, `useTemplateRef()` infers the type in
+single-file components.
+
 See [Download or save](/guides/download-or-save/#download-from-vue) for a complete Vue example. For
 manual downloads, see [Export a canvas manually](/guides/download-or-save/#export-a-canvas-manually).
 
