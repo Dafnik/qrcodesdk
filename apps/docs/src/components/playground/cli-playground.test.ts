@@ -21,6 +21,7 @@ import {
   parseTerminalRuns,
   quoteShellArgument,
   resetCliOptions,
+  setCliOptions,
   updateCliOptions,
 } from './cli-playground.ts';
 import {readCliOptionsFromSearchParams, writeCliOptionsToSearchParams} from './cli-query.ts';
@@ -450,6 +451,25 @@ describe('CLI Micro QR and rMQR showcase', () => {
     assert.match(command, /--optimize-segments/);
     assert.doesNotMatch(command, /--symbol/);
   });
+  test('the CLI store keeps a level that the selected symbol supports', () => {
+    setCliOptions(
+      readCliOptionsFromSearchParams(
+        new URLSearchParams('cli-payload=12345&cli-micro=true&cli-level=H'),
+      ),
+    );
+    assert.equal(cliPlaygroundOptions.get().errorCorrectionLevel, 'Q');
+    assert.equal(createCliPreview(cliPlaygroundOptions.get()).state, 'ready');
+
+    updateCliOptions({microVersion: 'M2'});
+    assert.equal(cliPlaygroundOptions.get().errorCorrectionLevel, undefined);
+    assert.equal(createCliPreview(cliPlaygroundOptions.get()).state, 'ready');
+
+    resetCliOptions();
+    updateCliOptions({payload: '12345', errorCorrectionLevel: 'H'});
+    updateCliOptions(playgroundSymbolPatch(cliPlaygroundOptions.get(), 'micro'));
+    assert.equal(cliPlaygroundOptions.get().errorCorrectionLevel, 'Q');
+  });
+
   test('invalid symbol URL values fall back to automatic selection', () => {
     assert.deepEqual(
       readCliOptionsFromSearchParams(

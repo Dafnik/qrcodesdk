@@ -17,6 +17,7 @@ import {
   type PlaygroundMatrixInput,
   defaultSymbolQuietZone,
   generatedPlaygroundSymbol,
+  withSupportedErrorCorrectionLevel,
 } from './playground-matrix.ts';
 import type {PlaygroundStyleState} from './playground-style.ts';
 
@@ -123,13 +124,17 @@ export {playgroundUsesKanji} from './playground-kanji.ts';
 
 export function updateQrOptions(patch: Partial<PlaygroundOptions>): void {
   applyWithPlaygroundKanji(playgroundUsesKanji({...playgroundOptions.get(), ...patch}), () =>
-    playgroundOptions.set({...playgroundOptions.get(), ...patch}),
+    playgroundOptions.set(
+      withSupportedErrorCorrectionLevel({...playgroundOptions.get(), ...patch}),
+    ),
   );
 }
 
 /** Replaces the playground options, after loading the Kanji table if they need it. */
 export function setQrOptions(options: PlaygroundOptions): void {
-  applyWithPlaygroundKanji(playgroundUsesKanji(options), () => playgroundOptions.set(options));
+  applyWithPlaygroundKanji(playgroundUsesKanji(options), () =>
+    playgroundOptions.set(withSupportedErrorCorrectionLevel(options)),
+  );
 }
 
 export function setPlaygroundSectionOpen(section: PlaygroundSection, open: boolean): void {
@@ -176,6 +181,7 @@ async function preparePlaygroundImageFile(file: File, preparationVersion: number
 
     playgroundPreparedImage.set({dataUrl, element, fileName: file.name, ...CENTER_IMAGE_DEFAULTS});
     playgroundImageStatus.set({state: 'ready'});
+    // The store lowers this to the highest level of symbols without level H.
     updateQrOptions({errorCorrectionLevel: 'H'});
   } catch (error) {
     setPlaygroundImageError(preparationVersion, error);

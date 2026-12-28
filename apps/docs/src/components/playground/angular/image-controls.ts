@@ -1,4 +1,4 @@
-import {Component, inject} from '@angular/core';
+import {Component, computed, inject} from '@angular/core';
 import {toSignal} from '@angular/core/rxjs-interop';
 import {FormsModule} from '@angular/forms';
 
@@ -11,11 +11,13 @@ import {HlmFieldImports} from '@spartan-ng/helm/field';
 import {HlmInputImports} from '@spartan-ng/helm/input';
 import {HlmSwitchImports} from '@spartan-ng/helm/switch';
 
+import {generatedPlaygroundSymbol} from '../playground-matrix.ts';
 import {
   CENTER_IMAGE_DEFAULTS,
   type PlaygroundPreparedImage,
   clearPlaygroundImage,
   playgroundImageStatus,
+  playgroundOptions,
   playgroundPreparedImage,
   preparePlaygroundImage,
   preparePlaygroundLogo,
@@ -168,9 +170,19 @@ import {
           </div>
         </div>
 
+        @if (isMicro()) {
+          <hlm-alert>
+            <h4 hlmAlertTitle>Micro QR codes are too small for an image</h4>
+            <p hlmAlertDescription>
+              At the default size, the image covers part of the finder pattern and more data than
+              error correction restores, so the code does not scan. Choose a standard QR code.
+            </p>
+          </hlm-alert>
+        }
+
         <p class="text-muted-foreground text-xs">
-          Error correction was set to H when the image was prepared. Large images can still make a
-          QR code impossible to scan.
+          Preparing the image set error correction to the highest level that the symbol supports.
+          Large images can still make a QR code impossible to scan.
         </p>
       }
     </fieldset>
@@ -185,6 +197,12 @@ export class PlaygroundImageControls {
   protected readonly status = toSignal(this.nanostores.useStore(playgroundImageStatus), {
     requireSync: true,
   });
+  private readonly options = toSignal(this.nanostores.useStore(playgroundOptions), {
+    requireSync: true,
+  });
+  protected readonly isMicro = computed(
+    () => generatedPlaygroundSymbol(this.options()) === 'micro',
+  );
   protected readonly CENTER_IMAGE_DEFAULTS = CENTER_IMAGE_DEFAULTS;
   protected readonly setPlaygroundImageSize = setPlaygroundImageSize;
   protected readonly setPlaygroundImagePadding = setPlaygroundImagePadding;

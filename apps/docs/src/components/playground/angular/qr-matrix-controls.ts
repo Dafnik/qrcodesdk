@@ -15,13 +15,11 @@ import type {QRCodeRMQRHeight, QRCodeRMQRVersion} from '@qrcodesdk/core/rmqr';
 
 import {
   DEFAULT_ERROR_CORRECTION_LEVEL,
-  ERROR_CORRECTION_LEVELS,
   MICRO_MASKS,
   MICRO_VERSIONS,
   QR_CODE_MASKS,
   QR_CODE_MODES,
   QR_CODE_VERSIONS,
-  RMQR_ERROR_CORRECTION_LEVELS,
   RMQR_HEIGHTS,
   RMQR_VERSIONS,
 } from '../../../utils/qrcode-values.ts';
@@ -30,6 +28,7 @@ import {
   defaultSymbolQuietZone,
   generatedPlaygroundSymbol,
   isUnreliableMicroFinderRing,
+  playgroundErrorCorrectionLevels,
   playgroundSymbol,
   playgroundSymbolPatch,
   unreliableRMQRPatterns,
@@ -168,8 +167,8 @@ export class QrMatrixControls extends QrOptionsControls {
   protected readonly symbolQuietZone = computed(() =>
     defaultSymbolQuietZone(generatedPlaygroundSymbol(this.currentOptions())),
   );
-  protected readonly errorCorrectionLevels = computed((): readonly QRCodeErrorCorrectionLevel[] =>
-    this.currentOptions().rmqr ? RMQR_ERROR_CORRECTION_LEVELS : ERROR_CORRECTION_LEVELS,
+  protected readonly errorCorrectionLevels = computed(() =>
+    playgroundErrorCorrectionLevels(this.currentOptions()),
   );
   protected readonly errorCorrectionLabel = (level: QRCodeErrorCorrectionLevel): string =>
     level === DEFAULT_ERROR_CORRECTION_LEVEL ? `${level} (default)` : level;
@@ -209,7 +208,8 @@ export class QrMatrixControls extends QrOptionsControls {
           @if (symbol() === 'micro') {
             <p hlmFieldDescription>
               11 to 17 modules wide for up to 35 digits, 21 alphanumeric characters, or 15 bytes.
-              Many phone camera apps cannot read Micro QR codes.
+              Many phone camera apps cannot read Micro QR codes, and they are too small for a center
+              image.
             </p>
           } @else if (symbol() === 'rmqr') {
             <p hlmFieldDescription>

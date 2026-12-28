@@ -28,6 +28,7 @@ import {
   type PlaygroundMatrixInput,
   playgroundMatrixOptions,
   resolvePlaygroundMatrix,
+  withSupportedErrorCorrectionLevel,
 } from './playground-matrix.ts';
 import {playgroundOptions} from './playground-options.ts';
 
@@ -86,12 +87,16 @@ function cliSize({
 /** Merge edited CLI settings without changing the framework configuration. */
 export function updateCliOptions(patch: Partial<CliPlaygroundOptions>): void {
   applyWithPlaygroundKanji(playgroundUsesKanji({...cliPlaygroundOptions.get(), ...patch}), () =>
-    cliPlaygroundOptions.set({...cliPlaygroundOptions.get(), ...patch}),
+    cliPlaygroundOptions.set(
+      withSupportedErrorCorrectionLevel({...cliPlaygroundOptions.get(), ...patch}),
+    ),
   );
 }
 /** Replace the CLI settings, after loading the Kanji table if they need it. */
 export function setCliOptions(options: CliPlaygroundOptions): void {
-  applyWithPlaygroundKanji(playgroundUsesKanji(options), () => cliPlaygroundOptions.set(options));
+  applyWithPlaygroundKanji(playgroundUsesKanji(options), () =>
+    cliPlaygroundOptions.set(withSupportedErrorCorrectionLevel(options)),
+  );
 }
 /** Restore CLI defaults while leaving the selected package and framework settings intact. */
 export function resetCliOptions(): void {

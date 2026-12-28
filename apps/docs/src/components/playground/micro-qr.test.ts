@@ -1,12 +1,27 @@
 import assert from 'node:assert/strict';
-import {describe, test} from 'node:test';
+import {afterEach, describe, test} from 'node:test';
 
 import {QRCodeSVGRenderer, qrcode} from '@qrcodesdk/core';
 
 import {generatePlaygroundCode} from './playground-code-generator.ts';
 import {loadPlaygroundKanji} from './playground-kanji.ts';
-import {isUnreliableMicroFinderRing, playgroundSymbolPatch} from './playground-matrix.ts';
-import {type PlaygroundOptions, defaultPlaygroundOptions} from './playground-options.ts';
+import {
+  generatedPlaygroundSymbol,
+  isUnreliableMicroFinderRing,
+  playgroundErrorCorrectionLevels,
+  playgroundSymbolPatch,
+} from './playground-matrix.ts';
+import {
+  type PlaygroundOptions,
+  defaultPlaygroundOptions,
+  playgroundOptions,
+  playgroundPreparedImage,
+  preparePlaygroundImage,
+  resetQrOptions,
+  setQrOptions,
+  updateQrOptions,
+} from './playground-options.ts';
+import {applyQrPreset} from './playground-presets.ts';
 import {createPlaygroundSVGOptions} from './playground-renderer-options.ts';
 import {hasQRCodeError} from './qrcode-error-checker.ts';
 import {readQrOptionsFromSearchParams, writeQrOptionsToSearchParams} from './query-sync.ts';
@@ -88,6 +103,135 @@ describe('playground Micro QR options', () => {
     }
     for (const shape of [undefined, 'square', 'diagonal'] as const) {
       assert.equal(isUnreliableMicroFinderRing(shape), false, shape);
+    }
+  });
+});
+
+describe('playground Micro QR error correction', () => {
+  afterEach(() => {
+    resetQrOptions();
+  });
+
+  /** The level in the store, after checking that the select offers it and that it generates a code. */
+  function storedLevel() {
+    const options = playgroundOptions.get();
+    const level = options.errorCorrectionLevel ?? 'M';
+    assert.ok(playgroundErrorCorrectionLevels(options).includes(level));
+    assert.equal(hasQRCodeError(options, undefined), undefined);
+    return level;
+  }
+
+  function selectSymbol(symbol: 'standard' | 'micro' | 'rmqr') {
+    updateQrOptions(playgroundSymbolPatch(playgroundOptions.get(), symbol));
+  }
+
+  test('offers only levels that core generates for the version and the fallback', () => {
+    for (const microVersion of [undefined, 'M1', 'M2', 'M3', 'M4'] as const) {
+      for (const microFallback of [false, true]) {
+        const options = {...microOptions, microVersion, microFallback};
+        const generated = (['L', 'M', 'Q', 'H'] as const).filter(
+          (errorCorrectionLevel) => !hasQRCodeError({...options, errorCorrectionLevel}, undefined),
+        );
+        assert.deepEqual(playgroundErrorCorrectionLevels(options), generated);
+      }
+    }
+  });
+
+  test('switching to Micro QR lowers H to the highest level', () => {
+    setQrOptions({...defaultPlaygroundOptions, payload: '12345', errorCorrectionLevel: 'H'});
+    selectSymbol('micro');
+    assert.equal(storedLevel(), 'Q');
+    selectSymbol('rmqr');
+    assert.equal(storedLevel(), 'H');
+  });
+
+  test('pinning a version keeps a level that the version supports', () => {
+    for (const [microVersion, level] of [
+      ['M1', 'M'],
+      ['M2', 'M'],
+      ['M3', 'M'],
+      ['M4', 'Q'],
+    ] as const) {
+      setQrOptions({...microOptions, errorCorrectionLevel: 'Q'});
+      updateQrOptions({microVersion});
+      assert.equal(storedLevel(), level, microVersion);
+
+      setQrOptions({...microOptions, errorCorrectionLevel: 'L'});
+      updateQrOptions({microVersion});
+      assert.equal(storedLevel(), 'L', microVersion);
+    }
+  });
+
+  test('the fallback allows H until it is turned off', () => {
+    setQrOptions({...microOptions, microFallback: true});
+    updateQrOptions({errorCorrectionLevel: 'H'});
+    assert.equal(storedLevel(), 'H');
+    updateQrOptions({microFallback: false});
+    assert.equal(storedLevel(), 'Q');
+  });
+
+  test('restored options and presets end in a supported level', () => {
+    for (const [query, level] of [
+      ['micro=true&level=H', 'Q'],
+      ['micro=true&micro-version=M2&level=H', 'M'],
+      ['micro=true&micro-version=M3&level=Q', 'M'],
+      ['micro=true&micro-version=M2&micro-fallback=true&level=H', 'H'],
+      ['rmqr=true&level=L', 'M'],
+    ] as const) {
+      setQrOptions(readQrOptionsFromSearchParams(new URLSearchParams(`payload=12345&${query}`)));
+      assert.equal(storedLevel(), level, query);
+      applyQrPreset('dots');
+      assert.equal(storedLevel(), level, query);
+    }
+  });
+
+  test('preparing a center image selects the highest level of the symbol', async (context) => {
+    class FakeFileReader extends EventTarget {
+      result = 'data:image/png;base64,cHJlcGFyZWQ=';
+      readAsDataURL() {
+        this.dispatchEvent(new Event('load'));
+      }
+    }
+    class FakeImage {
+      naturalWidth = 4;
+      naturalHeight = 4;
+      async decode() {}
+    }
+    const globals = {FileReader: FakeFileReader, Image: FakeImage};
+    Object.assign(globalThis, globals);
+    context.after(() => {
+      for (const name of Object.keys(globals)) Reflect.deleteProperty(globalThis, name);
+    });
+
+    for (const [options, level] of [
+      [{micro: false}, 'H'],
+      [{micro: true}, 'Q'],
+      [{micro: true, microVersion: 'M2'}, 'M'],
+      [{micro: true, microFallback: true}, 'H'],
+      [{rmqr: true}, 'H'],
+    ] as const) {
+      setQrOptions({...defaultPlaygroundOptions, payload: '12345', ...options});
+      await preparePlaygroundImage(new File(['image'], 'logo.png', {type: 'image/png'}));
+      assert.ok(playgroundPreparedImage.get());
+      assert.equal(storedLevel(), level, JSON.stringify(options));
+    }
+  });
+
+  test('detects when the fallback generates a standard QR code', () => {
+    assert.equal(generatedPlaygroundSymbol(defaultPlaygroundOptions), 'standard');
+    assert.equal(generatedPlaygroundSymbol({...microOptions, rmqr: true}), 'rmqr');
+    assert.equal(generatedPlaygroundSymbol(microOptions), 'micro');
+
+    const fallback: PlaygroundOptions = {...microOptions, microFallback: true};
+    for (const [patch, symbol, width] of [
+      [{}, 'micro', 13],
+      [{errorCorrectionLevel: 'H'}, 'standard', 21],
+      [{microVersion: 'M2', errorCorrectionLevel: 'Q'}, 'standard', 21],
+      [{payload: 'https://qrcodesdk.dev'}, 'standard', 25],
+    ] as const) {
+      const options = {...fallback, ...patch};
+      assert.equal(generatedPlaygroundSymbol(options), symbol);
+      assert.equal(renderMatrixSize(options), width);
     }
   });
 });

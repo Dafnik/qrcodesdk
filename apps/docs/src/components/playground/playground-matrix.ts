@@ -14,6 +14,13 @@ import {type QRCodeMicroMask, type QRCodeMicroVersion, microQR} from '@qrcodesdk
 import {type QRCodeRMQRHeight, type QRCodeRMQRVersion, rMQR} from '@qrcodesdk/core/rmqr';
 import {automaticSegmenter} from '@qrcodesdk/core/segmenter';
 
+import {
+  DEFAULT_ERROR_CORRECTION_LEVEL,
+  ERROR_CORRECTION_LEVELS,
+  MICRO_ERROR_CORRECTION_LEVELS,
+  RMQR_ERROR_CORRECTION_LEVELS,
+  SMALL_MICRO_ERROR_CORRECTION_LEVELS,
+} from '../../utils/qrcode-values.ts';
 import {playgroundKanjiTable, playgroundUsesKanji} from './playground-kanji.ts';
 import type {PlaygroundShape} from './playground-style.ts';
 
@@ -76,6 +83,41 @@ export function playgroundSymbol(
   options: Pick<PlaygroundMatrixInput, 'micro' | 'rmqr'>,
 ): PlaygroundSymbol {
   return options.rmqr ? 'rmqr' : options.micro ? 'micro' : 'standard';
+}
+
+/**
+ * The error-correction levels that the options' symbol supports. A Micro QR code with the fallback
+ * supports every level, because it becomes a standard QR code when no version has the level.
+ */
+export function playgroundErrorCorrectionLevels(
+  options: Pick<PlaygroundMatrixInput, 'micro' | 'microVersion' | 'microFallback' | 'rmqr'>,
+): readonly QRCodeErrorCorrectionLevel[] {
+  const matrix = resolvePlaygroundMatrix(options);
+  if (matrix.symbol === 'rmqr') return RMQR_ERROR_CORRECTION_LEVELS;
+  if (matrix.symbol === 'standard' || matrix.fallback) return ERROR_CORRECTION_LEVELS;
+  return matrix.version === undefined || matrix.version === 'M4'
+    ? MICRO_ERROR_CORRECTION_LEVELS
+    : SMALL_MICRO_ERROR_CORRECTION_LEVELS;
+}
+
+/**
+ * Replaces an error-correction level that the options' symbol does not support with the next higher
+ * supported level, or with the highest one. The stores apply it to every change, so adding a center
+ * image, switching the symbol or version, and restoring a URL all end in a supported level.
+ */
+export function withSupportedErrorCorrectionLevel<T extends PlaygroundMatrixInput>(options: T): T {
+  const {errorCorrectionLevel: level} = options;
+  const levels = playgroundErrorCorrectionLevels(options);
+  // The default level, which core applies when none is set, exists for every symbol.
+  if (level === undefined || levels.includes(level)) return options;
+
+  const rank = (candidate: QRCodeErrorCorrectionLevel) =>
+    ERROR_CORRECTION_LEVELS.indexOf(candidate);
+  const supported = levels.find((candidate) => rank(candidate) > rank(level)) ?? levels.at(-1);
+  return {
+    ...options,
+    errorCorrectionLevel: supported === DEFAULT_ERROR_CORRECTION_LEVEL ? undefined : supported,
+  };
 }
 
 /** Selects the settings that the options' symbol uses. */
@@ -184,16 +226,14 @@ export interface PlaygroundSymbolPatch {
   micro: boolean;
   rmqr: boolean;
   quietZone?: number;
-  errorCorrectionLevel?: QRCodeErrorCorrectionLevel;
 }
 
 /**
  * Switches between symbols. A quiet zone at the previous symbol's default moves to the new symbol's
- * default, so switching keeps the recommended border. rMQR codes support only the levels `M` and
- * `H`, so `L` becomes `M` and `Q` becomes `H`.
+ * default, so switching keeps the recommended border.
  */
 export function playgroundSymbolPatch(
-  current: Pick<PlaygroundMatrixInput, 'micro' | 'rmqr' | 'errorCorrectionLevel'> & {
+  current: Pick<PlaygroundMatrixInput, 'micro' | 'rmqr'> & {
     readonly quietZone?: number;
   },
   symbol: PlaygroundSymbol,
@@ -205,10 +245,6 @@ export function playgroundSymbolPatch(
   const to = quietZone(symbol);
   const patch: PlaygroundSymbolPatch = {micro: symbol === 'micro', rmqr: symbol === 'rmqr'};
   if (current.quietZone === from && from !== to) patch.quietZone = to;
-  if (symbol === 'rmqr' && current.errorCorrectionLevel === 'L') {
-    patch.errorCorrectionLevel = undefined;
-  }
-  if (symbol === 'rmqr' && current.errorCorrectionLevel === 'Q') patch.errorCorrectionLevel = 'H';
   return patch;
 }
 

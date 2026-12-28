@@ -5,9 +5,11 @@ import {qrcode} from '@qrcodesdk/core';
 
 import {generatePlaygroundCode} from './playground-code-generator.ts';
 import {
+  playgroundErrorCorrectionLevels,
   playgroundSymbol,
   playgroundSymbolPatch,
   unreliableRMQRPatterns,
+  withSupportedErrorCorrectionLevel,
 } from './playground-matrix.ts';
 import {type PlaygroundOptions, defaultPlaygroundOptions} from './playground-options.ts';
 import {createPlaygroundSVGOptions} from './playground-renderer-options.ts';
@@ -52,7 +54,7 @@ describe('playground rMQR options', () => {
     assert.equal(hasQRCodeError({...rmqrOptions, errorCorrectionLevel: 'H'}, undefined), undefined);
   });
 
-  test('moves the quiet zone and error-correction level to values rMQR codes support', () => {
+  test('moves the quiet zone to the default of rMQR codes', () => {
     assert.deepEqual(playgroundSymbolPatch({quietZone: 4}, 'rmqr'), {
       micro: false,
       rmqr: true,
@@ -67,16 +69,19 @@ describe('playground rMQR options', () => {
       rmqr: false,
       quietZone: 4,
     });
-    assert.deepEqual(playgroundSymbolPatch({errorCorrectionLevel: 'L'}, 'rmqr'), {
-      micro: false,
-      rmqr: true,
-      errorCorrectionLevel: undefined,
-    });
-    assert.deepEqual(playgroundSymbolPatch({errorCorrectionLevel: 'Q'}, 'rmqr'), {
-      micro: false,
-      rmqr: true,
-      errorCorrectionLevel: 'H',
-    });
+  });
+
+  test('offers the levels M and H and raises other levels to them', () => {
+    assert.deepEqual(playgroundErrorCorrectionLevels(rmqrOptions), ['M', 'H']);
+    for (const [level, supported] of [
+      ['L', undefined],
+      ['M', 'M'],
+      ['Q', 'H'],
+      ['H', 'H'],
+    ] as const) {
+      const options = {...rmqrOptions, errorCorrectionLevel: level};
+      assert.equal(withSupportedErrorCorrectionLevel(options).errorCorrectionLevel, supported);
+    }
   });
 
   test('flags the patterns that ZXing cannot locate in rMQR codes', () => {
