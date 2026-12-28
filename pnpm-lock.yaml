@@ -286,7 +286,7 @@ overrides:
   vite@*: npm:@voidzero-dev/vite-plus-core@8.4.5000
   vitest@*: 5.1.2
 
-packageExtensionsChecksum: sha256-ML/Q5QrZrFh1fwVbsWAcUn09U3RHL4qeVOU7LVHVOY8=
+packageExtensionsChecksum: sha256-B7kgnH7vqYlWHrudlWx2rmrcxH7pdAkO9mv2+7bX594=
 
 patchedDependencies:
   '@analogjs/vite-plugin-angular@3.0.0': f14d0135ba99951991af9c68c7f06af613ebea340478b0c89de9fb007c967ada
