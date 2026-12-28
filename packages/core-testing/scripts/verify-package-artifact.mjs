@@ -152,7 +152,7 @@ test(
   async () => {
     const dist = path.join(packageDirectory, 'dist');
     const files = (await readdir(dist, {recursive: true})).filter((name) =>
-      /\.d\.mts$/u.test(name),
+      name.endsWith('.d.mts'),
     );
     const layers = [];
     for (const file of files) {
