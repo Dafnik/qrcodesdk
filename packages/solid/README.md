@@ -309,8 +309,8 @@ Use the options type for the component you render.
 - [Renderer outputs](https://qrcodesdk.dev/reference/renderers/) covers output-specific options.
 
 Import [payload helpers](https://qrcodesdk.dev/reference/payloads/), such as `wifiPayload()`, from `@qrcodesdk/solid`.
-`QRCodeError` comes from `@qrcodesdk/core`. To use it,
-[add Core to the project](https://qrcodesdk.dev/getting-started/choose-your-setup/#add-core-to-a-framework-project).
+It also exports `qrcode()` and `QRCodeError`, to
+[validate payloads before rendering](https://qrcodesdk.dev/reference/errors/#validate-before-rendering).
 
 ### Mixed-mode segmentation
 
@@ -353,6 +353,7 @@ import {
   type QRCodeAlignmentRingShape,
   type QRCodeAlignmentStyle,
   type QRCodeBaseProps,
+  type QRCodeBuilder,
   QRCodeCanvas,
   type QRCodeCanvasAccessibilityOptions,
   type QRCodeCanvasCenterImage,
@@ -364,6 +365,8 @@ import {
   type QRCodeDataImageURL,
   type QRCodeDownloadHandle,
   type QRCodeEncodingMode,
+  QRCodeError,
+  type QRCodeErrorCode,
   type QRCodeErrorCorrectionLevel,
   type QRCodeFinderCenterShape,
   type QRCodeFinderOptions,
@@ -378,6 +381,7 @@ import {
   type QRCodeJPEGProps,
   type QRCodeKanji,
   type QRCodeMask,
+  type QRCodeMatrix,
   type QRCodeMatrixOptions,
   type QRCodeMode,
   type QRCodeModulePattern,
@@ -411,6 +415,7 @@ import {
   diagonal,
   finder,
   kanji,
+  qrcode,
   rounded,
   svgCenterImage,
 } from '@qrcodesdk/solid';

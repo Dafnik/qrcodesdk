@@ -118,14 +118,17 @@ Yarn 2 and newer have no global install. Add the CLI to a project or run it with
 
 The Angular, React, React Native, Solid, Svelte, and Vue packages depend on Core. They re-export:
 
+- `qrcode()` and `QRCodeError`, to [validate payloads](/reference/errors/#validate-before-rendering)
 - shape and center-image factories
 - `automaticSegmenter` and the `kanji` table
 - `microQR()` and `rMQR()`
 - the [payload helpers](/reference/payloads/), such as `wifiPayload()`
 - types
 
-They do **not** re-export `qrcode()` or `QRCodeError`.
-Add Core as a direct dependency when you need those. Your app can only import packages it declares.
+Add Core as a direct dependency only for what they leave out:
+
+- renderers outside a component, such as `QRCodeSVGRenderer` for an SVG string, and custom renderers
+- `qrcode()` in a [Next.js Server Component](/packages/react/#nextjs-client-boundary)
 
 Install the same Core version your framework package uses:
 

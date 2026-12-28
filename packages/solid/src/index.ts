@@ -16,9 +16,12 @@ export type {
   QRCodeWebPImageOptions,
 } from '@qrcodesdk/browser';
 export type {
+  QRCodeBuilder,
   QRCodeDataImageURL,
+  QRCodeErrorCode,
   QRCodeErrorCorrectionLevel,
   QRCodeMask,
+  QRCodeMatrix,
   QRCodeMatrixOptions,
   QRCodeStandardMatrixOptions,
   QRCodeMode,
@@ -34,7 +37,7 @@ export type {
   QRCodeSVGOptions,
 } from '@qrcodesdk/core';
 export {canvasCenterImage} from '@qrcodesdk/browser';
-export {svgCenterImage} from '@qrcodesdk/core';
+export {QRCodeError, qrcode, svgCenterImage} from '@qrcodesdk/core';
 export {alignment, circle, customShape, diagonal, finder, rounded} from '@qrcodesdk/core/style';
 export {kanji} from '@qrcodesdk/core/kanji';
 export {automaticSegmenter} from '@qrcodesdk/core/segmenter';

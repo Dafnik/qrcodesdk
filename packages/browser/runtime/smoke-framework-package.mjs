@@ -37,14 +37,14 @@ const frameworks = {
     name: 'Angular',
     sourceFiles: [['smoke-consumer.ts', 'src/app.ts']],
     outputDirectory: ['dist', 'angular-consumer', 'browser'],
+    adapterOnly: true,
   },
   next: {
     name: 'Next.js',
     packageName: 'react',
     templateDirectory: path.join(repositoryDirectory, 'packages', 'react', 'runtime', 'next-app'),
-    sourceFiles: [],
+    sourceFiles: [['qrcode-error.tsx', 'app/qrcode-error.tsx']],
     outputDirectory: ['out'],
-    // Server Components need no direct Core dependency.
     adapterOnly: true,
     // Every Next.js fixture runs on React 19.
     rendered: {name: 'React', version: '19'},
@@ -53,13 +53,18 @@ const frameworks = {
   },
   react: {
     name: 'React',
-    sourceFiles: [['smoke-consumer.tsx', 'src/main.tsx']],
+    sourceFiles: [
+      ['smoke-consumer.tsx', 'src/main.tsx'],
+      ['qrcode-error.tsx', 'src/qrcode-error.tsx'],
+    ],
+    adapterOnly: true,
   },
   solid: {
     name: 'Solid',
     sourceFiles: [['smoke-consumer.tsx', 'src/smoke-consumer.tsx']],
     // Solid's compiler discovers JSX packages from the consumer manifest.
     saveInstalledPackages: true,
+    adapterOnly: true,
     checkInitialHTML: checkSolidInitialHTML,
     checkInteractions: checkSolidUpdates,
   },
@@ -69,6 +74,7 @@ const frameworks = {
       ['smoke-consumer.svelte', 'src/smoke-consumer.svelte'],
       ['smoke-main.ts', 'src/main.ts'],
     ],
+    adapterOnly: true,
     checkMountedPage: checkSvelteMountedPage,
   },
   vue: {
@@ -79,6 +85,7 @@ const frameworks = {
       ['component-types.tsx', 'src/component-types.tsx'],
       ['component-types.vue', 'src/component-types.vue'],
     ],
+    adapterOnly: true,
   },
 };
 
@@ -149,7 +156,10 @@ try {
 
   page.on('pageerror', (error) => browserErrors.push(error.message));
   page.on('console', (message) => {
-    if (message.type() === 'error') browserErrors.push(message.text());
+    if (message.type() !== 'error') return;
+    // React also logs the error that the boundary of the `component-error` section catches.
+    if (packageName === 'react' && message.text().includes('QR code payload is too large')) return;
+    browserErrors.push(message.text());
   });
 
   const initialResponse = await globalThis.fetch(staticServer.origin);
@@ -164,6 +174,14 @@ try {
   await page.locator('[data-testid="qrcode-kanji-svg"] svg').waitFor();
   await consumer.checkMountedPage?.(page);
   logSuccess('built consumer loads in Chromium and mounts all QR renderers');
+
+  for (const id of ['validation-error', 'component-error']) {
+    await page
+      .getByTestId(id)
+      .filter({hasText: /^PAYLOAD_TOO_LARGE$/})
+      .waitFor();
+  }
+  logSuccess('re-exported QRCodeError matches errors from qrcode() and from a component');
 
   const result = await page.evaluate(async () => {
     const check = (value, message) => {

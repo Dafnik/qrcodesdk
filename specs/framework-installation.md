@@ -8,6 +8,11 @@ compatible SDK dependencies through the package manager. See
 [independent releases](./independent-releases.md) for version ranges. The documented adapter setup
 requires only the adapter as a direct QRCodeSDK dependency.
 
+Every adapter exports `qrcode()` and `QRCodeError` from its main entry, so an application can validate
+a payload and check `instanceof QRCodeError` with the same Core copy that its components use. It does
+not export renderers. Rendering outside a component, custom renderers, and `qrcode()` in a React
+Server Component need Core as a direct dependency.
+
 Use the adapter's factory when a value is passed to one of its components. React already re-exports
 `canvasCenterImage()` and `svgCenterImage()`. Identity-bound values, including center images, belong
 to the SDK module instance that created them. The supported path pairs each factory with the
@@ -25,7 +30,8 @@ components that depend on the browser render their output after mounting.
 
 The main entry of `@qrcodesdk/react` declares `'use client'`, so a Server Component can render its
 components but cannot call its functions. Two entry points without that directive cover the helpers
-whose results can cross the client boundary, so a Next.js application needs no direct Core install:
+whose results can cross the client boundary, so a Next.js application needs no direct Core install
+for them:
 
 - `@qrcodesdk/react/style` exports `rounded()`, `circle()`, `diagonal()`, and `customShape()`. They
   return serializable shapes that draw the same after crossing the boundary.
@@ -47,5 +53,7 @@ sides.
 - A client component creates a center image through the adapter and renders it with the adapter's
   component. The installed-package fixture repeats this check with a compatible Browser patch
   and the same adapter tarball.
+- In every web adapter's fixture, with the adapter as the only direct QRCodeSDK dependency, the
+  re-exported `QRCodeError` matches an error from `qrcode()` and one that a component throws.
 - The adapter's own public entry points resolve at runtime and in TypeScript. Documented adapter
   setup and examples use those entry points.

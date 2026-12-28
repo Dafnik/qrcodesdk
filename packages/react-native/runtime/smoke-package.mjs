@@ -89,10 +89,13 @@ try {
   logSuccess('runs the @qrcodesdk/core smoke test in Hermes');
 
   const renderBundle = await bundle('render-entry.js', 'render', 'android');
-  const hermesResults = parseResults(await run(hermes, ['-w', renderBundle], {capture: true}));
+  const hermesOutput = await run(hermes, ['-w', renderBundle], {capture: true});
+  const hermesResults = parseResults(hermesOutput);
   const nodeResults = parseResults(await runInNode(renderBundle));
   assert.deepEqual(hermesResults, nodeResults, 'Hermes and Node.js must render the same output');
   logSuccess(`renders ${hermesResults.length} components in Hermes, matching Node.js exactly`);
+  assert.match(hermesOutput, /QRCodeError checks passed/u);
+  logSuccess('re-exported QRCodeError matches errors from qrcode() and from a component');
 
   for (const result of hermesResults) {
     const hosts = parseHosts(result.markup);

@@ -18,7 +18,8 @@ release.
 
 ## QRCodeError
 
-`QRCodeError` extends `Error`. Import it from `@qrcodesdk/core` or `@qrcodesdk/core/error`:
+`QRCodeError` extends `Error`. Import it from `@qrcodesdk/core` or `@qrcodesdk/core/error`, or
+from your [framework package](#check-errors-from-framework-packages):
 
 ```ts
 import {QRCodeError, type QRCodeErrorCode, QR_CODE_ERROR_CODES} from '@qrcodesdk/core';
@@ -294,22 +295,17 @@ export function renderQRCode(payload: string): {svg: string} | {error: string} {
 
 ## Check errors from framework packages
 
-Use Core to work with `QRCodeError` in Angular, React, Solid, Svelte, or Vue.
-
-**Use `instanceof`:** add `@qrcodesdk/core` as a direct dependency, at the same version your
-framework package uses. See
-[Add Core to a framework project](/getting-started/choose-your-setup/#add-core-to-a-framework-project).
-With two copies of Core installed, there are two `QRCodeError` classes and `instanceof` fails.
-
-**Check the shape:** without a direct Core dependency, test the error structurally:
+Import `QRCodeError` from the package that your components come from:
 
 ```ts
-type QRCodeErrorLike = Error & {readonly code: string; readonly details: Record<string, unknown>};
+import {QRCodeError} from '@qrcodesdk/react';
 
-export function isQRCodeError(error: unknown): error is QRCodeErrorLike {
-  return error instanceof Error && error.name === 'QRCodeError' && 'code' in error;
+export function getErrorCode(error: unknown) {
+  return error instanceof QRCodeError ? error.code : undefined;
 }
 ```
+
+If you import it from a different copy of Core, `instanceof` fails.
 
 ### Where components throw
 
@@ -353,14 +349,18 @@ it with your server framework's error page or error hook.
 For user-controlled payloads, validate before you render the component instead of relying on a
 boundary. This works in the browser, on the server, and in every supported Svelte version.
 
-[Add Core to the project](/getting-started/choose-your-setup/#add-core-to-a-framework-project), then
-generate the matrix with the same matrix options the component receives:
+Generate the matrix with the same matrix options the component receives:
 
 ```tsx
 import {useMemo} from 'react';
 
-import {QRCodeError, type QRCodeMatrixOptions, qrcode} from '@qrcodesdk/core';
-import {QRCodeSVG, type QRCodeSVGOptions} from '@qrcodesdk/react';
+import {
+  QRCodeError,
+  type QRCodeMatrixOptions,
+  QRCodeSVG,
+  type QRCodeSVGOptions,
+  qrcode,
+} from '@qrcodesdk/react';
 
 const matrix: QRCodeMatrixOptions = {errorCorrectionLevel: 'Q'};
 const options: QRCodeSVGOptions = {matrix, accessibility: {ariaLabel: 'Scan the entered text'}};
@@ -394,6 +394,8 @@ export function UserQRCode({payload}: {payload: string}) {
 
 - `getPayloadError()` has no React dependency. Call it from an Angular `computed()`, a Solid
   `createMemo()`, a Svelte `$derived`, or a Vue `computed()`. Render the QR code only when it returns `undefined`.
+- A Next.js Server Component cannot call `qrcode()` from `@qrcodesdk/react`. Validate in a client
+  component, or [add Core](/getting-started/choose-your-setup/#add-core-to-a-framework-project).
 - The component builds its matrix again, so the check costs one extra matrix generation.
 - Renderer options such as `style` usually come from your own code, not from users. Cover them with
   tests instead.

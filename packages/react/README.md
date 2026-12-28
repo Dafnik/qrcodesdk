@@ -315,6 +315,9 @@ In a Server Component, import the values that can cross the boundary from these 
 - `@qrcodesdk/react/style` for the shapes `rounded()`, `circle()`, `diagonal()`, and `customShape()`;
 - `@qrcodesdk/react/payload` for the [payload helpers](https://qrcodesdk.dev/reference/payloads/), such as `wifiPayload()`.
 
+To call `qrcode()` in a Server Component, such as to validate a payload,
+[add Core](https://qrcodesdk.dev/getting-started/choose-your-setup/#add-core-to-a-framework-project) and import it from there.
+
 Create these values inside a client component:
 
 - `finder()` and `alignment()` results, which are functions;
@@ -387,8 +390,8 @@ Learn more about each group:
 - [Renderer outputs](https://qrcodesdk.dev/reference/renderers/) covers output-specific options.
 
 Import [payload helpers](https://qrcodesdk.dev/reference/payloads/), such as `wifiPayload()`, from `@qrcodesdk/react`.
-`QRCodeError` comes from `@qrcodesdk/core`. To use it,
-[add Core to the project](https://qrcodesdk.dev/getting-started/choose-your-setup/#add-core-to-a-framework-project).
+It also exports `qrcode()` and `QRCodeError`, to
+[validate payloads before rendering](https://qrcodesdk.dev/reference/errors/#validate-before-rendering).
 
 ### Mixed-mode segmentation
 
@@ -449,6 +452,7 @@ import {
   type QRCodeAlignmentRingShape,
   type QRCodeAlignmentStyle,
   type QRCodeBaseProps,
+  type QRCodeBuilder,
   QRCodeCanvas,
   type QRCodeCanvasAccessibilityOptions,
   type QRCodeCanvasCenterImage,
@@ -460,6 +464,8 @@ import {
   type QRCodeDataImageURL,
   type QRCodeDownloadHandle,
   type QRCodeEncodingMode,
+  QRCodeError,
+  type QRCodeErrorCode,
   type QRCodeErrorCorrectionLevel,
   type QRCodeFinderCenterShape,
   type QRCodeFinderOptions,
@@ -474,6 +480,7 @@ import {
   type QRCodeJPEGProps,
   type QRCodeKanji,
   type QRCodeMask,
+  type QRCodeMatrix,
   type QRCodeMatrixOptions,
   type QRCodeMode,
   type QRCodeModulePattern,
@@ -507,6 +514,7 @@ import {
   diagonal,
   finder,
   kanji,
+  qrcode,
   rounded,
   svgCenterImage,
 } from '@qrcodesdk/react';

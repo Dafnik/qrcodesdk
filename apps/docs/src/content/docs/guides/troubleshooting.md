@@ -44,12 +44,13 @@ scan, produce output without any error.
 Log the code, not the message or the whole error:
 
 ```ts
+// Or import it from your framework package.
+import {QRCodeError} from '@qrcodesdk/core';
+
 try {
   // Render the QR code.
 } catch (error) {
-  if (error instanceof Error && error.name === 'QRCodeError') {
-    console.error('QR code error:', (error as Error & {code: string}).code);
-  }
+  if (error instanceof QRCodeError) console.error('QR code error:', error.code);
   throw error;
 }
 ```
