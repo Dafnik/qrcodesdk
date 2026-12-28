@@ -3,7 +3,7 @@ import sharp from 'sharp';
 import {describe, expect, test} from 'vite-plus/test';
 
 import {QRCodeError, qrcode} from '@qrcodesdk/core';
-import {circle} from '@qrcodesdk/core/style';
+import {alignment, circle, finder} from '@qrcodesdk/core/style';
 
 import {QRCodeGIFRenderer, QRCodePNGRenderer, rasterCenterImage} from '../../src';
 import {getRasterPixel, readRaster} from '../raster-helpers';
@@ -72,6 +72,56 @@ describe('QRCodeGIFRenderer', () => {
       blue: 0x56,
       alpha: 255,
     });
+  });
+
+  test('keeps styled colors exact and edges clean around a scaled center image', async () => {
+    // Opaque stripes in many colors, surrounded by transparent green pixels.
+    const width = 24;
+    const pixels = Buffer.alloc(width * width * 4);
+    for (let y = 0; y < width; y++) {
+      for (let x = 0; x < width; x++) {
+        const edge = Math.min(x, y, width - 1 - x, width - 1 - y) < 4;
+        const color = edge ? [0, 255, 0, 0] : [200 + y, 0, (y * 60) % 256, 255];
+        pixels.set(color, (y * width + x) * 4);
+      }
+    }
+    const logo = await sharp(pixels, {raw: {width, height: width, channels: 4}})
+      .png()
+      .toBuffer();
+    const gif = await readRaster(
+      qrcode('scaled logo')
+        .options({version: 6, errorCorrectionLevel: 'H'})
+        .render(
+          QRCodeGIFRenderer({
+            style: {
+              moduleSize: 8,
+              quietZone: 4,
+              foreground: '#123456',
+              background: '#ffffff00',
+              finder: finder({color: '#4c285e'}),
+              alignment: alignment({color: '#0b7a3b'}),
+            },
+            centerImage: rasterCenterImage(logo, {size: 0.4}),
+          }),
+        ),
+    );
+    const colors = new Map<string, number>();
+    const middle = gif.width / 2;
+    for (let y = 0; y < gif.height; y++) {
+      for (let x = 0; x < gif.width; x++) {
+        const {red, green, blue, alpha} = getRasterPixel(gif, x, y);
+        if (Math.max(Math.abs(x - middle), Math.abs(y - middle)) <= 72) {
+          // The edge fades to transparent without showing the hidden green.
+          expect(alpha === 0 || green! <= 2).toBe(true);
+        } else {
+          const color = [red, green, blue, alpha].join();
+          colors.set(color, (colors.get(color) ?? 0) + 1);
+        }
+      }
+    }
+    expect([...colors.keys()].sort()).toEqual(
+      ['0,0,0,0', '11,122,59,255', '18,52,86,255', '76,40,94,255'].sort(),
+    );
   });
 
   test.each([-1, 1.5, 257, Number.NaN])('rejects transparency threshold %s', (threshold) => {

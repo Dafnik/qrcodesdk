@@ -105,8 +105,8 @@ const png = qrcode('https://qrcodesdk.dev')
 | `layout.padding`         | `number`     | `1`      | Cleared border around the image, in modules               |
 | `layout.clearBackground` | `boolean`    | `true`   | Removes every module the image or its padding touches     |
 
-The image keeps its aspect ratio and is composited with alpha. It fits inside the configured square
-without cropping. The cutout follows the fitted image and its padding.
+The image keeps its aspect ratio, is scaled smoothly, and is composited with alpha. It fits inside the
+configured square without cropping. The cutout follows the fitted image and its padding.
 
 ## Constraints
 

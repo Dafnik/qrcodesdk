@@ -71,8 +71,8 @@ Output above 8192 × 8192 pixels (67,108,864 pixels) throws `QRCodeError` with c
 ## Format limits
 
 - **256 colors.** Images with more colors are reduced with median-cut quantization. This affects
-  photographic center images and anti-aliased edges between many colors. The most frequent colors,
-  such as the background and module colors, stay exact.
+  photographic center images, scaled center images with many colors, and anti-aliased edges between
+  many colors. The most frequent colors, such as the background and module colors, stay exact.
 - **Binary transparency.** Each pixel is fully transparent or opaque. Partially transparent pixels
   at or above the threshold become opaque, so anti-aliased edges over a transparent background look
   rough.

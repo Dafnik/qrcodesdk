@@ -169,6 +169,15 @@ const webp = builder.render(QRCodeWebPRenderer({centerImage}));
 `rasterCenterImage()` accepts PNG bytes and decodes them once. Reuse the result across renders and
 across the PNG, WebP, GIF, and JPEG renderers.
 
+The image is scaled smoothly to the size of the image box, also in the React Native image
+components:
+
+- **Larger sources** are averaged down, so fine lines and edges stay clean. Use a source that is at
+  least as large as the image box in pixels.
+- **Smaller sources** are smoothed when they are enlarged, as browsers do. To keep the hard edges of
+  pixel art, enlarge the PNG to the image box yourself.
+- **Sources with exactly the size** of the image box keep their pixels.
+
 The output format affects the image:
 
 - **PNG and WebP** keep soft transparent edges. Prefer them for logos.
