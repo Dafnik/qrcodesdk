@@ -6,7 +6,6 @@ import starlight from '@astrojs/starlight';
 import svelte from '@astrojs/svelte';
 import vue from '@astrojs/vue';
 import tailwindcss from '@tailwindcss/vite';
-import mermaidIntegration from 'astro-mermaid';
 import {defineConfig} from 'astro/config';
 import {createRequire} from 'node:module';
 import {dirname, join} from 'node:path';
@@ -85,7 +84,7 @@ export default defineConfig({
   markdown: {
     syntaxHighlight: {
       type: 'shiki',
-      excludeLangs: ['math', 'mermaid'],
+      excludeLangs: ['math'],
     },
     shikiConfig: {
       themes: {
@@ -109,33 +108,6 @@ export default defineConfig({
     plugins: [includeContentPlugin(), tailwindcss(), suppressAngularSourcemapWarnings()],
   },
   integrations: [
-    mermaidIntegration({
-      autoTheme: true,
-      enableLog: false,
-      mermaidConfig: {
-        xyChart: {
-          width: 760,
-          height: 340,
-          titleFontSize: 16,
-          titlePadding: 6,
-          plotReservedSpacePercent: 72,
-          xAxis: {
-            showTitle: false,
-            showTick: false,
-            showAxisLine: false,
-            labelFontSize: 13,
-            labelPadding: 8,
-          },
-          yAxis: {
-            showTitle: false,
-            tickLength: 3,
-            tickWidth: 1,
-            axisLineWidth: 1,
-            labelFontSize: 12,
-          },
-        },
-      },
-    }),
     starlight({
       customCss: ['./src/styles/global.css'],
       title: 'QRCodeSDK',
