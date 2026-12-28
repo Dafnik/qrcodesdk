@@ -45,12 +45,12 @@ the matrix is generated. See
 
 ### Unsupported QR features
 
-QRCodeSDK generates QR Code Model 2 symbols and, with `microQR()`, Micro QR symbols. It supports
-numeric, alphanumeric, UTF-8 octet, and opt-in [Kanji](#kanji-mode) payloads, with optional
-mixed-mode segmentation. It targets payloads in a single symbol and does not support:
+QRCodeSDK generates QR Code Model 2 symbols, Micro QR symbols with `microQR()`, and rectangular
+Micro QR (rMQR) symbols with `rMQR()`; see [Symbol type](#symbol-type). It supports numeric,
+alphanumeric, UTF-8 octet, and opt-in [Kanji](#kanji-mode) payloads, with optional mixed-mode
+segmentation. It targets payloads in a single symbol and does not support:
 
 - structured append, which splits one payload across several symbols;
-- rMQR (rectangular Micro QR) symbols;
 - GS1 data;
 - raw binary segments. Octet segments always contain the UTF-8 bytes of a string.
 
