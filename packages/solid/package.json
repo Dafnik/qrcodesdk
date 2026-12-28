@@ -2,7 +2,7 @@
   "name": "@qrcodesdk/solid",
   "type": "module",
   "version": "0.0.0",
-  "description": "@qrcodesdk/solid provides SolidJS components for rendering QR codes as SVG, images, and canvas elements.",
+  "description": "@qrcodesdk/solid provides SolidJS components for rendering QR codes as SVG, PNG, WebP, GIF, and JPEG images, or canvas elements.",
   "sideEffects": false,
   "private": false,
   "license": "MIT",

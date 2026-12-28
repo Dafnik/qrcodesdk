@@ -1,7 +1,7 @@
 {
   "name": "@qrcodesdk/angular",
   "version": "0.0.6",
-  "description": "@qrcodesdk/angular provides standalone Angular components for rendering QR codes as SVG, PNG-backed image elements, and canvas elements.",
+  "description": "@qrcodesdk/angular provides standalone Angular components for rendering QR codes as SVG, PNG, WebP, GIF, and JPEG images, or canvas elements.",
   "sideEffects": false,
   "private": false,
   "license": "MIT",
