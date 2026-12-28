@@ -3,6 +3,8 @@ export type RGBAImage = {
   readonly width: number;
   readonly height: number;
   readonly data: Uint8Array | Uint8ClampedArray;
+  /** RGBA bytes of the background and module colors, which encoders with a palette keep exact. */
+  readonly styleColors?: Uint8Array;
 };
 
 /**

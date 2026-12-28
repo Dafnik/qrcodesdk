@@ -4,6 +4,7 @@ import {QRCodeError} from '../error';
 import type {QRCodeCenterImageLayout} from '../types';
 import {blendPixel} from './blend';
 import {type DecodedImage, type Inflate, MAX_PNG_PIXELS, decodePNG, readPNGDimensions} from './png';
+import {scaleImage} from './scale';
 import type {RGBAImage} from './types';
 
 /** Clears the modules behind a raster center image and draws it into the rendered pixels. */
@@ -25,10 +26,18 @@ export function createRasterCenterImage(
 ): RasterCenterImageRenderer {
   const image = decodeImageSource(source, inflate);
   const {part, place} = createQRCodeCenterImagePlacement(layout, image.width / image.height);
+  let scaled = image;
   return {
     part,
     draw(target, drawing) {
-      compositeImage(target, image, place(drawing), drawing.moduleSize);
+      const {x, y, width, height} = fitPixels(place(drawing), drawing.moduleSize);
+      let fitted = scaled;
+      if (fitted.width !== width || fitted.height !== height) {
+        fitted = scaleImage(image, width, height);
+        // Kept for the next render, unless that takes more memory than the image itself.
+        if (fitted.data.length <= image.data.length) scaled = fitted;
+      }
+      compositeImage(target, fitted, x, y);
     },
   };
 }
@@ -70,39 +79,33 @@ function assertImageDimensions(width: number, height: number): void {
   }
 }
 
-/** Composites the fitted image into the output pixels. */
-function compositeImage(
-  target: RGBAImage,
-  source: DecodedImage,
-  box: QRCodeCenterImageBox,
-  moduleSize: number,
-): void {
+/** Rounds the image box to whole output pixels, keeping it centered. */
+function fitPixels(box: QRCodeCenterImageBox, moduleSize: number): QRCodeCenterImageBox {
   const fittedWidth = box.width * moduleSize;
   const fittedHeight = box.height * moduleSize;
   const width = Math.max(1, Math.round(fittedWidth));
   const height = Math.max(1, Math.round(fittedHeight));
-  const startX = Math.round(box.x * moduleSize + (fittedWidth - width) / 2);
-  const startY = Math.round(box.y * moduleSize + (fittedHeight - height) / 2);
-  for (let y = 0; y < height; y++) {
-    const targetY = startY + y;
-    if (targetY < 0 || targetY >= target.height) continue;
-    const sourceY = Math.min(source.height - 1, Math.floor((y * source.height) / height));
-    for (let x = 0; x < width; x++) {
-      const targetX = startX + x;
-      if (targetX < 0 || targetX >= target.width) continue;
-      const sourceX = Math.min(source.width - 1, Math.floor((x * source.width) / width));
-      const sourceIndex = (sourceY * source.width + sourceX) * 4;
-      blendPixel(
-        target,
-        targetY * target.width + targetX,
-        [
-          source.data[sourceIndex]!,
-          source.data[sourceIndex + 1]!,
-          source.data[sourceIndex + 2]!,
-          source.data[sourceIndex + 3]!,
-        ],
-        1,
-      );
+  return {
+    x: Math.round(box.x * moduleSize + (fittedWidth - width) / 2),
+    y: Math.round(box.y * moduleSize + (fittedHeight - height) / 2),
+    width,
+    height,
+  };
+}
+
+/** Composites the image into the output pixels, clipped to the output. */
+function compositeImage(
+  target: RGBAImage,
+  {width, height, data}: DecodedImage,
+  startX: number,
+  startY: number,
+): void {
+  const color: [number, number, number, number] = [0, 0, 0, 0];
+  for (let y = Math.max(0, -startY); y < Math.min(height, target.height - startY); y++) {
+    for (let x = Math.max(0, -startX); x < Math.min(width, target.width - startX); x++) {
+      const index = (y * width + x) * 4;
+      for (let channel = 0; channel < 4; channel++) color[channel] = data[index + channel]!;
+      blendPixel(target, (startY + y) * target.width + startX + x, color, 1);
     }
   }
 }
