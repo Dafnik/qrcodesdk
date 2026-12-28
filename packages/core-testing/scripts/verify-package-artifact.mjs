@@ -275,6 +275,7 @@ test('React publishes a client entry', onlyFor('@qrcodesdk/react'), async () => 
 const webFrameworkAdapters = Object.keys(sdkDependencyPolicy).filter((name) =>
   sdkDependencyPolicy[name].dependencies?.includes('@qrcodesdk/browser'),
 );
+const frameworkAdapters = [...webFrameworkAdapters, '@qrcodesdk/react-native'];
 // Source entry conventions: Angular's `public-api.ts`, SvelteKit's `lib/index.ts`, otherwise
 // `index.ts`. The root turbo.json lists the same paths as `test` inputs.
 const sourceEntryCandidates = ['src/public-api.ts', 'src/lib/index.ts', 'src/index.ts'];
@@ -428,6 +429,16 @@ test('packed package contains every declared entrypoint', async () => {
         data.includes('@repo/'),
         false,
         `${packageJson.name} must not refer to a private @repo package in ${name}`,
+      );
+    }
+
+    if (frameworkAdapters.includes(packageJson.name)) {
+      const sources = [...entries]
+        .filter(([name]) => name.endsWith('.map'))
+        .flatMap(([, {data}]) => JSON.parse(data.toString('utf8')).sources);
+      assert.ok(
+        sources.some((source) => source.endsWith('component-options/src/component-options.ts')),
+        `${packageJson.name} source maps must lead to the source of the shared component options`,
       );
     }
 

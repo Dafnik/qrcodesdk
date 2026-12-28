@@ -221,7 +221,7 @@ pnpm turbo run report:speed --filter=@repo/perf -- --against=main
   `@qrcodesdk/core/internal/webp`, and `@qrcodesdk/core/internal/zlib`. Their names start with `ɵ`, as [AGENTS.md](./AGENTS.md) requires.
   [`verify-package-artifact.mjs`](packages/core-testing/scripts/verify-package-artifact.mjs) checks
   the published entry points and the dependency policy between packages. It also fails when a
-  packed file refers to a private `@repo` package.
+  packed manifest, module, component, or declaration file refers to a private `@repo` package.
 - The framework adapters share `@repo/component-options` and ship it in their own artifacts. See
   [Shared component options](specs/shared-component-options.md).
 - Pack SDK packages with the arguments from [`sdk-packages.mjs`](scripts/sdk-packages.mjs), as
