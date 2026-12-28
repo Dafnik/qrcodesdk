@@ -9,7 +9,7 @@
     "build": "tsc --noEmit && vite build && vite build --ssr src/server.tsx --outDir dist-server && node prerender.mjs"
   },
   "dependencies": {
-    "solid-js": "1.9.20"
+    "solid-js": "1.9.21"
   },
   "devDependencies": {
     "@types/node": "24.19.2",
