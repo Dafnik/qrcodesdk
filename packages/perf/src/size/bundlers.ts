@@ -269,7 +269,6 @@ async function buildWithWebpack({appDir}: BuildRequest): Promise<BuildOutput> {
     devtool: false,
     performance: {hints: false},
     infrastructureLogging: {level: 'error'},
-    experiments: {topLevelAwait: true},
     output: {path: outDir, filename: '[name].js', chunkFilename: '[name].[contenthash].js'},
     plugins: [
       new webpack.DefinePlugin(
