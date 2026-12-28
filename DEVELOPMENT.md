@@ -293,6 +293,9 @@ tagged commit. The latest push run on `main` counts; pull request runs do not. T
   also be pushed by hand. If it refuses a tag that is already pushed, get the check to pass and rerun the release
   workflow.
 
+The GitHub release notes are the section of the released version in the package's `CHANGELOG.md`.
+The release workflow fails before publishing when that section is missing or empty.
+
 What to do when the check did not succeed:
 
 - **Cancelled:** a newer push to `main` cancels the Development run of the previous commit. Rerun it
