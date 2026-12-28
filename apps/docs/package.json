@@ -15,10 +15,10 @@
     "clean": "rm -rf .turbo dist .astro"
   },
   "dependencies": {
-    "@angular/cdk": "catalog:",
+    "@angular/cdk": "22.3.0",
     "@angular/common": "catalog:",
     "@angular/core": "catalog:",
-    "@angular/forms": "catalog:",
+    "@angular/forms": "22.3.0",
     "@angular/platform-browser": "catalog:",
     "@angular/platform-server": "catalog:",
     "@astrojs/react": "6.0.6",
@@ -76,7 +76,7 @@
     "@angular/build": "catalog:",
     "@angular/compiler": "catalog:",
     "@angular/compiler-cli": "catalog:",
-    "@angular/language-service": "catalog:",
+    "@angular/language-service": "22.3.0",
     "@astrojs/starlight": "0.43.2",
     "@repo/perf": "workspace:*",
     "@spartan-ng/cli": "1.11.0",

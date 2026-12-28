@@ -71,7 +71,7 @@
   "devDependencies": {
     "@angular/animations": "catalog:",
     "@angular/build": "catalog:",
-    "@angular/cli": "catalog:",
+    "@angular/cli": "22.3.0",
     "@angular/common": "catalog:",
     "@angular/compiler": "catalog:",
     "@angular/compiler-cli": "catalog:",
