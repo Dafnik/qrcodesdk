@@ -1,9 +1,14 @@
 import * as core from '@qrcodesdk/core';
+import * as errorApi from '@qrcodesdk/core/error';
 import {kanji} from '@qrcodesdk/core/kanji';
 import * as matrixApi from '@qrcodesdk/core/matrix';
+import {microQR} from '@qrcodesdk/core/micro';
 import * as payload from '@qrcodesdk/core/payload';
+import {rMQR} from '@qrcodesdk/core/rmqr';
 import {automaticSegmenter} from '@qrcodesdk/core/segmenter';
 import * as style from '@qrcodesdk/core/style';
+import * as svgApi from '@qrcodesdk/core/svg';
+import * as textApi from '@qrcodesdk/core/text';
 
 const EXPECTED_MATRIX_SIZE = 29;
 const EXPECTED_MATRIX_CHECKSUM = 321386907;
@@ -54,6 +59,17 @@ globalThis.console.log('Testing the installed @qrcodesdk/core package');
 
 assert(matrixApi.qrcode === core.qrcode, 'Expected the matrix entry to export the shared builder');
 logSuccess('matrix entry exposes the shared builder');
+
+for (const [entry, exportName] of [
+  [errorApi, 'QRCodeError'],
+  [svgApi, 'QRCodeSVGRenderer'],
+  [svgApi, 'svgCenterImage'],
+  [textApi, 'QRCodeTextRenderer'],
+]) {
+  assert(typeof entry[exportName] === 'function', `Expected subpath export ${exportName}`);
+  assert(entry[exportName] === core[exportName], `Expected a shared ${exportName}`);
+}
+logSuccess('error, svg, and text entries expose the shared error and renderers');
 
 for (const exportName of ['qrcode', 'QRCodeSVGRenderer', 'QRCodeTextRenderer', 'svgCenterImage']) {
   assert(typeof core[exportName] === 'function', `Expected Core export ${exportName}`);
@@ -149,6 +165,20 @@ assert(
   'Expected Kanji segments from the automatic segmenter',
 );
 logSuccess('Kanji mode works with the opt-in Kanji table');
+
+// The checksums belong to the segno and zint reference symbols in packages/core/tests.
+for (const [name, symbol, symbolPayload, width, height, checksum] of [
+  ['Micro QR', microQR(), '01234567', 13, 13, 3669562828],
+  ['rMQR', rMQR(), '0741852963074', 27, 11, 944396428],
+]) {
+  const symbolMatrix = core.qrcode(symbolPayload).options({symbol}).matrix();
+  assert(
+    symbolMatrix.width === width && symbolMatrix.height === height,
+    `Expected a ${width}×${height} ${name} matrix`,
+  );
+  assert(matrixChecksum(symbolMatrix) === checksum, `Expected ${name} matrix checksum ${checksum}`);
+  logSuccess(`${name} entry creates the expected ${width}×${height} matrix and checksum`);
+}
 
 const contact = payload.vcardPayload({formattedName: 'Zoë 日本語', note: 'First\nSecond'});
 const calendar = payload.calendarPayload({
