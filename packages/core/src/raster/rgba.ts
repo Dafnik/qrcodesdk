@@ -45,9 +45,10 @@ export function createRGBARenderer(
       );
     }
     const canvas: Canvas = {pixels: new Int32Array(width * height), width, height};
-    const image: RenderedRGBAImage = {width, height, data: new Uint8Array(canvas.pixels.buffer)};
     // The image starts transparent, so the background is copied rather than blended.
-    canvas.pixels.fill(packColor(parseQRCodeColor(drawing.background)));
+    const background = packColor(parseQRCodeColor(drawing.background));
+    canvas.pixels.fill(background);
+    const styleColors = [background];
 
     // Coverage from 0 upward, which the composite step clears again.
     let coverage: Float32Array | undefined;
@@ -58,6 +59,7 @@ export function createRGBARenderer(
         packed: packColor(color),
         blend: createBlender(color),
       };
+      styleColors.push(paint.blend(background, 1));
       // Whole pixels are filled directly. Each color layer is composited once, including where
       // adjacent pieces share a partially covered pixel.
       if (layer.tiles.length === 0 && !layer.fractional) {
@@ -69,6 +71,12 @@ export function createRGBARenderer(
       composite(canvas, coverage, top, bottom, paint);
     }
 
+    const image: RenderedRGBAImage = {
+      width,
+      height,
+      data: new Uint8Array(canvas.pixels.buffer),
+      styleColors: new Uint8Array(Int32Array.from(styleColors).buffer),
+    };
     centerImage?.draw(image, drawing);
     return image;
   };

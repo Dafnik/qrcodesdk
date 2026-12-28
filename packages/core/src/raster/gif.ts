@@ -10,7 +10,7 @@ export type GIFEncodeOptions = {
 
 type ColorCount = [color: number, count: number];
 
-// The most frequent colors, such as the background and module colors, keep their exact values.
+// The most frequent colors keep their exact values, in addition to the background and module colors.
 const EXACT_COLORS = 16;
 const MAX_CODE = 4096;
 // The shifts of the red, green, and blue channels of a color.
@@ -34,7 +34,7 @@ export function createGIFEncoder(options?: GIFOutputOptions): (image: RGBAImage)
  * transparent at the alpha threshold.
  */
 export function encodeGIF(
-  {width, height, data}: RGBAImage,
+  {width, height, data, styleColors = new Uint8Array(0)}: RGBAImage,
   options?: GIFEncodeOptions,
 ): Uint8Array {
   assertRasterDimensions('GIF', width, height, 65_535);
@@ -64,7 +64,8 @@ export function encodeGIF(
 
   // The transparent pixels take one of the 256 colors.
   const colorLimit = transparent ? 255 : 256;
-  const palette = counts.size <= colorLimit ? [...counts.keys()] : quantize(counts, colorLimit);
+  const palette =
+    counts.size <= colorLimit ? [...counts.keys()] : quantize(counts, colorLimit, styleColors);
   const indexOf = new Map(palette.map((color, index) => [color, index]));
   const transparentIndex = palette.length;
   const tableBits = Math.max(1, Math.ceil(Math.log2(palette.length + (transparent ? 1 : 0))));
@@ -130,13 +131,26 @@ export function resolveGIFTransparencyThreshold(value: number | undefined): numb
 type Box = readonly [colors: ColorCount[], shift: number, range: number];
 
 /**
- * Reduces more than `limit` colors to `limit`: the most frequent colors keep their values, and the
- * others are split into boxes with median cut, which are replaced by their weighted average colors.
+ * Reduces more than `limit` colors to `limit`: the most frequent colors and the style colors keep
+ * their values, and the others are split into boxes with median cut, which are replaced by their
+ * weighted average colors.
  */
-function quantize(counts: Map<number, number>, limit: number): number[] {
+function quantize(counts: Map<number, number>, limit: number, styleColors: Uint8Array): number[] {
+  const kept = new Set<number>();
+  for (let index = 0; index < styleColors.length; index += 4) {
+    kept.add(
+      (styleColors[index]! << 16) | (styleColors[index + 1]! << 8) | styleColors[index + 2]!,
+    );
+  }
+  const exact: number[] = [];
+  const others: ColorCount[] = [];
   const sorted = [...counts].sort((left, right) => right[1] - left[1]);
-  const boxes = [describeBox(sorted.slice(EXACT_COLORS))];
-  while (boxes.length < limit - EXACT_COLORS) {
+  sorted.forEach((entry, index) => {
+    if (index < EXACT_COLORS || kept.has(entry[0])) exact.push(entry[0]);
+    else others.push(entry);
+  });
+  const boxes = [describeBox(others)];
+  while (boxes.length < limit - exact.length) {
     let selected = -1;
     for (let index = 0; index < boxes.length; index++) {
       if (boxes[index]![2] > (boxes[selected]?.[2] ?? 0)) selected = index;
@@ -158,7 +172,7 @@ function quantize(counts: Map<number, number>, limit: number): number[] {
     );
   }
   return [
-    ...sorted.slice(0, EXACT_COLORS).map(([color]) => color),
+    ...exact,
     ...boxes.map(([boxColors]) => {
       let average = 0;
       for (const shift of CHANNEL_SHIFTS) {

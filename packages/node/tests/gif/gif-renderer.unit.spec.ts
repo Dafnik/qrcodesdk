@@ -74,7 +74,59 @@ describe('QRCodeGIFRenderer', () => {
     });
   });
 
-  test('keeps styled colors exact and edges clean around a scaled center image', async () => {
+  test('keeps every style color exact when a scaled center image fills the palette', async () => {
+    // More large flat areas than exact palette colors, which smoothing blends into thousands.
+    const width = 24;
+    const pixels = Buffer.alloc(width * width * 4);
+    for (let y = 0; y < width; y++) {
+      for (let x = 0; x < width; x++) {
+        const area = Math.floor(x / 6) + 4 * Math.floor(y / 6);
+        const color = x % 6 === 2 && y % 6 === 2 ? 37 * x + y : area;
+        const rgba = [(color * 71) % 256, (color * 113) % 256, (color * 43) % 256, 255];
+        pixels.set(rgba, (y * width + x) * 4);
+      }
+    }
+    const logo = await sharp(pixels, {raw: {width, height: width, channels: 4}})
+      .png()
+      .toBuffer();
+    const builder = qrcode('style colors').options({version: 6, errorCorrectionLevel: 'H'});
+    const options = {
+      style: {
+        moduleSize: 12,
+        quietZone: 4,
+        // Blends with the background to 80, 80, 80.
+        foreground: '#00000080' as const,
+        background: '#a0a0a0' as const,
+        alignment: alignment({color: '#8af896'}),
+      },
+      centerImage: rasterCenterImage(logo, {size: 0.6}),
+    };
+    const png = await readRaster(builder.render(QRCodePNGRenderer(options)));
+    const gif = await readRaster(builder.render(QRCodeGIFRenderer(options)));
+    const count = ({data}: typeof png) => {
+      const colors = new Set<number>();
+      for (let index = 0; index < data.length; index += 4) colors.add(data.readUInt32BE(index));
+      return colors.size;
+    };
+    expect(count(png)).toBeGreaterThan(1000);
+    expect(count(gif)).toBeLessThanOrEqual(256);
+
+    const colors = new Set<string>();
+    const middle = png.width / 2;
+    for (let y = 0; y < png.height; y++) {
+      for (let x = 0; x < png.width; x++) {
+        if (Math.max(Math.abs(x - middle), Math.abs(y - middle)) <= 0.3 * 41 * 12 + 1) continue;
+        const color = getRasterPixel(png, x, y);
+        colors.add([color.red, color.green, color.blue].join());
+        if (Object.values(getRasterPixel(gif, x, y)).join() !== Object.values(color).join()) {
+          expect(getRasterPixel(gif, x, y)).toEqual(color);
+        }
+      }
+    }
+    expect([...colors].sort()).toEqual(['138,248,150', '160,160,160', '80,80,80']);
+  });
+
+  test('keeps the edges of a scaled center image free of hidden colors', async () => {
     // Opaque stripes in many colors, surrounded by transparent green pixels.
     const width = 24;
     const pixels = Buffer.alloc(width * width * 4);
