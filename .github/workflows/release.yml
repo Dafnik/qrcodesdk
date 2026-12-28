@@ -99,7 +99,9 @@ jobs:
         run: |
           pack_dir="$RUNNER_TEMP/npm-package"
           mkdir -p "$pack_dir"
-          pnpm -C '${{ steps.package.outputs.dir }}' pack --pack-destination "$pack_dir"
+          pnpm -C '${{ steps.package.outputs.dir }}' pack \
+            --config.pnpmfile="$GITHUB_WORKSPACE/scripts/pack-hooks.mjs" \
+            --pack-destination "$pack_dir"
 
           mapfile -t tarballs < <(find "$pack_dir" -maxdepth 1 -type f -name '*.tgz')
           if [ "${#tarballs[@]}" -ne 1 ]; then

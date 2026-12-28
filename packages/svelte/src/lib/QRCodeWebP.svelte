@@ -1,8 +1,9 @@
 <script lang="ts">
+  import {createQRCodeOptionsSplitter} from '@repo/component-options';
+
   import {QRCodeDownloadImageRenderer} from '@qrcodesdk/browser/download';
   import {type QRCodeWebPImageOptions, QRCodeWebPImageRenderer} from '@qrcodesdk/browser/webp';
   import {qrcode} from '@qrcodesdk/core';
-  import {ɵcreateQRCodeOptionsSplitter as createQRCodeOptionsSplitter} from '@qrcodesdk/core/internal';
 
   import {Failure, attempt, unwrap} from './attempt.js';
   import type {QRCodeWebPProps} from './types.js';

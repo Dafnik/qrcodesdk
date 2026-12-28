@@ -81,6 +81,7 @@
     "@qrcodesdk/core": "workspace:*"
   },
   "devDependencies": {
+    "@repo/component-options": "workspace:*",
     "@repo/core-testing": "workspace:*",
     "@repo/typescript-config": "workspace:*",
     "@testing-library/react": "catalog:",

@@ -11,6 +11,7 @@ import {promisify} from 'node:util';
 import {gunzipSync} from 'node:zlib';
 
 import {
+  PACK_ARGUMENTS,
   SDK_SCOPE,
   WORKSPACE_ROOT,
   readSdkPackageDirectories,
@@ -123,7 +124,6 @@ test(
     for (const name of [
       'ɵcreateCenterImageStore',
       'ɵcreateQRCodeCenterImagePlacement',
-      'ɵcreateQRCodeOptionsSplitter',
       'ɵcreateQRCodeStyler',
       'ɵresolveStoredCenterImage',
       'ɵtoQRCodePathData',
@@ -413,13 +413,23 @@ test('packed package contains every declared entrypoint', async () => {
   const tarballPath = path.join(packDirectory, 'package.tgz');
 
   try {
-    await execFile('pnpm', ['pack', '--out', tarballPath], {cwd: packageDirectory});
+    await execFile('pnpm', [...PACK_ARGUMENTS, '--out', tarballPath], {cwd: packageDirectory});
 
     const entries = readTarEntries(await readFile(tarballPath));
     const packageJsonEntry = entries.get('package/package.json');
     assert.ok(packageJsonEntry, 'Packed artifact must contain package/package.json');
 
     const packageJson = JSON.parse(packageJsonEntry.data.toString('utf8'));
+
+    // Private workspace packages are not on npm. Source maps may still quote imports of them.
+    for (const [name, {data}] of entries) {
+      if (name !== 'package/package.json' && !/\.(?:[cm]?[jt]sx?|svelte)$/u.test(name)) continue;
+      assert.equal(
+        data.includes('@repo/'),
+        false,
+        `${packageJson.name} must not refer to a private @repo package in ${name}`,
+      );
+    }
 
     if (packageJson.bin === undefined) {
       const exportTargets = collectStringTargets(packageJson.exports);

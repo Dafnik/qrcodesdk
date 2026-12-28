@@ -667,6 +667,9 @@ importers:
       '@angular/platform-server':
         specifier: 'catalog:'
         version: 22.3.4(@angular/common@22.3.4(@angular/core@22.3.4(@angular/compiler@22.3.4)(rxjs@7.8.2))(rxjs@7.8.2))(@angular/compiler@22.3.4)(@angular/core@22.3.4(@angular/compiler@22.3.4)(rxjs@7.8.2))(@angular/platform-browser@22.3.4(@angular/animations@22.3.4(@angular/core@22.3.4(@angular/compiler@22.3.4)(rxjs@7.8.2)))(@angular/common@22.3.4(@angular/core@22.3.4(@angular/compiler@22.3.4)(rxjs@7.8.2))(rxjs@7.8.2))(@angular/core@22.3.4(@angular/compiler@22.3.4)(rxjs@7.8.2)))(rxjs@7.8.2)
+      '@repo/component-options':
+        specifier: workspace:*
+        version: link:../component-options
       '@repo/core-testing':
         specifier: workspace:*
         version: link:../core-testing
@@ -741,6 +744,22 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 25.9.13
+      typescript:
+        specifier: 'catalog:'
+        version: 7.0.2
+      vite-plus:
+        specifier: 'catalog:'
+        version: 1.12.0(@astrojs/compiler-rs@0.6.0(@typescript-eslint/types@8.74.0))(@types/node@25.9.13)(@vitest/browser-playwright@5.1.2)(@vitest/browser-preview@5.1.2)(@vitest/browser@5.1.2)(@vitest/coverage-v8@5.1.2)(@vitest/ui@5.1.2)(@voidzero-dev/vite-plus-core@8.4.5000(@types/node@25.9.13)(esbuild@0.28.2)(jiti@2.7.0)(sass-embedded@1.108.2)(sass@1.108.2)(terser@5.51.4)(typescript@7.0.2)(yaml@2.9.1))(esbuild@0.28.2)(jiti@2.7.0)(jsdom@31.3.0)(playwright@1.66.1)(sass-embedded@1.108.2)(sass@1.108.2)(svelte@5.63.0(@typescript-eslint/types@8.74.0))(terser@5.51.4)(typescript@7.0.2)(vitest@5.1.2)(yaml@2.9.1)
+
+  packages/component-options:
+    dependencies:
+      '@qrcodesdk/core':
+        specifier: workspace:*
+        version: link:../core
+    devDependencies:
+      '@repo/typescript-config':
+        specifier: workspace:*
+        version: link:../typescript-config
       typescript:
         specifier: 'catalog:'
         version: 7.0.2
@@ -932,6 +951,9 @@ importers:
         specifier: workspace:*
         version: link:../core
     devDependencies:
+      '@repo/component-options':
+        specifier: workspace:*
+        version: link:../component-options
       '@repo/core-testing':
         specifier: workspace:*
         version: link:../core-testing
@@ -972,6 +994,9 @@ importers:
         specifier: workspace:*
         version: link:../core
     devDependencies:
+      '@repo/component-options':
+        specifier: workspace:*
+        version: link:../component-options
       '@repo/core-testing':
         specifier: workspace:*
         version: link:../core-testing
@@ -1018,6 +1043,9 @@ importers:
         specifier: workspace:*
         version: link:../core
     devDependencies:
+      '@repo/component-options':
+        specifier: workspace:*
+        version: link:../component-options
       '@repo/core-testing':
         specifier: workspace:*
         version: link:../core-testing
@@ -1052,6 +1080,9 @@ importers:
         specifier: workspace:*
         version: link:../core
     devDependencies:
+      '@repo/component-options':
+        specifier: workspace:*
+        version: link:../component-options
       '@repo/core-testing':
         specifier: workspace:*
         version: link:../core-testing
@@ -1106,6 +1137,9 @@ importers:
         specifier: workspace:*
         version: link:../core
     devDependencies:
+      '@repo/component-options':
+        specifier: workspace:*
+        version: link:../component-options
       '@repo/core-testing':
         specifier: workspace:*
         version: link:../core-testing

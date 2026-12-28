@@ -12,7 +12,7 @@ always the current code. [Known gaps](#known-gaps) lists the difference.
 | [Output](./output.md)                                     | Renderers, image encoders, accessibility                                  |
 | [Framework adapters](./framework-adapters.md)             | Component API, updates, errors, adding a framework                        |
 | [Framework installation](./framework-installation.md)     | Adapter-only installs, server rendering, React Server Components          |
-| [Shared component options](./shared-component-options.md) | Moving option handling out of Core                                        |
+| [Shared component options](./shared-component-options.md) | How adapters share and ship option handling                               |
 | [CLI](./cli.md)                                           | Purpose, defaults, and script behavior of `qrc`                           |
 | [Testing](./testing.md)                                   | Proof each change needs, size and speed                                   |
 | [Documentation](./documentation.md)                       | Where each kind of information lives                                      |
@@ -30,7 +30,6 @@ Each gap gets its own PR, which also removes its row.
 | The matrix and its arrays are frozen at runtime. They should be readonly in types only.                                                 | [Generation](./generation.md#builder-and-matrix)                              |
 | Core checks `mode`, `eci`, `version`, `mask`, and `errorCorrectionLevel` at runtime, although the types cover them. See the note below. | [Generation](./generation.md#validation)                                      |
 | The builder checks at runtime that a payload is a string or a number, although the types cover it. See the note below.                  | [Generation](./generation.md#validation)                                      |
-| The component options splitter lives in Core instead of `@repo/component-options`.                                                      | [Shared component options](./shared-component-options.md)                     |
 | `@qrcodesdk/react/style` does not exist, so Next.js Server Components need a direct Core install.                                       | [Framework installation](./framework-installation.md#react-server-components) |
 | SDK packages pin each other to exact versions.                                                                                          | [Independent releases](./independent-releases.md#dependency-ranges)           |
 

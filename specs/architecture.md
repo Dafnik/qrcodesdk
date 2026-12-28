@@ -11,7 +11,9 @@
 | `@qrcodesdk/angular`, `react`, `solid`, `svelte`, `vue` | Web components                                          | Core, Browser |
 | `@qrcodesdk/react-native`                               | Native SVG and image components                         | Core          |
 
-Private packages: `@repo/core-testing` holds shared fixtures, decoders, and the package verifier.
+Private packages: `@repo/component-options` holds the
+[option handling](./shared-component-options.md) that every framework adapter ships in its own
+artifact. `@repo/core-testing` holds shared fixtures, decoders, and the package verifier.
 `@repo/perf` measures size and speed. `apps/docs` is the website and `apps/native-example` runs on
 simulators.
 

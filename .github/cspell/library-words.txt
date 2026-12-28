@@ -52,3 +52,5 @@ fontsource
 solidjs
 prerender
 emnapi
+pnpmfile
+postbuild

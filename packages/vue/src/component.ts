@@ -1,3 +1,4 @@
+import {createQRCodeOptionsSplitter} from '@repo/component-options';
 import {type PropType, type Ref, computed, watchPostEffect} from 'vue';
 
 import {
@@ -6,7 +7,6 @@ import {
   type QRCodeRenderer,
   qrcode,
 } from '@qrcodesdk/core';
-import {ɵcreateQRCodeOptionsSplitter as createQRCodeOptionsSplitter} from '@qrcodesdk/core/internal';
 
 import {attempt} from './attempt';
 

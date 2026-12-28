@@ -10,13 +10,14 @@ import {
   input,
 } from '@angular/core';
 
+import {createQRCodeOptionsSplitter} from '@repo/component-options';
+
 import {
   type QRCodeMatrixOptions,
   type QRCodePayload,
   type QRCodeRenderer,
   qrcode,
 } from '@qrcodesdk/core';
-import {ɵcreateQRCodeOptionsSplitter as createQRCodeOptionsSplitter} from '@qrcodesdk/core/internal';
 
 /**
  * Shared by every component: the inputs, and the QR code builder and renderer created from them.

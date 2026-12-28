@@ -10,7 +10,6 @@ export type {
   QRCodeDrawing as ɵQRCodeDrawing,
   QRCodeStylePart as ɵQRCodeStylePart,
 } from './drawing/types';
-export {createQRCodeOptionsSplitter as ɵcreateQRCodeOptionsSplitter} from './component-options';
 export {
   resolveQRCodeTextStyle as ɵresolveQRCodeTextStyle,
   resolveQuietZone as ɵresolveQuietZone,

@@ -48,7 +48,7 @@
   "scripts": {
     "ng": "ng",
     "build": "ng build",
-    "postbuild": "cp ../../LICENSE dist/angular",
+    "postbuild": "cp ../../LICENSE dist/angular && node ../component-options/scripts/copy-into-dist.mjs dist/angular/fesm2022",
     "watch": "ng build --watch --configuration development",
     "test": "ng test --watch false && node ../core-testing/scripts/verify-package-artifact.mjs",
     "test:coverage:raw": "ng test --coverage --watch false",
@@ -81,6 +81,7 @@
     "@angular-eslint/template-parser": "22.9.0",
     "@angular/platform-browser": "catalog:",
     "@angular/platform-server": "catalog:",
+    "@repo/component-options": "workspace:*",
     "@repo/core-testing": "workspace:*",
     "@repo/typescript-config": "workspace:*",
     "eslint": "catalog:",

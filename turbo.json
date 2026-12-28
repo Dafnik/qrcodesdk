@@ -75,6 +75,7 @@
         "$TURBO_ROOT$/packages/*/src/lib/index.ts",
         "$TURBO_ROOT$/packages/*/src/public-api.ts",
         "$TURBO_ROOT$/packages/core-testing/scripts/verify-package-artifact.mjs",
+        "$TURBO_ROOT$/scripts/pack-hooks.mjs",
         "$TURBO_ROOT$/scripts/sdk-packages.mjs",
         "$TURBO_ROOT$/scripts/vitest-reporters.mjs"
       ]
