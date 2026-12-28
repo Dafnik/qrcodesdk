@@ -1,39 +1,95 @@
-## Project intent
+# Working on QRCodeSDK
 
-Read the [project specs](./specs/README.md) before changing public behavior, framework APIs,
-package boundaries, or release policy. Use [CONTEXT.md](./CONTEXT.md) for shared terminology.
+## What this project is
 
-## Development
+One modern, simple, framework-agnostic QR code library that does it all: every QR symbol type, every
+common output format, and full styling, through one typed API. No other library in the ecosystem
+offers that. Every change should bring the project closer to it.
 
-You (the Agent) can make breaking changes. The project is currently in active development.
+Read [product scope](./specs/product.md) before your first change. It takes two minutes and explains
+what the project will and will not do.
 
-Run all tasks and commands through Turbo from the workspace root so that dependencies are built in
-the correct order:
+## Priorities
 
-For example:
+When goals conflict, the higher one wins:
 
-```
-pnpm turbo run build
-pnpm turbo run check-types
-pnpm turbo run start
-```
+1. Correct, scannable output
+2. A simple, consistent API
+3. Bundle size
+4. No third-party runtime dependencies
+5. Speed
 
-```
-pnpm turbo run build --filter=docs
-pnpm turbo run check-types --filter=docs
-pnpm turbo run start --filter=docs
-```
+Backwards compatibility does not matter until `1.0`. You can make breaking changes.
 
----
+**Do not trade size for speed, or speed for size.** Making code slower to save bytes, or bigger to
+save microseconds, is not an improvement. Measure both, and if one gets worse, show both numbers and
+ask. See [performance claims](./specs/testing.md#size-and-speed).
 
-All types and utilities that are only exported to be used by another @qrcodesdk library
-(and are there not used for public consumption (function properties, return types)) should start with a `ɵ` prefix.
+## Read before you change
 
-If a dependency is only used once (in one package), only add it there instead of adding it to both (the catalog & the package's package.json).
+| You are changing                                            | Read                                                                                                      |
+| ----------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| Package boundaries, exports, dependencies, errors           | [Architecture](./specs/architecture.md)                                                                   |
+| Payloads, modes, symbols, the builder, validation           | [Generation](./specs/generation.md)                                                                       |
+| Colors, shapes, finder and alignment styles, center images  | [Styling](./specs/styling.md)                                                                             |
+| Renderers, image encoders, accessibility                    | [Output](./specs/output.md)                                                                               |
+| Angular, React, React Native, Solid, Svelte, or Vue package | [Framework adapters](./specs/framework-adapters.md) and [installation](./specs/framework-installation.md) |
+| The `qrc` command                                           | [CLI](./specs/cli.md)                                                                                     |
+| Tests, snapshots, performance                               | [Testing](./specs/testing.md)                                                                             |
+| Docs pages, READMEs, specs, decision records                | [Documentation](./specs/documentation.md)                                                                 |
+| Versions, dependency ranges, releases                       | [Independent releases](./specs/independent-releases.md)                                                   |
 
-Never create changesets! This is the work of a human.
+[CONTEXT.md](./CONTEXT.md) defines the project's terms. [docs/adr](./docs/adr) explains why the
+surprising decisions were made. [DEVELOPMENT.md](./DEVELOPMENT.md) covers commands and tooling.
 
-Also, checkout [DEVELOPMENT.md](./DEVELOPMENT.md)
+Specs describe the target. [Known gaps](./specs/README.md#known-gaps) lists where the code is not
+there yet. If the code and a spec disagree and the gap is not listed, stop and report it. If you
+change something a spec describes, update the spec in the same PR.
+
+## Ask first
+
+Do not do any of these unless the user asked for it or agreed:
+
+- Add a runtime dependency
+- Add a public export or entry point
+- Change a default
+- Drop a supported framework or runtime version
+- Update snapshots to make a failing test pass
+- Make code slower to make it smaller, or bigger to make it faster
+
+Never create changesets, merge, push release tags, or commit to `main`. Those are the work of a
+human. You may commit to a branch. Push or open a PR only when asked.
+
+## Common mistakes
+
+- **Duplicating a helper.** Search `packages/core/src` and the package you are in before writing one.
+- **Checking what the types already guarantee.** See [validation](./specs/generation.md#validation).
+- **Writing long docs.** Cut anything the reader does not need to act.
+- **Optimizing one number.** See [Priorities](#priorities).
+
+## Conventions
+
+- Run all tasks through Turbo from the workspace root, so dependencies build in the right order:
+
+  ```sh
+  pnpm turbo run check
+  pnpm turbo run test --filter=@qrcodesdk/core
+  ```
+
+- Types and utilities that are exported only for another `@qrcodesdk` package, and are not part of a
+  public signature, start with `ɵ`.
+- A dependency used by one package goes in that package only. The catalog is for dependencies that
+  several packages share.
+
+## Done means
+
+- `pnpm turbo run check` passes.
+- The change has the [proof its type requires](./specs/testing.md#required-proof).
+- The docs page and spec for changed behavior are updated.
+- You said which checks you ran and which you could not run. Never imply that a check passed.
+
+PR descriptions state the cause, the change, and the tests that ran. Credit the model that did the
+work.
 
 <!-- BEGIN:turborepo-agent-rules -->
 

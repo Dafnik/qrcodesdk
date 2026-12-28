@@ -16,6 +16,18 @@ can reach framework parity through successive independent releases. See the
 - React can raise its Core minimum to `1.3.0` when it starts using a feature added in that
   release. Vue can continue to support Core `1.0.0`.
 
+## The path to 1.0
+
+`1.0` means the public contract is right and can be kept, not that every feature exists. No new
+features are required and there is no fixed date. These come first:
+
+1. [Shared component options](./shared-component-options.md) move out of Core.
+2. The server-safe [`@qrcodesdk/react/style`](./framework-installation.md#react-server-components)
+   entry point exists.
+3. SDK packages use compatible [ranges](#dependency-ranges) instead of exact pins.
+4. The matrix is no longer frozen, and the runtime checks that repeat the types are gone. See
+   [Known gaps](./README.md#known-gaps).
+
 ## Generated artifacts
 
 Stable releases preserve documented API and output behavior within a major version. Generated

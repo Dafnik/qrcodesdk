@@ -1,61 +1,71 @@
 # Generation contract
 
-## Product scope
+## Payloads
 
-QRCodeSDK gives JavaScript applications a unified TypeScript API for preparing payloads, generating
-QR code matrices, and rendering them for the target runtime. Its primary use is encoding text or a
-non-negative safe integer into a single symbol. Standard QR is the default. Micro QR and rMQR are
-opt-in.
+A payload is a string or a non-negative safe integer that goes into one symbol. The empty string and
+`0` are valid.
 
-Add [payload helpers](../CONTEXT.md#language) for open formats with a stable specification or a
-documented stable convention that major scanners implement. A helper serializes fields into text.
-Applications can pass their own text directly to the builder. Raw binary segments, structured
-append, and GS1 require separate scope decisions.
+[Payload helpers](../CONTEXT.md#language) turn fields into a payload string. They are plain functions
+in `@qrcodesdk/core/payload`, not builder methods, so the builder does not grow with every format.
+Add a helper only for an open format with a stable specification, or a documented convention that
+major scanners implement.
 
-Decoding caller-prepared image data is a possible future capability that needs its own spec.
-Camera capture, scanning UI, and hosted services such as managed redirects and scan analytics are
-outside the project scope.
+## Encoding
 
-## Shared API and package boundaries
+- **Mode.** `auto` encodes the whole payload in the one mode that fits best. Splitting it into mixed
+  segments makes smaller codes but needs the opt-in `automaticSegmenter`.
+- **Kanji.** Needs the opt-in Shift JIS table. It accepts only characters that decode back unchanged.
+- **Text.** Everything else is encoded as UTF-8. The UTF-8 marker (ECI) is off by default. See
+  [ADR 0045](../docs/adr/0045-keep-the-utf-8-marker-opt-in.md).
+- **Error correction.** Defaults to `M`. The SDK never raises it on its own, not even for a center
+  image.
 
-- Agree on the meaning and behavior of a shared option before the first adapter publishes it.
-  Follow framework conventions for how applications supply options. Adapters can ship equivalent
-  capabilities on their own schedules.
-- Keep published Core free of runtime dependencies. Core uses a runtime-neutral implementation
-  for encoding and for SVG and text output. Browser, Node, and framework packages handle their
-  platform-specific APIs.
-- Keep optional features out of bundles that leave them unused. In particular, verify that a
-  standard QR with SVG production bundle excludes Micro QR, rMQR, and the Kanji table. Convenience
-  exports are fine when the existing [bundle inclusion checks](../packages/perf/README.md) confirm
-  the same isolation.
+## Symbols
+
+Standard QR is the default. Micro QR and rMQR are selected with the `symbol` matrix option. A symbol
+owns its version and mask, so the standard options for those, the segmenter, and ECI do not apply.
+
+- The smallest symbol that fits is used unless a version is pinned.
+- Micro QR M1 only detects errors, so it is used only when requested.
+- `microQR({fallback: true})` returns a standard QR code when no Micro QR code fits. Without it, the
+  payload is rejected. The SDK never switches symbol types silently.
+
+## Builder and matrix
+
+The builder is immutable. Changing the payload or options returns a new builder. Each builder
+generates its matrix on first use and reuses it for every output, so rendering SVG and PNG from one
+builder encodes once.
+
+The matrix is a flat row-major array of modules plus an equally sized array of module roles. All
+matrices of one version share their roles array.
+
+The matrix is readonly in its types and is not frozen at runtime. Freezing costs about 3% of the
+time to generate a large code and only guards against callers who bypass the types. The values that
+factories return, such as center images and the Kanji table, stay frozen: Svelte, Solid, and Vue
+would otherwise wrap them in proxies and Core would no longer recognize them.
 
 ## Validation
 
-Use TypeScript to express allowed payload types, matrix options, and which builder operations
-are available. An application can create a builder and supply its payload later. A typed call to
-`matrix()` or `render()` requires a payload. Both the empty string and `0` are valid payloads.
-Applications narrow or validate untyped inputs before passing them to Core.
+Trust the types. Add a runtime check only for something TypeScript cannot express:
 
-Use runtime checks for constraints TypeScript cannot prove, such as whether a `number` is a
-non-negative safe integer, whether the text fits the selected symbol, and whether independently
-supplied options form a valid combination. Changing builder options creates a new builder. Each
-builder generates its matrix lazily and reuses it for rendering. Report SDK validation failures
-through `QRCodeError`.
+| Check at runtime                                                     | Leave to the types                                |
+| -------------------------------------------------------------------- | ------------------------------------------------- |
+| Ranges of a `number`, such as `moduleSize` or a shape radius         | Union types, such as `mode`, `version`, or `mask` |
+| The format of a string, such as a color or data URL                  | Booleans, functions, and object shapes            |
+| Whether the payload is well-formed text and fits the mode and symbol | Missing required options                          |
+| Combinations that chained builder calls can create                   | Unknown option names                              |
+| Results from application code, such as a custom segmenter            |                                                   |
+| Whether a center image came from this copy of the package            |                                                   |
 
-## Rendering and scan reliability
+Applications validate untyped input, such as form values, before they pass it in. The CLI does this
+for its flags. See [ADR 0044](../docs/adr/0044-trust-types-over-runtime-checks.md).
 
-- Preserve equivalent geometry, color, and layout for shared visual styling across graphical
-  renderers. Pixel and byte differences can result from rasterization or format encoding. Keep
-  options such as center-image sources, compression, and output accessibility with the renderers
-  that own them. Terminal text has its own styling contract.
-- Default library output to high-contrast square modules and a quiet zone of four modules for
-  standard QR and two for Micro QR and rMQR. Allow valid custom settings, including settings that
-  can reduce scan reliability. Applications test the final artifact with the scanners, dimensions,
-  and display or print conditions they expect to use.
-- Default the CLI to a module size of one and a quiet zone of two to keep terminal output compact.
-  The same defaults apply when the CLI writes files. Users can choose other values with
-  `--module-size` and `--quiet-zone`.
+There is one exception: the builder rejects a payload that is neither a string nor a number. Data that
+has not loaded yet is a common mistake, and the result would be a code that scans as "undefined".
 
-The [framework installation spec](./framework-installation.md#server-rendering) defines when web
-components render. [Independent releases](./independent-releases.md#generated-artifacts) defines
-compatibility for generated matrices, markup, and file bytes.
+A bad value that slips past the types may give a wrong result, but it must never hang.
+
+## Generated output
+
+The same payload and options always give the same output within one version. Between versions it can
+change. See [Generated artifacts](./independent-releases.md#generated-artifacts).

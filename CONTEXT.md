@@ -64,6 +64,11 @@ one finder pattern, a finder sub-pattern, and a 2-module quiet zone. It is opt-i
 the standard module roles: its finder sub-pattern has the alignment roles.
 _Avoid_: Rectangular QR code, bar QR code
 
+**Opt-in feature**:
+A feature with its own import that the application passes in as a value, such as `microQR()` or
+`kanji`. Applications that do not import it do not bundle it.
+_Avoid_: Plugin, extension
+
 **Module role**:
 The function of a module, light or dark, stored in the matrix's role grid separately from its color:
 data, finder ring, finder center, separator, alignment ring, alignment center, timing, format, or
@@ -90,8 +95,8 @@ The positive integer size of each QR code module in rendered output. It is not a
 the total dimensions vary with symbol version and quiet zone.
 
 **Shared visual styling**:
-Appearance options with equivalent geometry and color behavior across SVG, Canvas, browser Image,
-and Node PNG output. Text styling is a smaller separate contract, while download renderers and
+Appearance options with equivalent geometry and color behavior across all graphical output: SVG,
+Canvas, PNG, WebP, GIF, and JPEG, on the web, in Node.js, and in React Native. Text styling is a smaller separate contract, while download renderers and
 output-specific options such as accessibility, center images, compression, and ANSI behavior are
 outside shared visual styling.
 _Avoid_: Renderer-specific styling
