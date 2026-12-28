@@ -27,10 +27,10 @@ Correct, scannable output ranks above bundle size, and the checks are cheap, min
 
 - **Validate every option.** Releases before 0.0.5 did this. It gives JavaScript users better errors,
   at everyone's expense.
-- **Trust the types for this input too.** Releases 0.0.5 and 0.0.6 did this for most builder
-  input. #101, #119, and #143 brought the checks back.
+- **Trust the types for this input too.** Releases 0.0.5 and 0.0.6 did this for most builder input.
+  #101, #119, and #143 brought the checks back.
 
 ## Consequences
 
 Outside the exception, JavaScript users and code that casts form values can get misleading errors or
-wrong output. The docs tell them to validate first. The CLI validates its own flags.
+wrong output. The docs tell them to validate first.

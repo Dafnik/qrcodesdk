@@ -47,7 +47,7 @@ would otherwise wrap them in proxies and Core would no longer recognize them.
 ## Validation
 
 Trust the types. Add a runtime check only for something TypeScript cannot express, or for input of
-the builder and the payload helpers that would otherwise silently give a wrong or invalid QR code:
+the builder and the payload helpers, where a wrong value can silently give a wrong or invalid QR code:
 
 | Check at runtime                                                          | Leave to the types                                             |
 | ------------------------------------------------------------------------- | -------------------------------------------------------------- |
@@ -60,9 +60,12 @@ the builder and the payload helpers that would otherwise silently give a wrong o
 | Results from application code, such as a custom segmenter                 |                                                                |
 | Whether a center image or Kanji table came from this copy of the package  |                                                                |
 
-The first two rows are the only checks that repeat the types. See
-[ADR 0044](../docs/adr/0044-trust-types-over-runtime-checks.md). Applications validate other untyped
-input, such as form values for a style, before they pass it in. The CLI validates its own flags.
+The first two rows are the only checks that repeat the types. Add another one there only if a wrong
+value would otherwise go unnoticed. See
+[ADR 0044](../docs/adr/0044-trust-types-over-runtime-checks.md).
+
+Applications validate other untyped input, such as form values for a style, before they pass it in.
+The CLI validates its own flags, except the rMQR version, which it leaves to `rMQR()`.
 
 A bad value that slips past the types may give a wrong result, but it must never hang.
 
