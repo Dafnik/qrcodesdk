@@ -21,7 +21,7 @@
     "@angular/forms": "22.3.0",
     "@angular/platform-browser": "catalog:",
     "@angular/platform-server": "catalog:",
-    "@astrojs/react": "6.0.6",
+    "@astrojs/react": "7.1.11",
     "@astrojs/solid-js": "8.0.0",
     "@astrojs/starlight-tailwind": "5.0.0",
     "@astrojs/svelte": "9.1.6",
