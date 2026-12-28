@@ -60,9 +60,6 @@ Trust the types. Add a runtime check only for something TypeScript cannot expres
 Applications validate untyped input, such as form values, before they pass it in. The CLI does this
 for its flags. See [ADR 0044](../docs/adr/0044-trust-types-over-runtime-checks.md).
 
-There is one exception: the builder rejects a payload that is neither a string nor a number. Data that
-has not loaded yet is a common mistake, and the result would be a code that scans as "undefined".
-
 A bad value that slips past the types may give a wrong result, but it must never hang.
 
 ## Generated output

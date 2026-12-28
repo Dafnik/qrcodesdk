@@ -4,13 +4,11 @@ QRCodeSDK is a TypeScript library, so Core checks at runtime only what TypeScrip
 as number ranges, color formats, and whether a payload fits. Checking everything twice adds bundle
 size for every user to help the few who bypass the types.
 
-The payload type is the exception. #143 added a check for it, because `undefined` data produced a code
-that scanned as "undefined".
-
 ## Considered options
 
-- **Validate every option.** Releases before 0.0.5 did this, and #119 brought part of it back for
-  `mode` and `eci`. It gives JavaScript users better errors, at everyone's expense.
+- **Validate every option.** Releases before 0.0.5 did this. #119 brought part of it back for `mode`
+  and `eci`, and #143 for the type of the payload. It gives JavaScript users better errors, at
+  everyone's expense. [Known gaps](../../specs/README.md#known-gaps) lists the checks to remove.
 
 ## Consequences
 
