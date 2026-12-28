@@ -13,6 +13,12 @@ export default defineConfig(({mode}) => ({
     format: 'es',
     platform: 'node',
     target: 'node22.0.0',
+    // Core has no side effects. Without this, declarations keep bare imports of its internal entries.
+    treeshake: {
+      moduleSideEffects: [
+        {test: /^@qrcodesdk\/core\/internal/, external: true, sideEffects: false},
+      ],
+    },
   },
   test: {
     reporters: withPackageSummary(configDefaults.reporters, import.meta.url),

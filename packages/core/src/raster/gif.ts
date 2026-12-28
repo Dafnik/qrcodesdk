@@ -17,13 +17,15 @@ const MAX_CODE = 4096;
 const CHANNEL_SHIFTS = [16, 8, 0];
 
 /** The GIF options of the GIF renderers and components. */
-export type GIFOutputOptions = {
+export type QRCodeGIFOutputOptions = {
   /** Pixels with an alpha value below `threshold` become transparent. Defaults to 128. */
   readonly transparency?: {readonly threshold?: number};
 };
 
 /** Validates the GIF options of a renderer once and returns its encoder. */
-export function createGIFEncoder(options?: GIFOutputOptions): (image: RGBAImage) => Uint8Array {
+export function createGIFEncoder(
+  options?: QRCodeGIFOutputOptions,
+): (image: RGBAImage) => Uint8Array {
   const transparencyThreshold = resolveGIFTransparencyThreshold(options?.transparency?.threshold);
   return (image) => encodeGIF(image, {transparencyThreshold});
 }

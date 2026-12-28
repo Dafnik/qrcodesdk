@@ -466,6 +466,17 @@ test('packed package contains every declared entrypoint', async () => {
       );
     }
 
+    if (packageJson.name !== '@qrcodesdk/core') {
+      for (const [name, {data}] of entries) {
+        if (!/\.d\.[cm]?ts$/u.test(name)) continue;
+        assert.equal(
+          data.includes('@qrcodesdk/core/internal'),
+          false,
+          `${packageJson.name} must not refer to internal Core exports in ${name}`,
+        );
+      }
+    }
+
     if (frameworkAdapters.includes(packageJson.name)) {
       const sources = [...entries]
         .filter(([name]) => name.endsWith('.map'))
