@@ -405,6 +405,64 @@ describe('runCli', () => {
     await expect(runCli(['HELLO', '--payload', 'WORLD'], runtime)).resolves.toBe(1);
 
     expect(runtime.stderrText()).toContain('Pass QR payload either as [payload] or --payload');
+    expect(runtime.stderrText()).not.toContain('empty');
+  });
+
+  test.each([
+    {argv: ['', '--payload', 'WORLD'], source: '[payload]'},
+    {argv: ['HELLO', '--payload', ''], source: '--payload'},
+  ])('names the empty value of conflicting payloads $argv', async ({argv, source}) => {
+    const runtime = createRuntime();
+
+    await expect(runCli([...argv, '--output', 'code.svg'], runtime)).resolves.toBe(1);
+
+    expect(runtime.stderrText()).toContain(
+      `not both with different values. The ${source} value is empty.`,
+    );
+    expect(runtime.files).toEqual([]);
+  });
+
+  describe.each([
+    {name: 'positional', argv: ['']},
+    {name: 'delimited positional', argv: ['--', '']},
+    {name: '--payload', argv: ['--payload', '']},
+    {name: '--payload=', argv: ['--payload=']},
+    {name: 'positional and --payload', argv: ['', '--payload', '']},
+  ])('empty $name payload', ({argv}) => {
+    test.each([
+      {output: []},
+      {output: ['--output', 'code.svg']},
+      {output: ['--output', 'code.png']},
+      {output: ['--output', 'code.out']},
+      {output: ['--format', 'svg']},
+    ])('fails without output or a prompt for $output', async ({output}) => {
+      for (const runtime of [
+        {...createRuntime(), prompted: []},
+        createInteractiveRuntime({text: 'HELLO WORLD', select: 'svg'}),
+      ]) {
+        await expect(runCli([...output, ...argv], runtime)).resolves.toBe(1);
+
+        expect(runtime.stderrText()).toContain('The QR payload is empty.');
+        expect(runtime.stderrText()).not.toContain('Missing');
+        expect(runtime.stdoutText()).toBe('');
+        expect(runtime.files).toEqual([]);
+        expect(runtime.prompted).toEqual([]);
+      }
+    });
+  });
+
+  test.each([' ', '\t', '\n'])('keeps the whitespace-only payload %j', async (payload) => {
+    const positional = createRuntime();
+    const option = createRuntime();
+    const expected = qrcode(payload).render(
+      QRCodeSVGRenderer({style: {moduleSize: 1, quietZone: 2}}),
+    );
+
+    await expect(runCli([payload, '--output', 'code.svg'], positional)).resolves.toBe(0);
+    await expect(runCli(['--payload', payload, '--output', 'code.svg'], option)).resolves.toBe(0);
+
+    expect(positional.files).toEqual([{path: 'code.svg', data: expected}]);
+    expect(option.files).toEqual(positional.files);
   });
 
   test('infers SVG output from the output extension', async () => {
@@ -655,6 +713,11 @@ describe('runCli', () => {
 
     expect(runtime.prompted).toEqual([]);
     expect(runtime.stderrText()).toContain(message);
+
+    // An empty payload does not hide the invalid flag.
+    const emptyPayload = createRuntime();
+    await expect(runCli(['', ...args], emptyPayload)).resolves.toBe(1);
+    expect(emptyPayload.stderrText()).toContain(message);
   });
 
   test('cancels a prompt', async () => {

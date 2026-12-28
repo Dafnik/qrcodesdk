@@ -254,6 +254,7 @@ export type CliPreview =
 /** Validate and render a bounded browser preview, returning an error instead of stale output. */
 export function createCliPreview(options: CliPlaygroundOptions): CliPreview {
   try {
+    if (options.payload === '') throw new Error('Enter a payload. The CLI rejects an empty one.');
     if (!isOneOf(CLI_FORMATS, options.format)) throw new Error('Choose text or SVG output.');
     if (!isOneOf(CLI_ANSI_MODES, options.ansi)) throw new Error('Choose a supported ANSI mode.');
     if (!Number.isSafeInteger(options.moduleSize) || options.moduleSize < 1)
