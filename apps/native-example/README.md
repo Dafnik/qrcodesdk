@@ -15,7 +15,7 @@ pnpm turbo run generate:center-logo --filter=native-example
 ```
 
 Run every command below from the workspace root. Install workspace dependencies with `pnpm install`
-first. Expo SDK 58 uses React Native 0.88.1. Keep the app's React and native dependencies aligned
+first. Expo SDK 59 uses React Native 0.89.1. Keep the app's React and native dependencies aligned
 with the library's development dependencies so Metro loads one copy of each.
 
 ## Interactive development

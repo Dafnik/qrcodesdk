@@ -30,6 +30,6 @@ React Native ships only the compiler. Build and pack the libraries, then run the
 QRCODESDK_PACKAGES=/tmp/qrcodesdk-runtime-packages pnpm turbo run pack:runtime
 QRCODESDK_PACKAGES=/tmp/qrcodesdk-runtime-packages \
 QRCODESDK_HERMES=/absolute/path/to/hermes \
-QRCODESDK_REACT_NATIVE_VERSION=0.88 \
+QRCODESDK_REACT_NATIVE_VERSION=0.89 \
 pnpm turbo run test:react-native-runtime --filter=@qrcodesdk/react-native
 ```
