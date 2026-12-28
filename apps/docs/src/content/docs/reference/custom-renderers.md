@@ -8,7 +8,7 @@ related:
   - ../packages/core.mdx
 ---
 
-A `QRCodeRenderer<T>` is a function. It receives an immutable QR matrix and returns any output type
+A `QRCodeRenderer<T>` is a function. It receives a read-only QR matrix and returns any output type
 you want. Your renderer owns its layout, drawing, and options.
 
 Built-in renderers share an internal drawing pipeline that is not public.
@@ -70,7 +70,8 @@ Standard and Micro QR codes are square, so their `width` and `height` are equal.
 | `8`   | `version`         | Version information, in version 7 and later             |
 
 - Roles depend only on the version, so every matrix of the same version shares one `roles` array.
-- `modules` and `roles` are frozen. Call `slice()` for a mutable copy.
+- Do not change `modules` or `roles`. Call `slice()` for a mutable copy. See
+  [Matrix output](/reference/builder/#matrix-output-and-renderers).
 
 rMQR codes have no roles of their own. They reuse the standard roles:
 

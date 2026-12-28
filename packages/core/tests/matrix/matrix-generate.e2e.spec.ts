@@ -71,26 +71,6 @@ describe('qrcode().matrix()', () => {
     expect(matrix.roles[2 * 25 + 2]).toBe(2);
   });
 
-  test('prevents module and shared role mutations from changing later output', () => {
-    const builder = qrcode('immutable matrix').version(2).mask(0);
-    const matrix = builder.matrix();
-    const expected = qrcode('immutable matrix').version(2).mask(0).matrix();
-
-    expect(Object.isFrozen(matrix.modules)).toBe(true);
-    expect(Object.isFrozen(matrix.roles)).toBe(true);
-    for (const values of [matrix.modules, matrix.roles]) {
-      expect(() => (values as number[]).fill(0)).toThrow(TypeError);
-      expect(() => {
-        (values as number[])[0] = 0;
-      }).toThrow(TypeError);
-      const copy = values.slice();
-      copy.fill(0);
-      expect(values).not.toEqual(copy);
-    }
-    expect(builder.matrix()).toEqual(expected);
-    expect(qrcode('immutable matrix').version(2).mask(0).matrix()).toEqual(expected);
-  });
-
   test('auto-detects modes and versions', () => {
     expect(qrcode('123456789').mask(1).matrix()).toEqual(
       qrcode('123456789').mode('numeric').mask(1).matrix(),
@@ -185,10 +165,6 @@ describe('qrcode().matrix()', () => {
     expect(builder.matrix()).toBe(matrix);
     expect(builder.render()).toBe(matrix);
     expect(builder.render()).toBe(matrix);
-    expect(Object.isFrozen(matrix)).toBe(true);
-    expect(() => {
-      (matrix as {width: number}).width = 0;
-    }).toThrow(TypeError);
     expect(renderedMatrices).toEqual([matrix, matrix]);
     expect(builder.payload('new payload').matrix()).not.toBe(matrix);
     expect(builder.errorCorrection('H').matrix()).not.toBe(matrix);

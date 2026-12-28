@@ -240,8 +240,6 @@ describe('Micro QR matrices', () => {
       expect(matrix.modules[i]).toBe(+(i % 2 === 0));
       expect(matrix.modules[i * n]).toBe(+(i % 2 === 0));
     }
-    expect(Object.isFrozen(matrix.modules)).toBe(true);
-    expect(Object.isFrozen(matrix.roles)).toBe(true);
   });
 
   test('explicit masks differ from each other only in data modules', () => {

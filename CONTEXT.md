@@ -45,7 +45,7 @@ renderer receives the matrix, including module roles, but not styling informatio
 drawing logic. The shared styler that applies visual styling for the bundled renderers is internal.
 
 **QR code matrix**:
-An immutable grid produced by symbol generation: its width and height in modules, a flat row-major
+A read-only grid produced by symbol generation: its width and height in modules, a flat row-major
 array of dark (`1`) and light (`0`) modules, and the module role of every module. Standard and Micro
 QR codes are square; rMQR codes are wider than they are high. Renderers read the matrix but do not
 transform it in place.

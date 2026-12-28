@@ -165,19 +165,16 @@ export function unmaskModules(
   format: QRCodeSymbolFormat,
   roles: Uint8Array = matrixRoles(matrix),
 ): Uint8Array {
-  return applyMaskToMatrix(toBytes(matrix.modules), roles, matrix.width, format.standardMask);
+  return applyMaskToMatrix(
+    Uint8Array.from(matrix.modules),
+    roles,
+    matrix.width,
+    format.standardMask,
+  );
 }
 
 export function matrixRoles(matrix: QRCodeMatrix): Uint8Array {
-  return toBytes(matrix.roles);
-}
-
-/** Copies module values. A plain loop is much faster than `Uint8Array.from()` on frozen arrays. */
-function toBytes(values: readonly number[]): Uint8Array {
-  const length = values.length;
-  const bytes = new Uint8Array(length);
-  for (let index = 0; index < length; index++) bytes[index] = values[index]!;
-  return bytes;
+  return Uint8Array.from(matrix.roles);
 }
 
 /**

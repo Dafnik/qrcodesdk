@@ -27,6 +27,5 @@ Each gap gets its own PR, which also removes its row.
 
 | Gap                                                                                               | Spec                                                                          |
 | ------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------- |
-| The matrix and its arrays are frozen at runtime. They should be readonly in types only.           | [Generation](./generation.md#builder-and-matrix)                              |
 | `@qrcodesdk/react/style` does not exist, so Next.js Server Components need a direct Core install. | [Framework installation](./framework-installation.md#react-server-components) |
 | SDK packages pin each other to exact versions.                                                    | [Independent releases](./independent-releases.md#dependency-ranges)           |

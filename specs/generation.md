@@ -39,8 +39,8 @@ builder encodes once.
 The matrix is a flat row-major array of modules plus an equally sized array of module roles. All
 matrices of one version share their roles array.
 
-The matrix is readonly in its types and is not frozen at runtime. Freezing costs about 3% of the
-time to generate a large code and only guards against callers who bypass the types. The values that
+The matrix is readonly in its types and is not frozen at runtime. Freezing costs up to 3% of the
+time to generate a code and only guards against callers who bypass the types. The values that
 factories return, such as center images and the Kanji table, stay frozen: Svelte, Solid, and Vue
 would otherwise wrap them in proxies and Core would no longer recognize them.
 

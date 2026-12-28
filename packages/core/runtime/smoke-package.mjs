@@ -36,13 +36,11 @@ function assertMatrix(matrix) {
   assert(matrix.width === EXPECTED_MATRIX_SIZE, 'Expected a 29×29 QR code matrix');
   const length = EXPECTED_MATRIX_SIZE * EXPECTED_MATRIX_SIZE;
   assert(
-    Array.isArray(matrix.modules) &&
-      Object.isFrozen(matrix.modules) &&
-      matrix.modules.length === length,
+    Array.isArray(matrix.modules) && matrix.modules.length === length,
     'Expected row-major QR code modules',
   );
   assert(
-    Array.isArray(matrix.roles) && Object.isFrozen(matrix.roles) && matrix.roles.length === length,
+    Array.isArray(matrix.roles) && matrix.roles.length === length,
     'Expected row-major QR code module roles',
   );
   assert(

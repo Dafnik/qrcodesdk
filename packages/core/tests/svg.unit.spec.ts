@@ -35,8 +35,6 @@ describe('SVG path data', () => {
         expect(render(matrix)).toBe(expected);
         expect(render(copy)).toBe(expected);
       }
-      expect(Object.isFrozen(matrix.modules)).toBe(true);
-      expect(Object.isFrozen(matrix.roles)).toBe(true);
     },
   );
 
