@@ -47,6 +47,9 @@ export function WiFiQRCode() {
 }
 ```
 
+In a Next.js Server Component, import the helper from `@qrcodesdk/react/payload`. See
+[Next.js client boundary](/packages/react/#nextjs-client-boundary).
+
 Helpers throw `INVALID_PAYLOAD` when you call them, not inside the component. For user input, call
 the helper in a `try`/`catch` before rendering. See
 [Validate before rendering](/reference/errors/#validate-before-rendering).

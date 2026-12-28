@@ -23,21 +23,27 @@ components that depend on the browser render their output after mounting.
 
 ## React Server Components
 
-Keep the ability to configure SVG shapes in a Next.js Server Component without a direct Core
-install. Provide a server-safe adapter entry point, proposed as `@qrcodesdk/react/style`, for
-helpers that produce serializable shape configuration such as `rounded()`. Its output must work
-with React's existing `QRCodeSVG` component when passed across the client boundary.
+The main entry of `@qrcodesdk/react` declares `'use client'`, so a Server Component can render its
+components but cannot call its functions. Two entry points without that directive cover the helpers
+whose results can cross the client boundary, so a Next.js application needs no direct Core install:
 
-Keep center-image factories and other values that cannot be serialized across that boundary in
-the client component. Update the
-[Next.js guide](../apps/docs/src/content/docs/packages/react.mdx#nextjs-client-boundary) to use the
-adapter entry point in place of its current direct Core import and exact-version instruction.
+- `@qrcodesdk/react/style` exports `rounded()`, `circle()`, `diagonal()`, and `customShape()`. They
+  return serializable shapes that draw the same after crossing the boundary.
+- `@qrcodesdk/react/payload` exports every payload helper. They return strings.
+
+These entries load no client code. The main entry keeps exporting the same helpers for client
+components.
+
+`finder()`, `alignment()`, center-image factories, and other values that cannot be serialized across
+that boundary belong in a client component, so the server-safe entries leave them out. The
+[Next.js guide](../apps/docs/src/content/docs/packages/react.mdx#nextjs-client-boundary) shows both
+sides.
 
 ## Acceptance criteria
 
 - A clean Next.js application with React as its only direct QRCodeSDK dependency builds and puts
-  the styled SVG in the initial response. A Server Component creates the shape through the
-  adapter's server-safe entry point.
+  the styled SVG in the initial response. A Server Component creates the shape and the payload
+  through the adapter's server-safe entry points.
 - A client component creates a center image through the adapter and renders it with the adapter's
   component. The installed-package fixture repeats this check with a compatible Browser patch
   and the same adapter tarball.

@@ -19,11 +19,8 @@ can reach framework parity through successive independent releases. See the
 ## The path to 1.0
 
 `1.0` means the public contract is right and can be kept, not that every feature exists. No new
-features are required and there is no fixed date. These come first:
-
-1. The server-safe [`@qrcodesdk/react/style`](./framework-installation.md#react-server-components)
-   entry point exists.
-2. SDK packages use compatible [ranges](#dependency-ranges) instead of exact pins.
+features are required and there is no fixed date. One change comes first: SDK packages use compatible
+[ranges](#dependency-ranges) instead of exact pins.
 
 ## Generated artifacts
 

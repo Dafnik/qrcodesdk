@@ -1,5 +1,6 @@
-import {rounded} from '@qrcodesdk/core/style';
 import {QRCodeSVG} from '@qrcodesdk/react';
+import {wifiPayload} from '@qrcodesdk/react/payload';
+import {rounded} from '@qrcodesdk/react/style';
 
 import {QRCodeConsumer} from './qrcode-consumer';
 
@@ -9,7 +10,7 @@ export default function Page() {
       <QRCodeConsumer />
       <section data-testid="qrcode-server-svg">
         <QRCodeSVG
-          payload="SERVER"
+          payload={wifiPayload({ssid: 'Office', password: 'secret'})}
           options={{style: {moduleSize: 2, quietZone: 1, modules: rounded()}}}
         />
       </section>

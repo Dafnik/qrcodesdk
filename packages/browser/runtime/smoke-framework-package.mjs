@@ -1,12 +1,13 @@
 import assert from 'node:assert/strict';
 import {Buffer} from 'node:buffer';
 import {createReadStream} from 'node:fs';
-import {copyFile, cp, mkdtemp, readFile, rm, stat} from 'node:fs/promises';
+import {copyFile, cp, mkdtemp, readFile, rm, stat, writeFile} from 'node:fs/promises';
 import {createServer} from 'node:http';
+import {createRequire} from 'node:module';
 import {tmpdir} from 'node:os';
 import path from 'node:path';
 import process from 'node:process';
-import {fileURLToPath} from 'node:url';
+import {fileURLToPath, pathToFileURL} from 'node:url';
 import {chromium} from 'playwright';
 
 import {
@@ -43,6 +44,8 @@ const frameworks = {
     templateDirectory: path.join(repositoryDirectory, 'packages', 'react', 'runtime', 'next-app'),
     sourceFiles: [],
     outputDirectory: ['out'],
+    // Server Components need no direct Core dependency.
+    adapterOnly: true,
     // Every Next.js fixture runs on React 19.
     rendered: {name: 'React', version: '19'},
     checkInitialHTML: checkNextInitialHTML,
@@ -124,20 +127,12 @@ try {
     cwd: consumerDirectory,
     env: npmEnvironment,
   });
-  const save = consumer.saveInstalledPackages ? '--save-exact' : '--no-save';
-  await run(
-    'npm',
-    [
-      'install',
-      save,
-      '--ignore-scripts',
-      '--strict-peer-deps',
-      '--no-audit',
-      '--no-fund',
-      ...tarballs,
-    ],
-    {cwd: consumerDirectory, env: npmEnvironment},
-  );
+  if (consumer.adapterOnly) {
+    await installAdapterOnly(tarballs, npmEnvironment);
+  } else {
+    const save = consumer.saveInstalledPackages ? '--save-exact' : '--no-save';
+    await installTarballs([save, ...tarballs], npmEnvironment);
+  }
 
   logSuccess(`created a ${frameworkName} consumer and installed the packed packages`);
 
@@ -159,7 +154,7 @@ try {
 
   const initialResponse = await globalThis.fetch(staticServer.origin);
   const initialHTML = await initialResponse.text();
-  consumer.checkInitialHTML?.(initialHTML);
+  await consumer.checkInitialHTML?.(initialHTML);
 
   await page.goto(staticServer.origin, {waitUntil: 'networkidle'});
   await page.locator('[data-testid="qrcode-svg"] svg').waitFor();
@@ -293,9 +288,67 @@ try {
   await rm(temporaryDirectory, {recursive: true, force: true});
 }
 
-function checkNextInitialHTML(initialHTML) {
+function installTarballs(arguments_, env) {
+  return run(
+    'npm',
+    ['install', '--ignore-scripts', '--strict-peer-deps', '--no-audit', '--no-fund', ...arguments_],
+    {cwd: consumerDirectory, env},
+  );
+}
+
+/**
+ * Installs the adapter as the only QRCodeSDK dependency of the application. Overrides take its Core
+ * and Browser dependencies from the local tarballs. Nesting them inside the adapter makes the build
+ * fail if the application imports one of them.
+ */
+async function installAdapterOnly([core, browserPackage, adapter], env) {
+  const manifestFile = path.join(consumerDirectory, 'package.json');
+  const manifest = JSON.parse(await readFile(manifestFile, 'utf8'));
+  manifest.overrides = {
+    '@qrcodesdk/core': `file:${core}`,
+    '@qrcodesdk/browser': `file:${browserPackage}`,
+  };
+  await writeFile(manifestFile, JSON.stringify(manifest, null, 2));
+  await installTarballs(['--save-exact', '--install-strategy=nested', adapter], env);
+
+  const {dependencies} = JSON.parse(await readFile(manifestFile, 'utf8'));
+  const adapterName = `@qrcodesdk/${packageName}`;
+  assert.deepEqual(
+    Object.keys(dependencies).filter((name) => name.startsWith('@qrcodesdk/')),
+    [adapterName],
+  );
+  const lockfile = await readFile(
+    path.join(consumerDirectory, 'node_modules', '.package-lock.json'),
+    'utf8',
+  );
+  const installed = Object.entries(JSON.parse(lockfile).packages)
+    .filter(([directory]) => /node_modules\/@qrcodesdk\/[^/]+$/u.test(directory))
+    .map(([directory, {resolved}]) => [directory, path.basename(resolved)]);
+  const adapterDirectory = `node_modules/${adapterName}`;
+  assert.deepEqual(Object.fromEntries(installed), {
+    [adapterDirectory]: path.basename(adapter),
+    [`${adapterDirectory}/node_modules/@qrcodesdk/browser`]: path.basename(browserPackage),
+    [`${adapterDirectory}/node_modules/@qrcodesdk/core`]: path.basename(core),
+  });
+  logSuccess(`${adapterName} is the only QRCodeSDK package that the application can import`);
+}
+
+async function checkNextInitialHTML(initialHTML) {
   assert.match(initialHTML, /data-testid="qrcode-svg"[^]*<svg/);
-  assert.match(initialHTML, /data-testid="qrcode-server-svg"[^]*<svg/);
+  // The page builds this payload and shape through the adapter's server-safe entries.
+  const adapterRequire = createRequire(
+    path.join(consumerDirectory, 'node_modules', '@qrcodesdk', 'react', 'package.json'),
+  );
+  const importCore = (entry) => import(pathToFileURL(adapterRequire.resolve(entry)).href);
+  const {QRCodeSVGRenderer, qrcode} = await importCore('@qrcodesdk/core');
+  const {rounded} = await importCore('@qrcodesdk/core/style');
+  const serverSVG = qrcode('WIFI:T:WPA;S:Office;P:secret;;').render(
+    QRCodeSVGRenderer({style: {moduleSize: 2, quietZone: 1, modules: rounded()}}),
+  );
+  assert.ok(
+    initialHTML.includes(`data-testid="qrcode-server-svg"><div>${serverSVG}</div>`),
+    'Expected the styled Wi-Fi QR code of the Server Component',
+  );
   assert.match(initialHTML, /data-testid="qrcode-styled-svg"[^]*<svg/);
   assert.match(initialHTML, /<image href="data:image\/svg\+xml/);
   assert.doesNotMatch(initialHTML, /data-testid="qrcode-image"[^]*<img/);

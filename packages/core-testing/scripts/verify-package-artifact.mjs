@@ -270,6 +270,32 @@ test('React publishes a client entry', onlyFor('@qrcodesdk/react'), async () => 
   assert.doesNotMatch(declarations, /^\s*['"]use client['"]/u);
 });
 
+test('React publishes server-safe entries', onlyFor('@qrcodesdk/react'), async () => {
+  for (const subpath of ['./payload', './style']) {
+    const packageImports = new Set();
+    await collectImportGraph([exportFile(subpath)], (file, source) => {
+      assert.doesNotMatch(source, /['"]use client['"]/u, `${file} must not be client code`);
+      for (const [, name] of source.matchAll(/(?:from\s*|import\s*)['"]([^'".][^'"]*)['"]/gu)) {
+        packageImports.add(name);
+      }
+    });
+    assert.deepEqual(
+      [...packageImports],
+      [`@qrcodesdk/core${subpath.slice(1)}`],
+      `${subpath} must load nothing but its Core entry`,
+    );
+  }
+
+  const payload = await importExport('./payload');
+  assert.equal(
+    payload.wifiPayload({ssid: 'Office', password: 'secret'}),
+    'WIFI:T:WPA;S:Office;P:secret;;',
+  );
+  // `finder()` and `alignment()` return functions, which cannot cross the server-client boundary.
+  const style = await importExport('./style');
+  assert.deepEqual(Object.keys(style).sort(), ['circle', 'customShape', 'diagonal', 'rounded']);
+});
+
 // Web framework adapters re-export the same core and browser API from their source entry.
 const webFrameworkAdapters = Object.keys(sdkDependencyPolicy).filter((name) =>
   sdkDependencyPolicy[name].dependencies?.includes('@qrcodesdk/browser'),

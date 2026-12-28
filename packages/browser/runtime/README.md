@@ -14,6 +14,9 @@ remove a directory to change them. CI generates its test matrix from these direc
 The runner copies the shared template and existing smoke component into a temporary consumer,
 runs `npm ci`, then installs the current local tarballs. The runner records the Solid
 tarballs in the temporary app's manifest so its Vite plugin can compile the package for SSR.
+The Next.js consumer installs only the React tarball as a direct dependency. npm `overrides` supply
+the Core and Browser tarballs, nested inside the adapter, so the build fails if the application
+imports either one.
 The tarballs are intentionally absent from the fixture lock files because their contents and
 versions change with the library under test. No application generator runs during CI.
 

@@ -4,8 +4,16 @@ import {configDefaults} from 'vite-plus/test/config';
 
 import {withPackageSummary} from '../../scripts/vitest-reporters.mjs';
 
+// Server Components call the exports of these entries. Every other file is client code.
+const serverEntries = new Set(['payload.mjs', 'style.mjs']);
+
 export default defineConfig({
   pack: {
+    entry: {
+      index: 'src/index.ts',
+      payload: 'src/payload.ts',
+      style: 'src/style.ts',
+    },
     // Bundles the TypeScript source, so that source maps lead to it instead of the built helper.
     alias: {
       '@repo/component-options': fileURLToPath(
@@ -13,7 +21,7 @@ export default defineConfig({
       ),
     },
     // Declaration files cannot contain directives.
-    banner: {js: "'use client';"},
+    banner: ({fileName}) => (serverEntries.has(fileName) ? undefined : {js: "'use client';"}),
     dts: {
       generator: 'tsgo',
     },
