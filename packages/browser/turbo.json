@@ -8,7 +8,13 @@
     },
     "test:framework-runtime": {
       "cache": false,
-      "env": ["QRCODESDK_FRAMEWORK", "QRCODESDK_FRAMEWORK_VERSION", "QRCODESDK_PACKAGES"]
+      "env": [
+        "QRCODESDK_CANDIDATES",
+        "QRCODESDK_FRAMEWORK",
+        "QRCODESDK_FRAMEWORK_VERSION",
+        "QRCODESDK_PACKAGES",
+        "QRCODESDK_PUBLISHED"
+      ]
     },
     "update:runtime-fixtures": {
       "cache": false

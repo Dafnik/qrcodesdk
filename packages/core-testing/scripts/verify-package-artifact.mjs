@@ -10,6 +10,7 @@ import {pathToFileURL} from 'node:url';
 import {promisify} from 'node:util';
 import {gunzipSync} from 'node:zlib';
 
+import {checkSdkDependencies} from '../../../scripts/dependency-ranges.mjs';
 import {
   SDK_SCOPE,
   WORKSPACE_ROOT,
@@ -420,22 +421,6 @@ function collectQRCodeSdkDependencies(packageJson, field) {
   );
 }
 
-async function assertExactSdkDependency(packageJson, sdkPackages, field, name) {
-  assert.equal(
-    manifest[field]?.[name],
-    'workspace:*',
-    `${packageJson.name} must reference ${name} with workspace:*`,
-  );
-  const dependencyDirectory = sdkPackages.get(name);
-  assert.ok(dependencyDirectory, `${name} must be a workspace package`);
-  const dependencyPackageJson = await readManifest(path.join(WORKSPACE_ROOT, dependencyDirectory));
-  assert.equal(
-    packageJson[field]?.[name],
-    dependencyPackageJson.version,
-    `${packageJson.name} must publish ${name} as an exact version before 1.0`,
-  );
-}
-
 test('packed package contains every declared entrypoint', async () => {
   const packDirectory = await mkdtemp(path.join(tmpdir(), 'qrcodesdk-package-artifact-'));
   const tarballPath = path.join(packDirectory, 'package.tgz');
@@ -529,10 +514,16 @@ test('packed package contains every declared entrypoint', async () => {
         expectedDependencies,
         `${packageJson.name} must publish its SDK ${field}`,
       );
-      for (const name of expectedDependencies) {
-        await assertExactSdkDependency(packageJson, sdkPackages, field, name);
-      }
     }
+    const workspace = new Map();
+    for (const [name, directory] of sdkPackages) {
+      workspace.set(name, await readManifest(path.join(WORKSPACE_ROOT, directory)));
+    }
+    assert.deepEqual(
+      checkSdkDependencies(manifest, packageJson, workspace),
+      [],
+      `${packageJson.name} must declare its SDK dependencies as specs/independent-releases.md says`,
+    );
   } finally {
     await rm(packDirectory, {recursive: true, force: true});
   }

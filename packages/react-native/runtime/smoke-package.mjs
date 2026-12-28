@@ -11,10 +11,11 @@ import {runInNewContext} from 'node:vm';
 import sharp from 'sharp';
 
 import {
-  findTarballs,
+  assertSdkInstall,
   logSuccess,
   readFixtureVersions,
   run,
+  selectSdkInstall,
 } from '../../core-testing/runtime/smoke-helpers.mjs';
 
 const reactNativeVersion = process.env['QRCODESDK_REACT_NATIVE_VERSION'];
@@ -49,7 +50,10 @@ const temporaryDirectory = await mkdtemp(
 const consumerDirectory = path.join(temporaryDirectory, 'consumer');
 
 try {
-  const tarballs = await findTarballs(packageDirectory, ['core', 'react-native']);
+  const selection = await selectSdkInstall(packageDirectory, ['core', 'react-native'], {
+    candidates: process.env['QRCODESDK_CANDIDATES'],
+    published: process.env['QRCODESDK_PUBLISHED'],
+  });
   logSuccess('found exactly one packed tarball for each required QRCodeSDK package');
 
   await cp(path.join(runtimeDirectory, 'consumer'), consumerDirectory, {recursive: true});
@@ -72,7 +76,15 @@ try {
 
   const npmOptions = ['--ignore-scripts', '--legacy-peer-deps', '--no-audit', '--no-fund'];
   await run('npm', ['ci', ...npmOptions], {cwd: consumerDirectory});
-  await installAdapterOnly(tarballs, npmOptions);
+  // Overrides bypass the declared ranges, so a selection of versions installs without them.
+  if (selection.isDefault) {
+    await installAdapterOnly(selection.tarballs, npmOptions);
+  } else {
+    await run('npm', ['install', '--no-save', ...npmOptions, ...selection.specs], {
+      cwd: consumerDirectory,
+    });
+  }
+  await assertSdkInstall(consumerDirectory, selection);
   const installed = JSON.parse(
     await readFile(path.join(consumerDirectory, 'node_modules/react-native/package.json'), 'utf8'),
   );

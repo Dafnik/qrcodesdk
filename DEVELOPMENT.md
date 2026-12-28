@@ -286,12 +286,12 @@ tag is pushed.
 4. Run `pnpm release:tag` to create the release tags locally.
 5. Run `pnpm release:push` to push the tags in dependency order.
 
-`pnpm release:push` waits for a package to be available on npm before pushing the tags of
-the packages that depend on it, starting with core, then browser and node, then the
-framework adapters and the CLI. It watches the release workflows through the GitHub CLI (`gh`)
-and stops when a workflow fails or a package does not appear on npm within 20 minutes. Running
-it again pushes the remaining tags. Use `pnpm release:push --dry-run` to print the push order
-without pushing anything.
+`pnpm release:push` waits for a package to be available on npm before pushing the tags of the
+packages that need it, starting with core, then browser and node, then the framework adapters and
+the CLI. A package does not wait if a published version already satisfies its range. The command
+watches the release workflows through the GitHub CLI (`gh`) and stops when a workflow fails or a
+package does not appear on npm within 20 minutes. Running it again pushes the remaining tags. Use
+`pnpm release:push --dry-run` to print the push order without pushing anything.
 
 A release only goes out when the `required` job of the Development workflow succeeded for the
 tagged commit. The latest push run on `main` counts; pull request runs do not. There is no override.
@@ -316,3 +316,37 @@ What to do when the check did not succeed:
   ones with `git tag -d`, then run `pnpm release:tag` on the fixed commit.
 - **Missing:** only the last commit of a push gets a run, and `[skip ci]` commits, such as size
   baseline updates, get none. Tag a commit that has a run.
+
+### Moving a dependency to a range
+
+SDK packages pin each other with `workspace:*` until the dependency reaches `1.0`. See
+[Dependency ranges](specs/independent-releases.md#dependency-ranges). Afterwards:
+
+1. Release the dependency as `1.0.0` first. Its dependents still pin it, so they are released with it.
+2. Change `workspace:*` to `workspace:^1.0.0` under `dependencies` or `peerDependencies`. Leave
+   `devDependencies` alone. Migrate Core in Browser and Node first, then Core in the adapters and the
+   CLI, then Browser and Node in the adapters and the CLI. The minimum of Browser or Node must be a
+   version that already has the Core range.
+3. Run `pnpm install` and `pnpm turbo run check`. The artifact verifier reports ranges that do not
+   fit together.
+4. Test the adapters with
+   [published versions](packages/browser/runtime/README.md#published-versions). Repeat that before
+   later releases of Core, Browser, or an adapter. It is what finds a minimum that is too low.
+5. Add a changeset for each migrated package and release them.
+6. Update the [release policy](apps/docs/src/content/docs/project/release-policy.md) and
+   [Add Core to a framework project](apps/docs/src/content/docs/getting-started/choose-your-setup.mdx).
+
+With ranges:
+
+- `pnpm release:version` releases a dependent only when its range no longer fits, and never raises a
+  minimum that still fits.
+- If a package needs a newer version of its dependency, raise the minimum by hand. The workspace must
+  have that version, so if both are released together, raise it after `pnpm release:version` and
+  before `pnpm release:tag`. Run `pnpm install` and commit the change.
+- For a new major version, Changesets releases the dependents only as a patch. Add a `major`
+  changeset for Browser and Node when Core gets a new major. Otherwise published adapters accept the
+  new Browser, which needs a Core version they reject, and npm refuses to install them. Changesets
+  rewrites the ranges, so run `pnpm install` and commit the lockfile before you push `main`.
+
+The setting that keeps minimums unchanged comes from `patches/@changesets__config@4.1.0.patch`.
+Recreate the patch when you update `@changesets/cli`. `scripts/changeset-version.test.mjs` checks it.
