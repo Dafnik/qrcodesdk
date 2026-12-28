@@ -33,7 +33,6 @@ Each gap gets its own PR, which also removes its row.
 | The component options splitter lives in Core instead of `@repo/component-options`.                                                      | [Shared component options](./shared-component-options.md)                     |
 | `@qrcodesdk/react/style` does not exist, so Next.js Server Components need a direct Core install.                                       | [Framework installation](./framework-installation.md#react-server-components) |
 | SDK packages pin each other to exact versions.                                                                                          | [Independent releases](./independent-releases.md#dependency-ranges)           |
-| The [builder reference](../apps/docs/src/content/docs/reference/builder.mdx) lists rMQR as unsupported, then shows how to use it.       | [Documentation](./documentation.md)                                           |
 
 **Removing the matrix option checks:** the search for the smallest version must still end for any
 number. As the code stands, `NaN` would keep it looping forever once the `version` check is gone. The
