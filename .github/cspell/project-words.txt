@@ -19,7 +19,6 @@ roundtrips
 Streamable
 organisation
 IHDR
-ɵcreateCenterImageStore
 IDAT
 IEND
 PLTE
