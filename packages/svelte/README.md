@@ -60,7 +60,8 @@ Import a component in a Svelte component:
 <figure>
   <QRCodeSVG payload="https://qrcodesdk.dev" {options} />
   <figcaption>
-    Scan the code or open <a href="https://qrcodesdk.dev">qrcodesdk.dev</a>
+    Scan the code or open
+    <a href="https://qrcodesdk.dev">qrcodesdk.dev</a>
   </figcaption>
 </figure>
 ```
