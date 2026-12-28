@@ -1,6 +1,6 @@
 import {atom} from 'nanostores';
 
-import type {QRCodePNGImageOptions} from '@qrcodesdk/browser';
+import type {QRCodePNGImageOptions} from '@qrcodesdk/angular';
 import type {
   QRCodeDataImageURL,
   QRCodeStandardMatrixOptions,

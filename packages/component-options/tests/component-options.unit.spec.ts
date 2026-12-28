@@ -2,8 +2,8 @@ import {describe, expect, test} from 'vite-plus/test';
 
 import {
   type QRCodeMatrixOptions,
-  type QRCodeSVGOptions,
   QRCodeSVGRenderer,
+  type QRCodeSVGRendererOptions,
   qrcode,
   svgCenterImage,
 } from '@qrcodesdk/core';
@@ -12,9 +12,11 @@ import {microQR} from '@qrcodesdk/core/micro';
 
 import {createQRCodeOptionsSplitter} from '../src/component-options';
 
+type SVGComponentOptions = QRCodeSVGRendererOptions & {readonly matrix?: QRCodeMatrixOptions};
+
 describe('createQRCodeOptionsSplitter', () => {
   test('splits matrix options from renderer options', () => {
-    const split = createQRCodeOptionsSplitter<QRCodeSVGOptions>();
+    const split = createQRCodeOptionsSplitter<SVGComponentOptions>();
     const [matrix, renderer] = split({
       matrix: {errorCorrectionLevel: 'H'},
       style: {moduleSize: 2},
@@ -26,7 +28,7 @@ describe('createQRCodeOptionsSplitter', () => {
   });
 
   test('keeps the previous result for new but equal options', () => {
-    const split = createQRCodeOptionsSplitter<QRCodeSVGOptions>();
+    const split = createQRCodeOptionsSplitter<SVGComponentOptions>();
     const first = split({matrix: {version: 2}, style: {moduleSize: 2, foreground: '#000000'}});
 
     expect(split({matrix: {version: 2}, style: {moduleSize: 2, foreground: '#000000'}})).toBe(
@@ -35,7 +37,7 @@ describe('createQRCodeOptionsSplitter', () => {
   });
 
   test('keeps each part while only the other part changes', () => {
-    const split = createQRCodeOptionsSplitter<QRCodeSVGOptions>();
+    const split = createQRCodeOptionsSplitter<SVGComponentOptions>();
     const [matrix, renderer] = split({matrix: {version: 2}, style: {moduleSize: 2}});
 
     const styled = split({matrix: {version: 2}, style: {moduleSize: 3}});
@@ -49,7 +51,7 @@ describe('createQRCodeOptionsSplitter', () => {
   });
 
   test('detects options mutated in place', () => {
-    const split = createQRCodeOptionsSplitter<QRCodeSVGOptions>();
+    const split = createQRCodeOptionsSplitter<SVGComponentOptions>();
     const options = {matrix: {version: 2 as const}, style: {moduleSize: 2}};
     const [matrix, renderer] = split(options);
 
@@ -61,7 +63,7 @@ describe('createQRCodeOptionsSplitter', () => {
   });
 
   test('compares factory values by identity', () => {
-    const split = createQRCodeOptionsSplitter<QRCodeSVGOptions>();
+    const split = createQRCodeOptionsSplitter<SVGComponentOptions>();
     const image = svgCenterImage('data:image/png;base64,a');
     const [, renderer] = split({centerImage: image});
 
@@ -76,8 +78,8 @@ describe('createQRCodeOptionsSplitter', () => {
   });
 
   test('returns options that render like the given options', () => {
-    const split = createQRCodeOptionsSplitter<QRCodeSVGOptions>();
-    const options: QRCodeSVGOptions = {
+    const split = createQRCodeOptionsSplitter<SVGComponentOptions>();
+    const options: SVGComponentOptions = {
       matrix: {symbol: microQR()},
       style: {moduleSize: 2},
       centerImage: svgCenterImage('data:image/png;base64,a'),

@@ -2,19 +2,20 @@ import {captureDownloads, mockCanvasRendering} from '@repo/core-testing';
 import {Errored, createSignal, flush} from 'solid-js';
 import {afterEach, beforeEach, describe, expect, test, vi} from 'vite-plus/test';
 
-import type {QRCodeCanvasOptions, QRCodePNGImageOptions} from '@qrcodesdk/browser';
 import {canvasCenterImage} from '@qrcodesdk/browser';
-import type {QRCodeSVGOptions} from '@qrcodesdk/core';
 import {svgCenterImage} from '@qrcodesdk/core';
 import {circle, diagonal, finder, rounded} from '@qrcodesdk/core/style';
 
 import {
   QRCodeCanvas,
+  type QRCodeCanvasOptions,
   type QRCodeDownloadHandle,
   QRCodeGIF,
   QRCodeJPEG,
   QRCodePNG,
+  type QRCodePNGImageOptions,
   QRCodeSVG,
+  type QRCodeSVGOptions,
   QRCodeWebP,
 } from '../src/index.js';
 import {cleanup, mount, renderedElement} from './render.js';

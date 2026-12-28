@@ -5,17 +5,16 @@ import {provideAnimations, provideNoopAnimations} from '@angular/platform-browse
 import {captureDownloads, mockCanvasRendering} from '@repo/core-testing';
 import {beforeEach, describe, expect, test, vi} from 'vitest';
 
-import type {QRCodeCanvasOptions, QRCodePNGImageOptions} from '@qrcodesdk/browser';
 import {canvasCenterImage} from '@qrcodesdk/browser';
-import type {QRCodePayload, QRCodeSVGOptions} from '@qrcodesdk/core';
+import type {QRCodePayload} from '@qrcodesdk/core';
 import {svgCenterImage} from '@qrcodesdk/core';
 import {circle, diagonal, finder, rounded} from '@qrcodesdk/core/style';
 
-import {QRCodeCanvas} from './QRCodeCanvas';
+import {QRCodeCanvas, type QRCodeCanvasOptions} from './QRCodeCanvas';
 import {QRCodeGIF} from './QRCodeGIF';
 import {QRCodeJPEG} from './QRCodeJPEG';
-import {QRCodePNG} from './QRCodePNG';
-import {QRCodeSVG} from './QRCodeSVG';
+import {QRCodePNG, type QRCodePNGImageOptions} from './QRCodePNG';
+import {QRCodeSVG, type QRCodeSVGOptions} from './QRCodeSVG';
 import {QRCodeWebP} from './QRCodeWebP';
 
 @Component({

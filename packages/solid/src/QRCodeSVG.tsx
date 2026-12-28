@@ -1,12 +1,13 @@
 import {type Component, createMemo} from 'solid-js';
 
 import {QRCodeDownloadSVGRenderer} from '@qrcodesdk/browser/download';
-import {type QRCodeSVGOptions, QRCodeSVGRenderer} from '@qrcodesdk/core';
+import {QRCodeSVGRenderer, type QRCodeSVGRendererOptions} from '@qrcodesdk/core';
 
 import {createQRCodeState, forwardDownloadHandle} from './create-qrcode-state.js';
 import {omitProps} from './solid-compat.js';
-import type {QRCodeDownloadProps} from './types.js';
+import type {QRCodeComponentOptions, QRCodeDownloadProps} from './types.js';
 
+export type QRCodeSVGOptions = QRCodeComponentOptions<QRCodeSVGRendererOptions>;
 export type QRCodeSVGProps = QRCodeDownloadProps<QRCodeSVGOptions>;
 
 export const QRCodeSVG: Component<QRCodeSVGProps> = (props) => {

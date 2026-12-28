@@ -49,7 +49,6 @@ export {
   type QRCodeSVGAccessibilityOptions,
   type QRCodeSVGCenterImage,
   type QRCodeSVGCenterImageLayout,
-  type QRCodeSVGOptions,
   type QRCodeSVGRendererOptions,
   QRCodeSVGRenderer,
   svgCenterImage,

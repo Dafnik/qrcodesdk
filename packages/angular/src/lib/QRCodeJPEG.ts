@@ -1,13 +1,15 @@
 import {Component} from '@angular/core';
 
 import {
-  type QRCodeJPEGImageOptions,
   QRCodeJPEGImageRenderer,
   type QRCodeJPEGImageRendererOptions,
 } from '@qrcodesdk/browser/jpeg';
 import type {QRCodeRenderer} from '@qrcodesdk/core';
 
 import {QRCodeImageBase} from './qrcode-image-base';
+import type {QRCodeComponentOptions} from './types';
+
+export type QRCodeJPEGImageOptions = QRCodeComponentOptions<QRCodeJPEGImageRendererOptions>;
 
 /** Renders the QR code as an image element backed by a JPEG data URL. */
 @Component({

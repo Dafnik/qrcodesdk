@@ -1,11 +1,12 @@
 import {forwardRef, useImperativeHandle, useMemo} from 'react';
 
 import {QRCodeDownloadSVGRenderer} from '@qrcodesdk/browser';
-import {type QRCodeSVGOptions, QRCodeSVGRenderer, qrcode} from '@qrcodesdk/core';
+import {QRCodeSVGRenderer, type QRCodeSVGRendererOptions, qrcode} from '@qrcodesdk/core';
 
-import type {QRCodeBaseProps, QRCodeDownloadHandle} from './types';
+import type {QRCodeBaseProps, QRCodeComponentOptions, QRCodeDownloadHandle} from './types';
 import {useQRCodeOptions} from './use-qrcode-options';
 
+export type QRCodeSVGOptions = QRCodeComponentOptions<QRCodeSVGRendererOptions>;
 export type QRCodeSVGProps = QRCodeBaseProps<QRCodeSVGOptions>;
 
 export const QRCodeSVG = /* @__PURE__ */ forwardRef<QRCodeDownloadHandle, QRCodeSVGProps>(

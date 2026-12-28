@@ -323,12 +323,18 @@ async function readSdkReexports(entry) {
     /export\s+(?:type\s+)?\*[^;]*from\s*['"]@qrcodesdk\//u,
     `${entry} must list its SDK re-exports by name`,
   );
+  return listReexports(source, '@qrcodesdk/');
+}
+
+/** Lists the names that a source re-exports by name from modules whose specifier has a prefix. */
+function listReexports(source, prefix) {
   const names = [];
-  for (const [, list] of source.matchAll(
-    /export\s+(?:type\s+)?\{([^}]*)\}\s*from\s*['"]@qrcodesdk\/[^'"]+['"]/gu,
+  for (const [, list, specifier] of source.matchAll(
+    /export\s+(?:type\s+)?\{([^}]*)\}\s*from\s*['"]([^'"]+)['"]/gu,
   )) {
-    for (const specifier of list.split(',')) {
-      const name = specifier
+    if (!specifier.startsWith(prefix)) continue;
+    for (const item of list.split(',')) {
+      const name = item
         .trim()
         .replace(/^type\s+/u, '')
         .split(/\s+as\s+/u)
@@ -353,6 +359,30 @@ test(
         `${manifest.name} and ${name} must re-export the same SDK names`,
       );
     }
+  },
+);
+
+// Each web framework adapter defines these types itself, so the comparison above leaves them out.
+const componentOptionTypes = [
+  'QRCodeCanvasOptions',
+  'QRCodeGIFImageOptions',
+  'QRCodeJPEGImageOptions',
+  'QRCodePNGImageOptions',
+  'QRCodeSVGOptions',
+  'QRCodeWebPImageOptions',
+];
+
+test(
+  'web framework adapters export the same component option types',
+  {skip: webFrameworkAdapters.includes(manifest.name) ? false : 'not a web framework adapter'},
+  async () => {
+    const entry = findSourceEntry(await readSdkPackageDirectories(), manifest.name);
+    const source = await readFile(path.join(WORKSPACE_ROOT, entry), 'utf8');
+    assert.deepEqual(
+      listReexports(source, './').filter((name) => name.endsWith('Options')),
+      componentOptionTypes,
+      `${manifest.name} must export the options type of every component`,
+    );
   },
 );
 

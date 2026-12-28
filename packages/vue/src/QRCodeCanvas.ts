@@ -1,11 +1,12 @@
 import {defineComponent, h, ref} from 'vue';
 
-import {type QRCodeCanvasOptions, QRCodeCanvasRenderer} from '@qrcodesdk/browser';
+import {QRCodeCanvasRenderer, type QRCodeCanvasRendererOptions} from '@qrcodesdk/browser';
 
 import {unwrap} from './attempt';
 import {qrcodeProps, renderIntoHost, useQRCode, withoutManagedContentAttributes} from './component';
-import type {QRCodeBaseProps, QRCodeComponent} from './types';
+import type {QRCodeBaseProps, QRCodeComponent, QRCodeComponentOptions} from './types';
 
+export type QRCodeCanvasOptions = QRCodeComponentOptions<QRCodeCanvasRendererOptions>;
 export type QRCodeCanvasProps = QRCodeBaseProps<QRCodeCanvasOptions>;
 
 export const QRCodeCanvas: QRCodeComponent<QRCodeCanvasProps> = /* @__PURE__ */ defineComponent({

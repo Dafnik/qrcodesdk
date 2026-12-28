@@ -1,13 +1,25 @@
 import type {HTMLAttributes} from 'svelte/elements';
 
 import type {
-  QRCodeCanvasOptions,
-  QRCodeGIFImageOptions,
-  QRCodeJPEGImageOptions,
-  QRCodePNGImageOptions,
-  QRCodeWebPImageOptions,
+  QRCodeCanvasRendererOptions,
+  QRCodeGIFImageRendererOptions,
+  QRCodeJPEGImageRendererOptions,
+  QRCodePNGImageRendererOptions,
+  QRCodeWebPImageRendererOptions,
 } from '@qrcodesdk/browser';
-import type {QRCodePayload, QRCodeSVGOptions} from '@qrcodesdk/core';
+import type {QRCodeMatrixOptions, QRCodePayload, QRCodeSVGRendererOptions} from '@qrcodesdk/core';
+
+/** The options of a component: the options of its renderer plus the matrix options. */
+export type QRCodeComponentOptions<TRendererOptions> = TRendererOptions & {
+  readonly matrix?: QRCodeMatrixOptions;
+};
+
+export type QRCodeSVGOptions = QRCodeComponentOptions<QRCodeSVGRendererOptions>;
+export type QRCodePNGImageOptions = QRCodeComponentOptions<QRCodePNGImageRendererOptions>;
+export type QRCodeWebPImageOptions = QRCodeComponentOptions<QRCodeWebPImageRendererOptions>;
+export type QRCodeGIFImageOptions = QRCodeComponentOptions<QRCodeGIFImageRendererOptions>;
+export type QRCodeJPEGImageOptions = QRCodeComponentOptions<QRCodeJPEGImageRendererOptions>;
+export type QRCodeCanvasOptions = QRCodeComponentOptions<QRCodeCanvasRendererOptions>;
 
 export type QRCodeBaseProps<TOptions> = Omit<HTMLAttributes<HTMLDivElement>, 'children'> & {
   payload: QRCodePayload;

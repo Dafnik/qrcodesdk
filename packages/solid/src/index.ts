@@ -1,19 +1,14 @@
-export {QRCodeCanvas, type QRCodeCanvasProps} from './QRCodeCanvas.jsx';
-export {QRCodeGIF, type QRCodeGIFProps} from './QRCodeGIF.jsx';
-export {QRCodeJPEG, type QRCodeJPEGProps} from './QRCodeJPEG.jsx';
-export {QRCodePNG, type QRCodePNGProps} from './QRCodePNG.jsx';
-export {QRCodeSVG, type QRCodeSVGProps} from './QRCodeSVG.jsx';
-export {QRCodeWebP, type QRCodeWebPProps} from './QRCodeWebP.jsx';
+export {QRCodeCanvas, type QRCodeCanvasOptions, type QRCodeCanvasProps} from './QRCodeCanvas.jsx';
+export {QRCodeGIF, type QRCodeGIFImageOptions, type QRCodeGIFProps} from './QRCodeGIF.jsx';
+export {QRCodeJPEG, type QRCodeJPEGImageOptions, type QRCodeJPEGProps} from './QRCodeJPEG.jsx';
+export {QRCodePNG, type QRCodePNGImageOptions, type QRCodePNGProps} from './QRCodePNG.jsx';
+export {QRCodeSVG, type QRCodeSVGOptions, type QRCodeSVGProps} from './QRCodeSVG.jsx';
+export {QRCodeWebP, type QRCodeWebPImageOptions, type QRCodeWebPProps} from './QRCodeWebP.jsx';
 export type {QRCodeBaseProps, QRCodeDownloadHandle} from './types.js';
 export type {
   QRCodeCanvasAccessibilityOptions,
   QRCodeCanvasCenterImage,
-  QRCodeCanvasOptions,
-  QRCodeGIFImageOptions,
   QRCodeImageAccessibilityOptions,
-  QRCodeJPEGImageOptions,
-  QRCodePNGImageOptions,
-  QRCodeWebPImageOptions,
 } from '@qrcodesdk/browser';
 export type {
   QRCodeBuilder,
@@ -34,7 +29,6 @@ export type {
   QRCodeVersion,
   QRCodeSVGAccessibilityOptions,
   QRCodeSVGCenterImage,
-  QRCodeSVGOptions,
 } from '@qrcodesdk/core';
 export {canvasCenterImage} from '@qrcodesdk/browser';
 export {QRCodeError, qrcode, svgCenterImage} from '@qrcodesdk/core';

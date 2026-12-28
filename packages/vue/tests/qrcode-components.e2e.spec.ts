@@ -4,13 +4,21 @@ import {mount} from '@vue/test-utils';
 import {beforeEach, describe, expect, test, vi} from 'vite-plus/test';
 import {createSSRApp, defineComponent, h, nextTick, reactive, ref} from 'vue';
 
-import type {QRCodeCanvasOptions, QRCodePNGImageOptions} from '@qrcodesdk/browser';
 import {canvasCenterImage} from '@qrcodesdk/browser';
-import type {QRCodeSVGOptions} from '@qrcodesdk/core';
 import {svgCenterImage} from '@qrcodesdk/core';
 import {circle, diagonal, finder, rounded} from '@qrcodesdk/core/style';
 
-import {QRCodeCanvas, QRCodeGIF, QRCodeJPEG, QRCodePNG, QRCodeSVG, QRCodeWebP} from '../src';
+import {
+  QRCodeCanvas,
+  type QRCodeCanvasOptions,
+  QRCodeGIF,
+  QRCodeJPEG,
+  QRCodePNG,
+  type QRCodePNGImageOptions,
+  QRCodeSVG,
+  type QRCodeSVGOptions,
+  QRCodeWebP,
+} from '../src';
 
 const svgOptions: QRCodeSVGOptions = {style: {moduleSize: 2, quietZone: 1}};
 const imageOptions: QRCodePNGImageOptions = {

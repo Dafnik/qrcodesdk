@@ -4,7 +4,7 @@ import {type QRCodeMatrixOptions, QRCodeSVGRenderer, qrcode} from '../src';
 import {kanji} from '../src/kanji';
 import {microQR} from '../src/micro';
 import {automaticSegmenter} from '../src/segmenter';
-import {type QRCodeSVGOptions, svgCenterImage} from '../src/svg';
+import {type QRCodeSVGRendererOptions, svgCenterImage} from '../src/svg';
 
 const isPlain = (value: object) =>
   Array.isArray(value) || [Object.prototype, null].includes(Object.getPrototypeOf(value));
@@ -53,7 +53,9 @@ describe.each(frameworkRules)('factory values in reactive state of %s', (_name, 
   });
 
   test('draws a center image', () => {
-    const options: QRCodeSVGOptions = {centerImage: svgCenterImage('data:image/png;base64,a')};
+    const options: QRCodeSVGRendererOptions = {
+      centerImage: svgCenterImage('data:image/png;base64,a'),
+    };
     const svg = qrcode('HELLO').render(QRCodeSVGRenderer(reactive({options}, isWrapped).options));
 
     expect(svg).toContain('<image');

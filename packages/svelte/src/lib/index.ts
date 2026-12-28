@@ -6,23 +6,24 @@ export {default as QRCodeSVG} from './QRCodeSVG.svelte';
 export {default as QRCodeWebP} from './QRCodeWebP.svelte';
 export type {
   QRCodeBaseProps,
+  QRCodeCanvasOptions,
   QRCodeCanvasProps,
   QRCodeDownloadHandle,
+  QRCodeGIFImageOptions,
   QRCodeGIFProps,
+  QRCodeJPEGImageOptions,
   QRCodeJPEGProps,
+  QRCodePNGImageOptions,
   QRCodePNGProps,
+  QRCodeSVGOptions,
   QRCodeSVGProps,
+  QRCodeWebPImageOptions,
   QRCodeWebPProps,
 } from './types.js';
 export type {
   QRCodeCanvasAccessibilityOptions,
   QRCodeCanvasCenterImage,
-  QRCodeCanvasOptions,
-  QRCodeGIFImageOptions,
   QRCodeImageAccessibilityOptions,
-  QRCodeJPEGImageOptions,
-  QRCodePNGImageOptions,
-  QRCodeWebPImageOptions,
 } from '@qrcodesdk/browser';
 export type {
   QRCodeBuilder,
@@ -43,7 +44,6 @@ export type {
   QRCodeVersion,
   QRCodeSVGAccessibilityOptions,
   QRCodeSVGCenterImage,
-  QRCodeSVGOptions,
 } from '@qrcodesdk/core';
 export {canvasCenterImage} from '@qrcodesdk/browser';
 export {QRCodeError, qrcode, svgCenterImage} from '@qrcodesdk/core';

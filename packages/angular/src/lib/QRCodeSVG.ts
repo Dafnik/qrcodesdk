@@ -3,13 +3,14 @@ import {Component, effect} from '@angular/core';
 import {QRCodeDownloadSVGRenderer} from '@qrcodesdk/browser';
 import {
   type QRCodeRenderer,
-  type QRCodeSVGOptions,
   QRCodeSVGRenderer,
   type QRCodeSVGRendererOptions,
 } from '@qrcodesdk/core';
 
 import {QRCodeBase} from './qrcode-base';
-import type {QRCodeDownloadHandle} from './types';
+import type {QRCodeComponentOptions, QRCodeDownloadHandle} from './types';
+
+export type QRCodeSVGOptions = QRCodeComponentOptions<QRCodeSVGRendererOptions>;
 
 @Component({
   selector: 'qrcode-svg',
