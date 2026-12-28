@@ -9,6 +9,7 @@ export const DOCUMENTATION_SIDEBAR = [
   },
   {
     label: 'Guides',
+    collapsed: true,
     items: [
       {label: 'Customize appearance', slug: 'guides/customize'},
       {label: 'Add a center image', slug: 'guides/center-images'},
@@ -52,6 +53,7 @@ export const DOCUMENTATION_SIDEBAR = [
       {label: 'Payload helpers', slug: 'reference/payloads'},
       {
         label: 'Renderer outputs',
+        collapsed: true,
         items: [
           {label: 'Renderers overview', slug: 'reference/renderers'},
           {label: 'SVG string', slug: 'reference/renderers/svg'},
@@ -71,6 +73,7 @@ export const DOCUMENTATION_SIDEBAR = [
   },
   {
     label: 'Learn and project',
+    collapsed: true,
     items: [
       {label: 'How QR codes work', slug: 'learn/how-qr-codes-work'},
       {label: 'Version and output policy', slug: 'project/release-policy'},
