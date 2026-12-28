@@ -114,7 +114,7 @@ async function readManifestAt(ref, directory) {
  */
 async function isOnNpm(name, version) {
   const response = await fetch(
-    `https://registry.npmjs.org/${name.replace('/', '%2f')}/${encodeURIComponent(version)}`,
+    `https://registry.npmjs.org/${encodeURIComponent(name)}/${encodeURIComponent(version)}`,
     {cache: 'no-store', headers: {accept: 'application/json'}},
   );
   if (response.status === 404) return false;
@@ -128,7 +128,7 @@ async function isOnNpm(name, version) {
  * @returns {Promise<Record<string, {peerDependencies?: Record<string, string>}>>} Manifests by version.
  */
 async function readPublishedManifests(name) {
-  const response = await fetch(`https://registry.npmjs.org/${name.replace('/', '%2f')}`, {
+  const response = await fetch(`https://registry.npmjs.org/${encodeURIComponent(name)}`, {
     cache: 'no-store',
     headers: {accept: 'application/vnd.npm.install-v1+json'},
   });
