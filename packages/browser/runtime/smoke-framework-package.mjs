@@ -153,12 +153,20 @@ try {
 
   const page = await browser.newPage();
   const browserErrors = [];
+  let boundaryErrorLogged = false;
 
   page.on('pageerror', (error) => browserErrors.push(error.message));
   page.on('console', (message) => {
     if (message.type() !== 'error') return;
-    // React also logs the error that the boundary of the `component-error` section catches.
-    if (packageName === 'react' && message.text().includes('QR code payload is too large')) return;
+    // React also logs the error that the boundary of the `component-error` section catches, once.
+    if (
+      packageName === 'react' &&
+      !boundaryErrorLogged &&
+      message.text().includes('QR code payload is too large')
+    ) {
+      boundaryErrorLogged = true;
+      return;
+    }
     browserErrors.push(message.text());
   });
 

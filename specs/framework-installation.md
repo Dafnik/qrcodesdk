@@ -53,7 +53,7 @@ sides.
 - A client component creates a center image through the adapter and renders it with the adapter's
   component. The installed-package fixture repeats this check with a compatible Browser patch
   and the same adapter tarball.
-- In every web adapter's fixture, with the adapter as the only direct QRCodeSDK dependency, the
+- In every adapter's fixture, with the adapter as the only direct QRCodeSDK dependency, the
   re-exported `QRCodeError` matches an error from `qrcode()` and one that a component throws.
 - The adapter's own public entry points resolve at runtime and in TypeScript. Documented adapter
   setup and examples use those entry points.

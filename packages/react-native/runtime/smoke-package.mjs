@@ -72,7 +72,7 @@ try {
 
   const npmOptions = ['--ignore-scripts', '--legacy-peer-deps', '--no-audit', '--no-fund'];
   await run('npm', ['ci', ...npmOptions], {cwd: consumerDirectory});
-  await run('npm', ['install', '--no-save', ...npmOptions, ...tarballs], {cwd: consumerDirectory});
+  await installAdapterOnly(tarballs, npmOptions);
   const installed = JSON.parse(
     await readFile(path.join(consumerDirectory, 'node_modules/react-native/package.json'), 'utf8'),
   );
@@ -121,6 +121,37 @@ try {
   globalThis.console.log('@qrcodesdk/react-native installed-package smoke test passed');
 } finally {
   await rm(temporaryDirectory, {recursive: true, force: true});
+}
+
+/**
+ * Installs the adapter as the only QRCodeSDK dependency. An override takes its Core dependency from
+ * the local tarball.
+ */
+async function installAdapterOnly([core, adapter], npmOptions) {
+  const manifestFile = path.join(consumerDirectory, 'package.json');
+  const manifest = JSON.parse(await readFile(manifestFile, 'utf8'));
+  manifest.overrides = {...manifest.overrides, '@qrcodesdk/core': `file:${core}`};
+  await writeFile(manifestFile, JSON.stringify(manifest, null, 2));
+  await run('npm', ['install', '--save-exact', ...npmOptions, adapter], {cwd: consumerDirectory});
+
+  const {dependencies} = JSON.parse(await readFile(manifestFile, 'utf8'));
+  assert.deepEqual(
+    Object.keys(dependencies).filter((name) => name.startsWith('@qrcodesdk/')),
+    ['@qrcodesdk/react-native'],
+  );
+  const lockfile = await readFile(
+    path.join(consumerDirectory, 'node_modules', '.package-lock.json'),
+    'utf8',
+  );
+  const installed = Object.entries(JSON.parse(lockfile).packages)
+    .filter(([directory]) => /node_modules\/@qrcodesdk\/[^/]+$/u.test(directory))
+    .map(([directory, {resolved}]) => [directory, path.basename(resolved)]);
+  // npm hoists Core, which the Core smoke test below imports directly.
+  assert.deepEqual(Object.fromEntries(installed), {
+    'node_modules/@qrcodesdk/core': path.basename(core),
+    'node_modules/@qrcodesdk/react-native': path.basename(adapter),
+  });
+  logSuccess('installed Core only through @qrcodesdk/react-native');
 }
 
 async function bundle(entry, mode, platform) {

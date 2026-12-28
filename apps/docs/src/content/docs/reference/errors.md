@@ -392,7 +392,7 @@ export function UserQRCode({payload}: {payload: string}) {
 }
 ```
 
-- `getPayloadError()` has no React dependency. Call it from an Angular `computed()`, a Solid
+- In another framework, import from its package instead. Call `getPayloadError()` from an Angular `computed()`, a Solid
   `createMemo()`, a Svelte `$derived`, or a Vue `computed()`. Render the QR code only when it returns `undefined`.
 - A Next.js Server Component cannot call `qrcode()` from `@qrcodesdk/react`. Validate in a client
   component, or [add Core](/getting-started/choose-your-setup/#add-core-to-a-framework-project).

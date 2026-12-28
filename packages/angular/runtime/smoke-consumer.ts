@@ -24,11 +24,18 @@ function validate(builder: QRCodeBuilder): QRCodeMatrix | QRCodeErrorCode {
   }
 }
 
-/** Shows the code of an error that a component threw in an effect. */
+/** Shows the first oversized payload error that a component threw in an effect. */
 export class QRCodeErrorHandler extends ErrorHandler {
   override handleError(error: unknown) {
-    if (!(error instanceof QRCodeError)) return super.handleError(error);
-    document.querySelector('[data-testid="component-error"]')!.textContent = error.code;
+    const output = document.querySelector('[data-testid="component-error"]')!;
+    if (
+      !(error instanceof QRCodeError) ||
+      error.code !== 'PAYLOAD_TOO_LARGE' ||
+      output.textContent
+    ) {
+      return super.handleError(error);
+    }
+    output.textContent = error.code;
   }
 }
 
