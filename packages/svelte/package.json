@@ -82,7 +82,7 @@
   "devDependencies": {
     "@repo/core-testing": "workspace:*",
     "@repo/typescript-config": "workspace:*",
-    "@sveltejs/package": "2.5.8",
+    "@sveltejs/package": "4.0.1",
     "@sveltejs/vite-plugin-svelte": "catalog:",
     "@testing-library/svelte": "5.4.2",
     "eslint": "catalog:",
