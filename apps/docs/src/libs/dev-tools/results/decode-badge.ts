@@ -39,6 +39,15 @@ import {type DecodeResult, type DecoderId, decoderLabel} from '../rendering/deco
           {{ label() }} !
         </span>
       }
+      @case ('error') {
+        <span
+          [attr.aria-label]="label() + ': not decoded'"
+          [attr.title]="title()"
+          hlmBadge
+          variant="destructive">
+          {{ label() }} ?
+        </span>
+      }
       @default {
         <span
           [attr.aria-label]="label() + ': waiting'"
@@ -60,6 +69,7 @@ export class DecodeBadge {
   protected readonly title = computed(() => {
     const result = this.result();
     if (!result) return `Waiting for ${this.label()}`;
+    if (result.status === 'error') return `${this.label()} did not run: ${result.message}`;
     const decoded =
       result.decoded !== undefined && result.status !== 'pass'
         ? `\nDecoded: ${result.decoded.slice(0, 200)}`

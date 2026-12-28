@@ -1,8 +1,8 @@
-import {Injectable, signal} from '@angular/core';
+import {Injectable, InjectionToken, inject, signal} from '@angular/core';
 
 import type {DevFixture} from '../fixtures/fixture-catalog';
 import {DECODERS, type DecodeResult, type DecodeStatus, type DecoderId} from '../rendering/decode';
-import {DecodePool} from '../rendering/decode-pool';
+import {type DecodeEntries, DecodePool} from '../rendering/decode-pool';
 import {renderHeadless} from '../rendering/headless-render';
 import {type RenderedOutput, rasterize} from '../rendering/rasterize';
 import type {RendererId} from '../rendering/renderers';
@@ -14,7 +14,7 @@ export function resultKey(fixture: DevFixture, renderer: RendererId, decoder: De
 type Counts = Readonly<Record<DecodeStatus, number>>;
 type DecoderCounts = Readonly<Record<DecoderId, Counts>>;
 
-const EMPTY_COUNTS: Counts = {pass: 0, fail: 0, 'known-fail': 0};
+const EMPTY_COUNTS: Counts = {pass: 0, fail: 0, 'known-fail': 0, error: 0};
 
 type MutableDecoderCounts = Record<DecoderId, Record<DecodeStatus, number>>;
 
@@ -27,6 +27,11 @@ function emptyDecoderCounts(): MutableDecoderCounts {
   return copyDecoderCounts(() => EMPTY_COUNTS);
 }
 
+export const DECODE_POOL = new InjectionToken('Decode pool', {
+  providedIn: 'root',
+  factory: () => new DecodePool(),
+});
+
 /**
  * Decoder results of the current run, one per fixture, renderer, and decoder. Workers render and
  * decode in parallel, so scrolling stays responsive, and signal updates are batched per animation
@@ -34,9 +39,14 @@ function emptyDecoderCounts(): MutableDecoderCounts {
  */
 @Injectable({providedIn: 'root'})
 export class DecodeResults {
-  private readonly pool = new DecodePool();
+  private readonly pool = inject(DECODE_POOL);
+  /** Failed decodes are kept as `error` results, so only a new run or "Decode all" retries them. */
   private readonly results = new Map<string, DecodeResult>();
-  private readonly pending = new Set<string>();
+  /**
+   * The running jobs, which settle once their result is stored. Pairs that "Decode all" has not
+   * started are not in here, so a cancel leaves nothing behind that tiles or a new run wait for.
+   */
+  private readonly jobs = new Map<string, Promise<void>>();
   private generation = 0;
   /** Identifies the running "Decode all", so a cancel or a reset stops it. */
   private bulkRun = 0;
@@ -47,6 +57,7 @@ export class DecodeResults {
   private readonly _version = signal(0);
   private readonly _counts = signal<DecoderCounts>(emptyDecoderCounts());
   private readonly _bulk = signal<{done: number; total: number} | undefined>(undefined);
+  private readonly _unavailable = signal(false);
   private readonly _runId = signal(0);
 
   /** Changes whenever results change. Read it to make a computed depend on results. */
@@ -55,10 +66,12 @@ export class DecodeResults {
   readonly summary = this._counts.asReadonly();
   /** Progress of "Decode all", or `undefined` when it isn't running. */
   readonly bulkProgress = this._bulk.asReadonly();
+  /** Whether the workers could not start, so nothing decodes until the user tries again. */
+  readonly unavailable = this._unavailable.asReadonly();
   /** Changes when results are reset, so tiles that stay mounted across runs decode again. */
   readonly runId = this._runId.asReadonly();
 
-  /** Results of one decoder, across all its statuses. */
+  /** Results of one decoder, without the failed attempts. */
   checked(decoder: DecoderId): number {
     const counts = this._counts()[decoder];
     return counts.pass + counts.fail + counts['known-fail'];
@@ -68,51 +81,51 @@ export class DecodeResults {
     return this.results.get(key);
   }
 
+  /** Whether a decode finished, failed, or is running, so a tile must not start one. */
   isKnown(key: string): boolean {
-    return this.results.has(key) || this.pending.has(key);
+    return this.results.has(key) || this.jobs.has(key);
   }
 
   /** Drops all results and cancels queued decodes and "Decode all". */
   reset(): void {
     this.generation++;
     this.bulkRun++;
+    this.pool.retry();
     this._runId.update((id) => id + 1);
     this.results.clear();
-    this.pending.clear();
+    this.jobs.clear();
     this.counts = emptyDecoderCounts();
     this._bulk.set(undefined);
     this.scheduleFlush();
   }
 
-  /** Decodes the decoders that have no result yet for output a mounted component rendered. */
+  /** Decodes the decoders that were not tried yet for output a mounted component rendered. */
   decode(
     fixture: DevFixture,
     renderer: RendererId,
     output: RenderedOutput | undefined,
     decoders: readonly DecoderId[],
   ): void {
-    const missing = this.claim(fixture, renderer, decoders);
+    const missing = decoders.filter(
+      (decoder) => !this.isKnown(resultKey(fixture, renderer, decoder)),
+    );
     if (missing.length === 0) return;
-    const generation = this.generation;
     // Rasterizes right away, before a recycled tile replaces the output.
-    void rasterize(output)
-      .then((raster) =>
-        this.pool.decode(raster, fixture.payload, missing, fixture.knownDecodeIssues),
-      )
-      .then(
-        (results) => {
-          if (generation === this.generation) this.storeAll(fixture, renderer, results);
-        },
-        (error: unknown) => {
-          console.error(`Decoding ${fixture.id} with ${renderer} failed`, error);
-          if (generation === this.generation) this.release(fixture, renderer, missing);
-        },
-      );
+    const raster = rasterize(output);
+    void this.start(
+      fixture,
+      renderer,
+      missing,
+      raster.then((pixels) =>
+        this.pool.decode(pixels, fixture.payload, missing, fixture.knownDecodeIssues),
+      ),
+    );
   }
 
   /**
-   * Renders and decodes every fixture × renderer pair without mounting components. Workers render
-   * the raster outputs; the page renders and rasterizes SVG, which workers cannot decode.
+   * Renders and decodes every fixture × renderer pair without a result, including failed ones,
+   * without mounting components. Workers render the raster outputs; the page renders and rasterizes
+   * SVG, which workers cannot decode.
    */
   decodeAll(
     fixtures: readonly DevFixture[],
@@ -120,67 +133,82 @@ export class DecodeResults {
     decoders: readonly DecoderId[],
   ): void {
     if (this._bulk()) return;
-    const pairs: [DevFixture, RendererId, DecoderId[]][] = [];
+    const pairs: [DevFixture, RendererId][] = [];
     for (const fixture of fixtures) {
       for (const renderer of renderers) {
-        const missing = this.claim(fixture, renderer, decoders);
-        if (missing.length > 0) pairs.push([fixture, renderer, missing]);
+        if (decoders.some((decoder) => !this.isDecoded(resultKey(fixture, renderer, decoder)))) {
+          pairs.push([fixture, renderer]);
+        }
       }
     }
     if (pairs.length === 0) return;
 
-    const run = ++this.bulkRun;
-    const generation = this.generation;
+    this.pool.retry();
     this.bulkDone = 0;
     this._bulk.set({done: 0, total: pairs.length});
-    void this.runBulk(run, generation, pairs).finally(() => {
-      // A reset already dropped the claims, and a new run may have claimed the same keys.
-      if (generation !== this.generation) return;
-      for (const [fixture, renderer, missing] of pairs) this.release(fixture, renderer, missing);
-      if (run === this.bulkRun) this._bulk.set(undefined);
-    });
+    this.scheduleFlush();
+    void this.runBulk(++this.bulkRun, pairs, decoders);
   }
 
+  /** Stops "Decode all". Jobs that already run finish, and their results still count. */
   cancelDecodeAll(): void {
     this.bulkRun++;
     this._bulk.set(undefined);
   }
 
-  /** Keeps `pool.capacity` pairs in flight until all are done or the run is cancelled. */
+  /**
+   * Keeps `pool.capacity` pairs in flight until all are done, the run is cancelled, or no worker
+   * can start.
+   */
   private async runBulk(
     run: number,
-    generation: number,
-    pairs: readonly [DevFixture, RendererId, DecoderId[]][],
+    pairs: readonly [DevFixture, RendererId][],
+    decoders: readonly DecoderId[],
   ): Promise<void> {
     const inFlight = new Set<Promise<void>>();
-    for (const [fixture, renderer, missing] of pairs) {
-      if (run !== this.bulkRun) break;
-      const job = this.decodePair(fixture, renderer, missing)
-        .then(
-          // Results of a cancelled run still count, unless a reset dropped them.
-          (results) => {
-            if (generation === this.generation) this.storeAll(fixture, renderer, results);
-          },
-          (error: unknown) =>
-            console.error(`Decoding ${fixture.id} with ${renderer} failed`, error),
-        )
-        .finally(() => {
-          inFlight.delete(job);
-          if (run !== this.bulkRun) return;
-          this.bulkDone++;
-          this.scheduleFlush();
-        });
+    for (const [fixture, renderer] of pairs) {
+      const job = this.decodePair(fixture, renderer, decoders).then(() => {
+        inFlight.delete(job);
+        if (run !== this.bulkRun) return;
+        this.bulkDone++;
+        this.scheduleFlush();
+      });
       inFlight.add(job);
       if (inFlight.size >= this.pool.capacity) await Promise.race(inFlight);
+      if (run !== this.bulkRun) return;
+      if (this.pool.unavailable) break;
     }
     await Promise.all(inFlight);
+    if (run === this.bulkRun) this._bulk.set(undefined);
   }
 
+  /** Decodes what has no result yet, and waits for the jobs that tiles or a cancelled run began. */
   private async decodePair(
     fixture: DevFixture,
     renderer: RendererId,
     decoders: readonly DecoderId[],
-  ): Promise<readonly [DecoderId, DecodeResult][]> {
+  ): Promise<void> {
+    const jobs: Promise<void>[] = [];
+    const missing: DecoderId[] = [];
+    for (const decoder of decoders) {
+      const key = resultKey(fixture, renderer, decoder);
+      const running = this.jobs.get(key);
+      if (running) jobs.push(running);
+      else if (!this.isDecoded(key)) missing.push(decoder);
+    }
+    if (missing.length > 0) {
+      jobs.push(
+        this.start(fixture, renderer, missing, this.decodeHeadless(fixture, renderer, missing)),
+      );
+    }
+    await Promise.all(jobs);
+  }
+
+  private async decodeHeadless(
+    fixture: DevFixture,
+    renderer: RendererId,
+    decoders: readonly DecoderId[],
+  ): Promise<DecodeEntries> {
     if (renderer !== 'svg') return this.pool.render(fixture.id, renderer, decoders);
     let output: RenderedOutput | undefined;
     try {
@@ -192,25 +220,32 @@ export class DecodeResults {
     return this.pool.decode(raster, fixture.payload, decoders, fixture.knownDecodeIssues);
   }
 
-  /** Forgets pending decoders that got no result, so mounted tiles decode them again. */
-  private release(fixture: DevFixture, renderer: RendererId, decoders: readonly DecoderId[]): void {
-    for (const decoder of decoders) {
-      const key = resultKey(fixture, renderer, decoder);
-      if (!this.results.has(key)) this.pending.delete(key);
-    }
-  }
-
-  /** Marks the decoders without a result as pending and returns them. */
-  private claim(
+  /** Tracks a job until its results, or `error` results if it failed, are stored. Never rejects. */
+  private start(
     fixture: DevFixture,
     renderer: RendererId,
     decoders: readonly DecoderId[],
-  ): DecoderId[] {
-    const missing = decoders.filter(
-      (decoder) => !this.isKnown(resultKey(fixture, renderer, decoder)),
-    );
-    for (const decoder of missing) this.pending.add(resultKey(fixture, renderer, decoder));
-    return missing;
+    entries: Promise<DecodeEntries>,
+  ): Promise<void> {
+    const generation = this.generation;
+    const job = entries
+      .catch((error: unknown): DecodeEntries => {
+        console.error(`Decoding ${fixture.id} with ${renderer} failed`, error);
+        const message = error instanceof Error ? error.message : String(error);
+        return decoders.map((decoder) => [decoder, {status: 'error', message, durationMs: 0}]);
+      })
+      .then((results) => {
+        // A reset already dropped the job, and the new run may have started the same one.
+        if (generation === this.generation) this.storeAll(fixture, renderer, results);
+      });
+    for (const decoder of decoders) this.jobs.set(resultKey(fixture, renderer, decoder), job);
+    return job;
+  }
+
+  /** Whether the decoder ran, whatever it found. */
+  private isDecoded(key: string): boolean {
+    const result = this.results.get(key);
+    return result !== undefined && result.status !== 'error';
   }
 
   private storeAll(
@@ -223,7 +258,7 @@ export class DecodeResults {
       const previous = this.results.get(key);
       if (previous) this.counts[decoder][previous.status]--;
       this.results.set(key, result);
-      this.pending.delete(key);
+      this.jobs.delete(key);
       this.counts[decoder][result.status]++;
     }
     this.scheduleFlush();
@@ -236,6 +271,7 @@ export class DecodeResults {
       this.flushScheduled = false;
       this._counts.set(copyDecoderCounts((decoder) => this.counts[decoder]));
       this._version.update((version) => version + 1);
+      this._unavailable.set(this.pool.unavailable);
       const bulk = this._bulk();
       if (bulk && bulk.done !== this.bulkDone) this._bulk.set({...bulk, done: this.bulkDone});
     });

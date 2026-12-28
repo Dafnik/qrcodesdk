@@ -31,6 +31,7 @@ const scope = globalThis as unknown as {
     type: 'message',
     listener: (event: MessageEvent<DecodeWorkerRequest>) => void,
   ): void;
+  addEventListener(type: 'messageerror', listener: () => void): void;
   postMessage(message: DecodeWorkerResponse): void;
 };
 
@@ -39,6 +40,11 @@ scope.addEventListener('message', ({data: request}) => {
     (results) => scope.postMessage({id: request.id, results}),
     (error: unknown) => scope.postMessage({id: request.id, error: String(error)}),
   );
+});
+
+// The unreadable request names no job, so an uncaught error makes the pool reject this worker's jobs.
+scope.addEventListener('messageerror', () => {
+  throw new Error('A decode request could not be read.');
 });
 
 async function handle(request: DecodeWorkerRequest): Promise<[DecoderId, DecodeResult][]> {

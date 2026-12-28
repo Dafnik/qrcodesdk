@@ -110,7 +110,8 @@ GIF, JPEG, and Canvas), and can scan each output with ZXing. Their fixture categ
 `QR_CODE_RENDER_FIXTURE_GROUPS`, the fixtures and options that the SVG and raster snapshot tests
 write to disk, so each tile matches a tracked snapshot file. Nothing renders until you pick fixtures and
 renderers and press Run. Large selections, such as all combinations, render lazily in a virtual
-list. The code lives in `apps/docs/src/libs/dev-tools`.
+list. The code lives in `apps/docs/src/libs/dev-tools`. Its tests run in Vitest with fake decode
+workers, as part of the docs `test` task.
 
 To build and preview the site:
 
