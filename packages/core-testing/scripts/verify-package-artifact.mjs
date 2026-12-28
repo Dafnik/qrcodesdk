@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {execFile as execFileCallback} from 'node:child_process';
 import {existsSync} from 'node:fs';
-import {cp, mkdtemp, readFile, rm} from 'node:fs/promises';
+import {cp, mkdtemp, readFile, readdir, rm} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import path from 'node:path';
 import process from 'node:process';
@@ -122,9 +122,9 @@ test(
       assert.equal(typeof style[name], 'function');
     }
     for (const name of [
-      'ɵcreateCenterImageStore',
       'ɵcreateQRCodeCenterImagePlacement',
       'ɵcreateQRCodeStyler',
+      'ɵcreateStoredCenterImage',
       'ɵresolveStoredCenterImage',
       'ɵtoQRCodePathData',
     ]) {
@@ -143,6 +143,32 @@ test(
     }
     assert.equal(typeof zlib.ɵzlibDeflate, 'function');
     assert.equal(typeof zlib.ɵzlibInflate, 'function');
+  },
+);
+
+test(
+  'core declarations hide the geometry of a drawing layer',
+  onlyFor('@qrcodesdk/core'),
+  async () => {
+    const dist = path.join(packageDirectory, 'dist');
+    const files = (await readdir(dist, {recursive: true})).filter((name) =>
+      /\.d\.mts$/u.test(name),
+    );
+    const layers = [];
+    for (const file of files) {
+      const source = await readFile(path.join(dist, file), 'utf8');
+      const declarations = source.replace(/\/\*[\s\S]*?\*\/|\/\/.*/gu, '');
+      assert.doesNotMatch(
+        declarations,
+        /\b(?:rects|tiles|fractional)\b/u,
+        `${file} must not show the geometry of a drawing layer`,
+      );
+      for (const [, body] of declarations.matchAll(/type QRCodeDrawingLayer = \{([^}]*)\}/gu)) {
+        layers.push(body.trim());
+      }
+    }
+    // Any other field needs `@internal`, unless renderer packages may rely on it during 1.x.
+    assert.deepEqual(layers, ['readonly color: QRCodeColor;']);
   },
 );
 

@@ -75,6 +75,14 @@ the export's types and behavior for the duration of their supported Core range. 
 alongside the existing helper when evolving an interface during `1.x`. An adapter can adopt the
 replacement and raise its Core floor in its own release.
 
+The geometry of a drawing layer is private to Core and may change during `1.x`. The published types
+show only the layer's color, and renderer packages pass the layer back to Core.
+
+An older Browser, Node, or React Native package can be installed next to a newer Core. When Core adds
+a style feature that a renderer package must draw itself, such as gradients, Core must throw a
+`QRCodeError` if the installed renderer package has not declared support for it. Core must never
+ignore the feature silently.
+
 Keep the renderer contract focused on what Browser, Node, and React Native need from Core.
 GIF and JPEG options appear in the public declarations of other packages, so they are consumer-facing
 types. Core's main entry exports them as `QRCodeGIFOutputOptions` and `QRCodeJPEGOutputOptions`.

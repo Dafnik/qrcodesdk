@@ -15,8 +15,9 @@ let commandCount = 0;
 
 /**
  * Serializes one drawing layer into compact SVG path data, which SVG and `Path2D` both accept.
- * Fill it with the even-odd rule.
+ * Fill it with the even-odd rule. This signature keeps the layer geometry out of the published types.
  */
+export function toQRCodePathData(layer: QRCodeDrawingLayer): string;
 export function toQRCodePathData({rects, tiles}: QRCodeDrawingLayer): string {
   let path = '';
   // A leading relative move is absolute, so the current point starts at the origin.

@@ -8,9 +8,6 @@ import type {RasterCenterImageRenderer} from './center-image';
 import {type Coverage, rasterizeShapePath} from './shape';
 import type {RGBAImage} from './types';
 
-/** RGBA pixels drawn by a raster renderer, backed by a writable byte array. */
-export type RenderedRGBAImage = RGBAImage & {readonly data: Uint8Array};
-
 /** Pixels as one packed word each, which share the buffer of the rendered bytes. */
 type Canvas = {readonly pixels: Int32Array; readonly width: number; readonly height: number};
 
@@ -29,7 +26,7 @@ const MAX_OUTPUT_PIXELS = 67_108_864;
 export function createRGBARenderer(
   style: QRCodeVisualStyle | undefined,
   centerImage: RasterCenterImageRenderer | undefined,
-): (matrix: QRCodeMatrix) => RenderedRGBAImage {
+): (matrix: QRCodeMatrix) => RGBAImage {
   const draw = createQRCodeStyler(style, [centerImage?.part]);
   // Shape paths repeat across renders at one module size, so each is rasterized once.
   const coverages = new Map<string, Coverage>();
@@ -71,7 +68,7 @@ export function createRGBARenderer(
       composite(canvas, coverage, top, bottom, paint);
     }
 
-    const image: RenderedRGBAImage = {
+    const image: RGBAImage = {
       width,
       height,
       data: new Uint8Array(canvas.pixels.buffer),
@@ -186,7 +183,7 @@ function composite(
  */
 function createBlender(color: QRCodeRGBA): Paint['blend'] {
   const pixel = new Int32Array(1);
-  const image: RenderedRGBAImage = {width: 1, height: 1, data: new Uint8Array(pixel.buffer)};
+  const image: RGBAImage = {width: 1, height: 1, data: new Uint8Array(pixel.buffer)};
   const destinations = new Float64Array(17).fill(Number.NaN);
   const results = new Int32Array(17);
   return (destination, coverage) => {

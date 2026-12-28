@@ -1,6 +1,7 @@
 {
   "compilerOptions": {
     "lib": ["es2020"],
+    "stripInternal": true,
     "target": "es2020"
   },
   "extends": "@repo/typescript-config/ts-library.json",

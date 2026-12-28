@@ -13,6 +13,7 @@ import {
   type QRCodeVisualStyle,
   qrcode,
 } from '@qrcodesdk/core';
+import {ɵresolveStoredCenterImage as resolveStoredCenterImage} from '@qrcodesdk/core/internal';
 import {
   type ɵRGBAImage as RGBAImage,
   ɵcreateRGBARenderer as createRGBARenderer,
@@ -53,7 +54,11 @@ export function createQRCodeImageComponent<TOptions extends QRCodeImageOptions>(
     const render = useMemo(() => {
       const draw = createRGBARenderer(
         rendererOptions?.style,
-        rasterCenterImages.resolve(rendererOptions?.centerImage),
+        resolveStoredCenterImage(
+          rasterCenterImages,
+          rendererOptions?.centerImage,
+          'rasterCenterImage',
+        ),
       );
       const encode = createEncoder(rendererOptions);
       return (matrix: QRCodeMatrix): EncodedImage => {
