@@ -8,6 +8,8 @@ ready and its required QRCodeSDK dependencies and peers have compatible stable r
 can reach framework parity through successive independent releases. See the
 [project terminology](../CONTEXT.md).
 
+From `1.0` on, compatible [ranges](#dependency-ranges) make each package independent:
+
 - A Vue-only fix or an Angular-only framework upgrade ships in the affected adapter.
 - A compatible Browser fix ships in Browser. Existing adapters can pick up the fix on a lockfile
   refresh.
@@ -19,8 +21,9 @@ can reach framework parity through successive independent releases. See the
 ## The path to 1.0
 
 `1.0` means the public contract is right and can be kept, not that every feature exists. No new
-features are required and there is no fixed date. One change comes first: SDK packages use compatible
-[ranges](#dependency-ranges) instead of exact pins.
+features are required and there is no fixed date. Core goes first, because a package needs stable
+versions of its SDK dependencies. Dependents move to compatible [ranges](#dependency-ranges)
+afterwards.
 
 ## Generated artifacts
 
@@ -39,18 +42,30 @@ output fixtures.
 
 ## Dependency ranges
 
-- Each published package declares a compatible range with the oldest version it actually supports.
-  At stable major 1, use an explicit minimum such as `workspace:^1.0.0`. The packed manifest
-  should declare `^1.0.0` even when the workspace has a newer compatible version.
+Ranges come with `1.0`, not before. npm reads `^0.0.6` as exactly `0.0.6`, and any `0.x` release may
+break its dependents. See [ADR 0053](../docs/adr/0053-pin-sdk-packages-until-1-0.md).
+
+| Version of the dependency                     | Specifier                                       | Published as             |
+| --------------------------------------------- | ----------------------------------------------- | ------------------------ |
+| Below `1.0`                                   | `workspace:*`                                   | The exact version        |
+| `1.0` or later                                | An explicit minimum, such as `workspace:^1.0.0` | The same range, `^1.0.0` |
+| `1.0` or later, before the dependent migrates | `workspace:*`                                   | The exact version        |
+
+- The minimum is the oldest version the dependent supports. It stays `^1.0.0` when the workspace has
+  a newer compatible version.
+- Only a human raises a minimum, when the dependent needs a newer API or fix. Changesets never
+  raises one that still fits.
+- A package's ranges must fit the peer ranges of its dependencies. An adapter therefore migrates its
+  Core dependency after Browser does, and its Browser dependency after its Core dependency.
+- A new major version of a peer dependency is a breaking change of the package that declares it.
 - The web adapters carry Core and Browser as regular dependencies. React Native carries Core. The
   CLI carries Core and Node. Browser and Node declare Core as a peer for their standalone renderer
   APIs. The [framework installation spec](./framework-installation.md) defines the application
   install path.
-- Raise a floor when a dependent needs a newer API or fix. Check that the selected versions
-  satisfy the dependency and peer ranges together.
-- Keep independent Changesets groups and per-package release tags. Migrate stable dependencies to
-  compatible ranges after their contracts are ready. The current exact-pin policy remains in
-  effect until the migration reaches each dependency.
+- Packages keep independent Changesets groups and release tags.
+
+[DEVELOPMENT.md](../DEVELOPMENT.md#moving-a-dependency-to-a-range) has the steps for moving a
+dependency to a range.
 
 ## Core compatibility
 
@@ -67,16 +82,15 @@ Framework-only option handling is not part of this contract. It lives in a [priv
 
 ## Release verification
 
-1. Update the [artifact verifier](../packages/core-testing/scripts/verify-package-artifact.mjs) to
-   check the dependency roles and ranges in the packed manifests. Verify the planned release sets
-   for the scenarios above.
-2. Update the [tag-push script](../scripts/push-release-tags.mjs) to check ranges against npm and
-   pending releases. Wait for a dependency in the batch when it is needed to satisfy the declared
-   requirement. A satisfying published version lets an adapter release on its own.
-3. Use the existing [installed-package fixtures](../packages/browser/runtime/README.md) to test a
-   new adapter at its declared minimum dependency versions and at the latest compatible versions.
-   Also test a candidate Core or Browser release with already-published supported dependents.
-   Install the tarballs in clean consumers so workspace links cannot mask missing imports or an
-   incorrect minimum.
-4. Update the [published release policy](../apps/docs/src/content/docs/project/release-policy.md)
-   and affected package guides when the stable ranges take effect.
+- The [artifact verifier](../packages/core-testing/scripts/verify-package-artifact.mjs) checks the
+  roles, specifiers, and published ranges of SDK dependencies, and that they fit together. It runs in
+  the `test` task of every package.
+- The [tag-push script](../scripts/push-release-tags.mjs) checks every published range against npm
+  and the pending releases. It waits for a pending release only if no published version satisfies the
+  range. An exact pin always waits for the pending release of its dependency.
+- [Simulated releases](../scripts) cover versioning with Changesets and installing with npm. They run
+  in the `test:scripts` task, without network access.
+- The [installed-package tests](../packages/browser/runtime/README.md#published-versions) can test a
+  new adapter with its declared minimum versions and with the latest compatible versions, and a
+  candidate Core or Browser with published dependents. They check that npm installs one copy of each
+  package. There is nothing to run them on before `1.0`.

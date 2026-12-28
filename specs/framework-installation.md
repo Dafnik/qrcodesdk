@@ -51,8 +51,9 @@ sides.
   the styled SVG in the initial response. A Server Component creates the shape and the payload
   through the adapter's server-safe entry points.
 - A client component creates a center image through the adapter and renders it with the adapter's
-  component. The installed-package fixture repeats this check with a compatible Browser patch
-  and the same adapter tarball.
+  component. The installed-package fixture can repeat this check with a compatible Browser patch
+  and the same adapter tarball. See
+  [published versions](../packages/browser/runtime/README.md#published-versions).
 - In every adapter's fixture, with the adapter as the only direct QRCodeSDK dependency, the
   re-exported `QRCodeError` matches an error from `qrcode()` and one that a component throws.
 - The adapter's own public entry points resolve at runtime and in TypeScript. Documented adapter

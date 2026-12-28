@@ -289,6 +289,7 @@ overrides:
 packageExtensionsChecksum: sha256-B7kgnH7vqYlWHrudlWx2rmrcxH7pdAkO9mv2+7bX594=
 
 patchedDependencies:
+  '@changesets/config@4.1.0': d4d3ec25ff4b2fe9937a4fe40850aef812388ec83fc09b5d205173dd773d5d2e
   qrcode-generator@2.0.4: c98e53f3d0a080d3bdc8bdfbdbe41837086b66e201780921019c646ce2eca1ed
 
 importers:
@@ -304,6 +305,9 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 25.9.13
+      '@types/semver':
+        specifier: 7.8.0
+        version: 7.8.0
       '@vitest/coverage-v8':
         specifier: 5.1.2
         version: 5.1.2(@vitest/browser-playwright@5.1.2)(@vitest/browser-preview@5.1.2)(@vitest/browser@5.1.2)(@vitest/ui@5.1.2)(@voidzero-dev/vite-plus-core@8.4.5000(@types/node@25.9.13)(esbuild@0.28.2)(jiti@2.7.0)(sass-embedded@1.108.2)(sass@1.108.2)(terser@5.51.4)(typescript@7.0.2)(yaml@2.9.1))(vitest@5.1.2)
@@ -322,6 +326,9 @@ importers:
       nyc:
         specifier: 18.0.0
         version: 18.0.0(supports-color@10.2.2)
+      semver:
+        specifier: 7.8.6
+        version: 7.8.6
       svelte:
         specifier: 'catalog:'
         version: 5.63.0(@typescript-eslint/types@8.74.0)
@@ -5607,6 +5614,9 @@ packages:
 
   '@types/sax@1.2.7':
     resolution: {integrity: sha512-rO73L89PJxeYM3s3pPPjiPgVVcymqU490g0YO5n5By0k2Erzj6tay/4lr1CHAAU4JyOWd1rpQ8bCf6cZfHU96A==}
+
+  '@types/semver@7.8.0':
+    resolution: {integrity: sha512-1mAINjtQCXXeLkJ9ehXkwOcBpqtLxiVtKhpUf83DdRNdQKV0iXZpaHYqRr7nj+wvxuJzoAmAwXI+sCNMv1CzLQ==}
 
   '@types/source-map@0.5.2':
     resolution: {integrity: sha512-++w4WmMbk3dS3UeHGzAG+xJOSz5Xqtjys/TBkqG3qp3SeWE7Wwezqe5eB7B51cxUyh4PW7bwVotpsLdBK0D8cw==}
@@ -13260,7 +13270,7 @@ snapshots:
 
   '@changesets/apply-release-plan@8.2.0':
     dependencies:
-      '@changesets/config': 4.1.0
+      '@changesets/config': 4.1.0(patch_hash=d4d3ec25ff4b2fe9937a4fe40850aef812388ec83fc09b5d205173dd773d5d2e)
       '@changesets/format': 0.1.3
       '@changesets/git': 4.0.2
       '@changesets/should-skip-package': 1.0.1
@@ -13286,7 +13296,7 @@ snapshots:
       '@changesets/apply-release-plan': 8.2.0
       '@changesets/assemble-release-plan': 7.1.0
       '@changesets/changelog-git': 1.0.1
-      '@changesets/config': 4.1.0
+      '@changesets/config': 4.1.0(patch_hash=d4d3ec25ff4b2fe9937a4fe40850aef812388ec83fc09b5d205173dd773d5d2e)
       '@changesets/errors': 1.0.0
       '@changesets/get-dependents-graph': 3.0.1
       '@changesets/git': 4.0.2
@@ -13305,7 +13315,7 @@ snapshots:
       semver: 7.8.6
       tinyexec: 1.4.0
 
-  '@changesets/config@4.1.0':
+  '@changesets/config@4.1.0(patch_hash=d4d3ec25ff4b2fe9937a4fe40850aef812388ec83fc09b5d205173dd773d5d2e)':
     dependencies:
       '@changesets/get-dependents-graph': 3.0.1
       '@changesets/should-skip-package': 1.0.1
@@ -16141,6 +16151,8 @@ snapshots:
   '@types/sax@1.2.7':
     dependencies:
       '@types/node': 26.6.11
+
+  '@types/semver@7.8.0': {}
 
   '@types/source-map@0.5.2': {}
 
@@ -19811,7 +19823,7 @@ snapshots:
       acorn: 8.19.0
       eslint-visitor-keys: 3.4.3
       espree: 9.6.1
-      semver: 7.5.4
+      semver: 7.8.6
 
   jsonc-parser@3.3.1: {}
 

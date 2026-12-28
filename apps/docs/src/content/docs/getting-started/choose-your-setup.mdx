@@ -130,7 +130,8 @@ Add Core as a direct dependency only for what they leave out:
 - renderers outside a component, such as `QRCodeSVGRenderer` for an SVG string, and custom renderers
 - `qrcode()` in a [Next.js Server Component](/packages/react/#nextjs-client-boundary)
 
-Install the same Core version your framework package uses:
+QRCodeSDK packages pin each other to [exact versions](/project/release-policy/#package-versions) while
+they are `0.x`. Install the same Core version your framework package uses:
 
 1. Run `npm ls @qrcodesdk/core` or `pnpm why @qrcodesdk/core`. Note the version listed under your
    framework package, such as `@qrcodesdk/react`.

@@ -23,8 +23,8 @@ major.
 
 ### Package versions
 
-Packages are released independently, so their version numbers can differ. They pin each other to
-exact versions:
+Packages are released independently, so their version numbers can differ. While they are `0.x`, they
+pin each other to exact versions:
 
 | Package                                    | Depends on                                                                        |
 | ------------------------------------------ | --------------------------------------------------------------------------------- |
@@ -34,6 +34,17 @@ exact versions:
 - Install `@qrcodesdk/browser` or `@qrcodesdk/node` next to the exact Core version it declares.
 - If you also install one of these packages directly, use the version your framework package or CLI
   depends on. The package manager then installs a single copy.
+- A fix in Core or Browser reaches your framework package only with a new release of that package.
+
+### From 1.0 on
+
+Once a QRCodeSDK dependency reaches `1.0`, the packages that use it will move from an exact version
+to a compatible range, such as `^1.0.0`. This is not the case yet. It will mean:
+
+- Updating your lockfile brings compatible fixes from Core, Browser, and Node, without a new release
+  of your framework package or the CLI.
+- Packages that need different minimum versions, such as `^1.0.0` and `^1.1.0`, share a single copy.
+- A lockfile keeps the installed versions until you update them.
 
 ## Runtime versions
 

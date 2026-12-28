@@ -11,10 +11,11 @@ import {fileURLToPath, pathToFileURL} from 'node:url';
 import {chromium} from 'playwright';
 
 import {
-  findTarballs,
+  assertSdkInstall,
   logSuccess,
   readFixtureVersions,
   run,
+  selectSdkInstall,
 } from '../../core-testing/runtime/smoke-helpers.mjs';
 
 const framework = process.env['QRCODESDK_FRAMEWORK'];
@@ -112,7 +113,10 @@ let browser;
 let server;
 
 try {
-  const tarballs = await findTarballs(packageDirectory, ['core', 'browser', packageName]);
+  const selection = await selectSdkInstall(packageDirectory, ['core', 'browser', packageName], {
+    candidates: process.env['QRCODESDK_CANDIDATES'],
+    published: process.env['QRCODESDK_PUBLISHED'],
+  });
   logSuccess('found exactly one packed tarball for each required QRCodeSDK package');
 
   const templateDirectory =
@@ -134,12 +138,14 @@ try {
     cwd: consumerDirectory,
     env: npmEnvironment,
   });
-  if (consumer.adapterOnly) {
-    await installAdapterOnly(tarballs, npmEnvironment);
+  // Overrides bypass the declared ranges, so a selection of versions installs without them.
+  if (consumer.adapterOnly && selection.isDefault) {
+    await installAdapterOnly(selection.tarballs, npmEnvironment);
   } else {
     const save = consumer.saveInstalledPackages ? '--save-exact' : '--no-save';
-    await installTarballs([save, ...tarballs], npmEnvironment);
+    await installPackages([save, ...selection.specs], npmEnvironment);
   }
+  await assertSdkInstall(consumerDirectory, selection);
 
   logSuccess(`created a ${frameworkName} consumer and installed the packed packages`);
 
@@ -314,7 +320,7 @@ try {
   await rm(temporaryDirectory, {recursive: true, force: true});
 }
 
-function installTarballs(arguments_, env) {
+function installPackages(arguments_, env) {
   return run(
     'npm',
     ['install', '--ignore-scripts', '--strict-peer-deps', '--no-audit', '--no-fund', ...arguments_],
@@ -335,7 +341,7 @@ async function installAdapterOnly([core, browserPackage, adapter], env) {
     '@qrcodesdk/browser': `file:${browserPackage}`,
   };
   await writeFile(manifestFile, JSON.stringify(manifest, null, 2));
-  await installTarballs(['--save-exact', '--install-strategy=nested', adapter], env);
+  await installPackages(['--save-exact', '--install-strategy=nested', adapter], env);
 
   const {dependencies} = JSON.parse(await readFile(manifestFile, 'utf8'));
   const adapterName = `@qrcodesdk/${packageName}`;

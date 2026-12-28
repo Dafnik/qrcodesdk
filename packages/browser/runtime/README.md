@@ -42,6 +42,24 @@ QRCODESDK_FRAMEWORK=vue QRCODESDK_FRAMEWORK_VERSION=3.3 \
 pnpm turbo run test:framework-runtime --filter=@qrcodesdk/browser
 ```
 
+## Published versions
+
+By default, every SDK package comes from its local tarball. To test releases that must work together,
+take some of them from npm:
+
+| Test                                      | `QRCODESDK_CANDIDATES` | `QRCODESDK_PUBLISHED` |
+| ----------------------------------------- | ---------------------- | --------------------- |
+| Adapter with its declared minimums        | `react`                | `minimum`             |
+| Adapter with the latest compatible SDK    | `react`                | `latest`              |
+| New Core with the published adapter       | `core`                 |                       |
+| New Browser with the published adapter    | `browser`              |                       |
+| Local tarballs, using the declared ranges | `core,browser,react`   |                       |
+
+`QRCODESDK_CANDIDATES` lists the packages to install from tarballs. The runner fails if npm installs
+a second copy of a package, which means that the declared ranges do not fit together. This works for
+the React Native runner too. SDK packages pin exact versions before `1.0`, so only the last row is
+useful until then.
+
 The runners share helpers from `packages/core-testing/runtime/smoke-helpers.mjs`. The core, Node.js,
 and CLI smoke scripts stay self-contained, because CI copies them into standalone consumers.
 

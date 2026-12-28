@@ -6,6 +6,8 @@ import process from 'node:process';
 import {setTimeout as sleep} from 'node:timers/promises';
 import {promisify} from 'node:util';
 
+import {isMinimum, publishedRange} from './dependency-ranges.mjs';
+import {planWaves, selectDependencySource} from './release-plan.mjs';
 import {describeRequiredCheck, readRequiredCheck} from './required-check.mjs';
 import {SDK_SCOPE as SCOPE, readSdkPackageDirectories} from './sdk-packages.mjs';
 
@@ -32,7 +34,8 @@ if (unknownArguments.length > 0) {
  *   directory: string;
  *   workflow: string;
  *   commit: string;
- *   parents: Map<string, string>;
+ *   dependencies: Map<string, string>;
+ *   waitsFor: string[];
  * }} Release
  * @typedef {{state: 'waiting' | 'pushed' | 'ready'; pushedAt?: number; runUrl?: string}} ReleaseStatus
  * @typedef {{headBranch: string; headSha: string; status: string; conclusion: string; url: string}} WorkflowRun
@@ -119,6 +122,18 @@ async function isOnNpm(name, version) {
   return published.version === version;
 }
 
+/** @param {string} name */
+async function readPublishedVersions(name) {
+  const response = await fetch(`https://registry.npmjs.org/${name.replace('/', '%2f')}`, {
+    cache: 'no-store',
+    headers: {accept: 'application/vnd.npm.install-v1+json'},
+  });
+  if (response.status === 404) return [];
+  if (!response.ok) throw new Error(`npm registry responded with ${response.status} for ${name}`);
+  const published = /** @type {{versions?: Record<string, unknown>}} */ (await response.json());
+  return Object.keys(published.versions ?? {});
+}
+
 /** @param {Release} release */
 async function findWorkflowRun(release) {
   /** @type {WorkflowRun[]} */
@@ -183,24 +198,20 @@ for (const tag of pendingTags) {
   }
 
   /** @type {Map<string, string>} */
-  const parents = new Map();
+  const dependencies = new Map();
   for (const field of DEPENDENCY_FIELDS) {
     for (const [dependency, specifier] of Object.entries(manifest[field] ?? {})) {
       if (!dependency.startsWith(SCOPE)) continue;
-      const range = specifier.replace(/^workspace:/u, '');
-      if (range === '*') {
-        const dependencyDirectory = packageDirectories.get(dependency);
-        if (!dependencyDirectory) fail(`${name} depends on unknown package ${dependency}.`);
-        parents.set(dependency, (await readManifestAt(commit, dependencyDirectory)).version);
-      } else if (/^\d+\.\d+\.\d+/u.test(range)) {
-        parents.set(dependency, range);
-      } else {
-        fail(`${name} uses unsupported specifier ${specifier} for ${dependency}.`);
-      }
+      const dependencyDirectory = packageDirectories.get(dependency);
+      if (!dependencyDirectory) fail(`${name} depends on unknown package ${dependency}.`);
+      const {version: workspaceVersion} = await readManifestAt(commit, dependencyDirectory);
+      const range = publishedRange(specifier, workspaceVersion);
+      if (!range) fail(`${name} uses unsupported specifier ${specifier} for ${dependency}.`);
+      dependencies.set(dependency, range);
     }
   }
 
-  releases.set(name, {tag, name, version, directory, workflow, commit, parents});
+  releases.set(name, {tag, name, version, directory, workflow, commit, dependencies, waitsFor: []});
 }
 
 // Every tagged commit must already be on the remote main branch.
@@ -220,46 +231,37 @@ for (const release of releases.values()) {
   }
 }
 
-// Parents outside this batch must already be published.
+// Every dependency must be on npm already or come from this batch.
 for (const release of releases.values()) {
-  for (const [parent, version] of release.parents) {
-    const pendingParent = releases.get(parent);
-    if (pendingParent) {
-      if (pendingParent.version !== version) {
-        fail(
-          `${release.tag} needs ${parent}@${version}, but the pending tag is ${pendingParent.tag}.`,
-        );
-      }
-    } else if (!(await isOnNpm(parent, version))) {
-      fail(`${release.tag} needs ${parent}@${version}, which is neither on npm nor a pending tag.`);
+  for (const [name, range] of release.dependencies) {
+    const pending = releases.get(name);
+    /** @type {string[]} */
+    let published = [];
+    if (isMinimum(range)) published = await readPublishedVersions(name);
+    else if (!pending && (await isOnNpm(name, range))) published = [range];
+
+    const source = selectDependencySource(range, pending?.version, published);
+    if (source === 'pending') {
+      release.waitsFor.push(name);
+    } else if (!source) {
+      fail(
+        pending
+          ? `${release.tag} needs ${name}@${range}, but the pending tag is ${pending.tag}${isMinimum(range) ? ' and no version on npm satisfies it' : ''}.`
+          : `${release.tag} needs ${name}@${range}, which is neither on npm nor a pending tag.`,
+      );
     }
   }
 }
 
-/** @param {Release} release */
-const batchParents = (release) =>
-  [...release.parents.keys()].filter((parent) => releases.has(parent));
-
 // Group releases into waves for the overview and detect dependency cycles.
-/** @type {Release[][]} */
-const waves = [];
-/** @type {Set<string>} */
-const placed = new Set();
-while (placed.size < releases.size) {
-  const wave = [...releases.values()].filter(
-    (release) =>
-      !placed.has(release.name) && batchParents(release).every((parent) => placed.has(parent)),
-  );
-  if (wave.length === 0) fail('Dependency cycle between the pending tags.');
-  for (const release of wave) placed.add(release.name);
-  waves.push(wave);
-}
+const waves = planWaves([...releases.values()]);
+if (!waves) fail('Dependency cycle between the pending tags.');
 
 console.log('Tags to push:');
 waves.forEach((wave, index) => {
   for (const release of wave) {
-    const parents = batchParents(release);
-    const after = parents.length > 0 ? ` (after ${parents.join(', ')})` : '';
+    const {waitsFor} = release;
+    const after = waitsFor.length > 0 ? ` (after ${waitsFor.join(', ')})` : '';
     console.log(`  ${index + 1}. ${release.tag}${after}`);
   }
 });
@@ -327,7 +329,7 @@ while ([...status.values()].some(({state}) => state !== 'ready')) {
   const readyToPush = [...releases.values()].filter(
     (release) =>
       statusOf(release.name).state === 'waiting' &&
-      batchParents(release).every((parent) => statusOf(parent).state === 'ready'),
+      release.waitsFor.every((name) => statusOf(name).state === 'ready'),
   );
   // GitHub does not create push events when more than three tags are pushed at once.
   for (const release of readyToPush) {

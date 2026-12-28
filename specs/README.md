@@ -23,8 +23,5 @@ Use [CONTEXT.md](../CONTEXT.md) for terms, [decision records](../docs/adr) for r
 
 ## Known gaps
 
-Each gap gets its own PR, which also removes its row.
-
-| Gap                                            | Spec                                                                |
-| ---------------------------------------------- | ------------------------------------------------------------------- |
-| SDK packages pin each other to exact versions. | [Independent releases](./independent-releases.md#dependency-ranges) |
+There are no known gaps. When you find one, list it here in a table with the gap and its spec. Each gap
+gets its own PR, which also removes its row.

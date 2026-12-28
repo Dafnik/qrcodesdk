@@ -56,6 +56,8 @@ packageExtensions:
       typescript: 6.0.3
 
 patchedDependencies:
+  # Adds `major` to updateInternalDependencies, so versioning never raises a minimum that still fits.
+  '@changesets/config@4.1.0': patches/@changesets__config@4.1.0.patch
   qrcode-generator@2.0.4: patches/qrcode-generator@2.0.4.patch
 
 overrides:
