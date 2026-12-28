@@ -14,7 +14,8 @@ type Github = {
 type Repository = {owner: string; repo: string};
 type Pull = {
   number: number;
-  state: string;
+  created_at: string;
+  closed_at: string | null;
   head: {sha: string; ref: string; repo: {id: number} | null};
 };
 type Comment = {id: number; body: string; user: {login: string}};
@@ -24,8 +25,8 @@ type Run = {
   event: string;
   head_branch: string;
   head_sha: string;
-  head_repository: {id: number};
-  pull_requests: {number: number}[];
+  head_repository: {id: number; owner: {login: string}};
+  created_at: string;
   conclusion: string | null;
   path: string;
 };
@@ -63,41 +64,64 @@ function isMeasurement(run: Run): boolean {
   );
 }
 
+/**
+ * A PR only triggers runs while it is open. The dates tell apart PRs that were opened one after the
+ * other from the same branch and commit. A rerun keeps the creation date of its run.
+ */
 function matches(pull: Pull, run: Run): boolean {
+  const created = Date.parse(run.created_at);
   return (
-    pull.state === 'open' &&
     pull.head.sha === run.head_sha &&
     pull.head.ref === run.head_branch &&
-    pull.head.repo?.id === run.head_repository.id
+    pull.head.repo?.id === run.head_repository.id &&
+    Date.parse(pull.created_at) <= created &&
+    (pull.closed_at === null || Date.parse(pull.closed_at) >= created)
   );
 }
 
-/** Fork workflow_run events can have an empty pull_requests array. Use API identities, not artifacts. */
+/**
+ * Finds the PR of a run through API identities, not artifacts. The run's own `pull_requests` only
+ * lists open PRs, and none for forks. Closed PRs are found after their branch was deleted, but not
+ * after their fork was deleted, because GitHub then no longer knows the head repository.
+ */
 async function findPull(
   github: Github,
   repository: Repository,
   run: Run,
+  state: 'open' | 'all',
 ): Promise<Pull | undefined> {
-  const pulls: Pull[] = [];
-  if (run.pull_requests.length) {
-    for (const item of run.pull_requests) {
-      const {data} = await github.request<Pull>('GET /repos/{owner}/{repo}/pulls/{pull_number}', {
-        ...repository,
-        pull_number: item.number,
-      });
-      pulls.push(data);
+  const pulls = await list<Pull>(github, 'GET /repos/{owner}/{repo}/pulls', {
+    ...repository,
+    state,
+    head: `${run.head_repository.owner.login}:${run.head_branch}`,
+  });
+  const matching: Pull[] = [];
+  for (const pull of pulls) {
+    if (!matches(pull, run)) continue;
+    // Several PRs can share a branch and commit, and a closed PR keeps its commit when the branch
+    // moves on. Only the comment tells whether the run belongs to a closed PR.
+    if (pull.closed_at !== null) {
+      const {stamp} = await findComment(github, repository, pull.number);
+      if (Number(stamp?.[1]) !== run.id) continue;
     }
-  } else {
-    pulls.push(
-      ...(await list<Pull>(github, 'GET /repos/{owner}/{repo}/pulls', {
-        ...repository,
-        state: 'open',
-      })),
-    );
+    matching.push(pull);
   }
-  const matching = pulls.filter((pull) => matches(pull, run));
   if (matching.length > 1) throw new Error('Cannot unambiguously associate the size run with a PR');
   return matching[0];
+}
+
+/** Finds the bot comment and its stamp: run, attempt and state. */
+async function findComment(github: Github, repository: Repository, pr: number) {
+  const comments = await list<Comment>(
+    github,
+    'GET /repos/{owner}/{repo}/issues/{issue_number}/comments',
+    {...repository, issue_number: pr},
+  );
+  const previous = comments.find(
+    (item) => item.user.login === 'github-actions[bot]' && item.body.startsWith(COMMENT_MARKER),
+  );
+  const stamp = previous?.body.match(/<!-- size-run:(\d+):(\d+):(pending|complete) -->/);
+  return {previous, stamp};
 }
 
 async function comment(
@@ -108,15 +132,7 @@ async function comment(
   content: string,
   pending = false,
 ): Promise<void> {
-  const comments = await list<Comment>(
-    github,
-    'GET /repos/{owner}/{repo}/issues/{issue_number}/comments',
-    {...repository, issue_number: pr},
-  );
-  const previous = comments.find(
-    (item) => item.user.login === 'github-actions[bot]' && item.body.startsWith(COMMENT_MARKER),
-  );
-  const stamp = previous?.body.match(/<!-- size-run:(\d+):(\d+):(pending|complete) -->/);
+  const {previous, stamp} = await findComment(github, repository, pr);
   if (stamp) {
     const newerRun = Number(stamp[1]) > run.id;
     const sameRun = Number(stamp[1]) === run.id;
@@ -152,7 +168,8 @@ export async function prepareSizeComment(
   action: string,
 ): Promise<{pr: number; artifact?: number} | undefined> {
   if (!isMeasurement(run)) return undefined;
-  const pull = await findPull(github, repository, run);
+  // A PR can be merged or closed before its measurement completes. Its comment still needs a result.
+  const pull = await findPull(github, repository, run, action === 'completed' ? 'all' : 'open');
   if (!pull) return undefined;
   if (action === 'requested') {
     // A delayed requested event must not replace results from the completed run.
@@ -201,7 +218,7 @@ export async function publishSizeReport(
   baselineFile: string,
 ): Promise<void> {
   if (!isMeasurement(run)) return;
-  const pull = await findPull(github, repository, run);
+  const pull = await findPull(github, repository, run, 'all');
   if (!pull || pull.number !== pr) return;
   let body: string;
   try {

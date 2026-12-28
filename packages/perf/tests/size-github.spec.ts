@@ -20,7 +20,8 @@ const source = 'a'.repeat(40);
 const head = 'b'.repeat(40);
 const pull = {
   number: 7,
-  state: 'open',
+  created_at: '2026-01-01T10:00:00Z',
+  closed_at: null as string | null,
   head: {sha: head, ref: 'feature', repo: {id: 99}},
 };
 const run = {
@@ -29,8 +30,8 @@ const run = {
   event: 'pull_request',
   head_branch: 'feature',
   head_sha: head,
-  head_repository: {id: 99},
-  pull_requests: [{number: 7}],
+  head_repository: {id: 99, owner: {login: 'contributor'}},
+  created_at: '2026-01-01T10:00:05Z',
   conclusion: 'success',
   path: '.github/workflows/size.yml@refs/pull/7/merge',
 };
@@ -40,7 +41,6 @@ function api(overrides: Record<string, unknown> = {}) {
   const responses: Record<string, unknown> = {
     'GET /repos/{owner}/{repo}/commits/main': {sha: source},
     'GET /repos/{owner}/{repo}/contents/{path}': {sha: 'existing-file-sha', content: ''},
-    'GET /repos/{owner}/{repo}/pulls/{pull_number}': pull,
     'GET /repos/{owner}/{repo}/pulls': [pull],
     'GET /repos/{owner}/{repo}/issues/{issue_number}/comments': [],
     'GET /repos/{owner}/{repo}/actions/runs/{run_id}': {status: 'in_progress'},
@@ -48,11 +48,20 @@ function api(overrides: Record<string, unknown> = {}) {
     ...overrides,
   };
   const request = vi.fn(async (route: string, parameters: Record<string, unknown>) => {
-    void parameters;
-    return {data: responses[route]};
+    const data = responses[route];
+    if (route === 'GET /repos/{owner}/{repo}/pulls' && parameters['state'] === 'open') {
+      return {data: (data as (typeof pull)[]).filter((item) => item.closed_at === null)};
+    }
+    return {data};
   });
   return {request: request as typeof request & Parameters<typeof prepareSizeComment>[0]['request']};
 }
+
+const measuring = (id: number) => ({
+  id: 2,
+  body: `${COMMENT_MARKER}\n<!-- size-run:${id}:1:pending -->\nMeasuring PR`,
+  user: {login: 'github-actions[bot]'},
+});
 
 const directories: string[] = [];
 afterEach(async () => {
@@ -96,34 +105,102 @@ test('selects only the expected report from the completed PR run', async () => {
   );
 });
 
-test('associates fork runs with empty PR arrays through current API repository, branch and SHA', async () => {
+test('looks up only PRs from the head owner and branch, and checks the head repository', async () => {
   const github = api({
     'GET /repos/{owner}/{repo}/pulls': [
       pull,
       {...pull, number: 8, head: {...pull.head, repo: {id: 100}}},
     ],
   });
-  expect(
-    await prepareSizeComment(github, repository, {...run, pull_requests: []}, 'completed'),
-  ).toEqual({pr: 7, artifact: 5});
+  expect(await prepareSizeComment(github, repository, run, 'completed')).toEqual({
+    pr: 7,
+    artifact: 5,
+  });
+  expect(github.request).toHaveBeenCalledWith(
+    'GET /repos/{owner}/{repo}/pulls',
+    expect.objectContaining({head: 'contributor:feature', state: 'all'}),
+  );
 });
 
-test('does not guess when fork run association is ambiguous', async () => {
+test('does not guess when the run association is ambiguous', async () => {
   const github = api({'GET /repos/{owner}/{repo}/pulls': [pull, {...pull, number: 8}]});
-  await expect(
-    prepareSizeComment(github, repository, {...run, pull_requests: []}, 'completed'),
-  ).rejects.toThrow('unambiguously');
+  await expect(prepareSizeComment(github, repository, run, 'completed')).rejects.toThrow(
+    'unambiguously',
+  );
 });
 
 test.each([
-  {...pull, state: 'closed'},
   {...pull, head: {...pull.head, sha: 'c'.repeat(40)}},
   {...pull, head: {...pull.head, repo: {id: 100}}},
+  {...pull, head: {...pull.head, repo: null}},
   {...pull, head: {...pull.head, ref: 'other'}},
-])('ignores stale, closed or unrelated PRs: %j', async (current) => {
-  const github = api({'GET /repos/{owner}/{repo}/pulls/{pull_number}': current});
+  {...pull, closed_at: '2026-01-01T10:00:04Z'},
+  {...pull, created_at: '2026-01-01T10:00:06Z'},
+])('ignores stale or unrelated PRs: %j', async (current) => {
+  const github = api({'GET /repos/{owner}/{repo}/pulls': [current]});
   expect(await prepareSizeComment(github, repository, run, 'completed')).toBeUndefined();
-  expect(github.request.mock.calls.some(([route]) => route.includes('artifacts'))).toBe(false);
+  await publishSizeReport(github, repository, run, 7, '/missing', '/missing');
+  expect(github.request.mock.calls.every(([route]) => route.endsWith('/pulls'))).toBe(true);
+});
+
+test('replaces the measuring comment of a PR that was merged during the measurement', async () => {
+  const {baselineFile, reportFile} = await reports();
+  const merged = {...pull, closed_at: '2026-01-01T10:01:00Z'};
+  const github = api({
+    'GET /repos/{owner}/{repo}/pulls': [merged],
+    'GET /repos/{owner}/{repo}/issues/{issue_number}/comments': [measuring(42)],
+  });
+  expect(await prepareSizeComment(github, repository, run, 'completed')).toEqual({
+    pr: 7,
+    artifact: 5,
+  });
+  await publishSizeReport(github, repository, run, 7, reportFile, baselineFile);
+  expect(github.request).toHaveBeenCalledWith(
+    'PATCH /repos/{owner}/{repo}/issues/comments/{comment_id}',
+    expect.objectContaining({
+      comment_id: 2,
+      body: expect.stringContaining('<!-- size-run:42:1:complete -->'),
+    }),
+  );
+});
+
+// Another PR of the same branch and commit can be closed while the branch of the measured PR moves on.
+test.each([
+  ['no size comment', []],
+  ['the comment of another run', [measuring(41)]],
+  ['a copied comment', [{...measuring(42), user: {login: 'someone'}}]],
+])('does not publish to a closed PR with %s', async (_, comments) => {
+  const github = api({
+    'GET /repos/{owner}/{repo}/pulls': [
+      {...pull, head: {...pull.head, sha: 'c'.repeat(40)}},
+      {...pull, number: 8, closed_at: '2026-01-01T10:01:00Z'},
+    ],
+    'GET /repos/{owner}/{repo}/issues/{issue_number}/comments': comments,
+  });
+  expect(await prepareSizeComment(github, repository, run, 'completed')).toBeUndefined();
+  await publishSizeReport(github, repository, run, 8, '/missing', '/missing');
+  expect(github.request.mock.calls.every(([route]) => route.startsWith('GET'))).toBe(true);
+});
+
+test('does not start a measuring comment on a closed PR', async () => {
+  const github = api({
+    'GET /repos/{owner}/{repo}/pulls': [{...pull, closed_at: '2026-01-01T10:01:00Z'}],
+  });
+  expect(await prepareSizeComment(github, repository, run, 'requested')).toBeUndefined();
+  expect(github.request).toHaveBeenCalledTimes(1);
+});
+
+test('tells apart PRs that were opened one after the other from the same commit', async () => {
+  const github = api({
+    'GET /repos/{owner}/{repo}/pulls': [
+      {...pull, closed_at: '2026-01-01T10:01:00Z'},
+      {...pull, number: 8, created_at: '2026-01-01T10:02:00Z'},
+    ],
+    'GET /repos/{owner}/{repo}/issues/{issue_number}/comments': [measuring(42)],
+  });
+  expect(await prepareSizeComment(github, repository, run, 'completed')).toMatchObject({pr: 7});
+  const later = {...run, id: 43, created_at: '2026-01-01T10:02:05Z'};
+  expect(await prepareSizeComment(github, repository, later, 'completed')).toMatchObject({pr: 8});
 });
 
 test.each([

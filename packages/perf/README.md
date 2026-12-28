@@ -91,6 +91,8 @@ attached to the measurement run for 14 days. Size changes are informational.
   It associates runs with PRs using GitHub API repository, branch, and commit identities, validates
   artifact names and sizes before download, and parses reports as data. It never executes PR code
   or installs dependencies. PRs cannot replace the baseline by changing their own baseline file.
+  A PR that is merged or closed during its measurement still gets the result if its comment
+  announced that run, unless its fork was deleted by then.
 - The measurement environment is Ubuntu 24.04 and Node.js 26.13.1 for both daily and PR builds.
   Comments include the baseline's source commit and date. Baseline updates do not automatically
   rerun open PRs; the next PR measurement uses the new committed baseline.

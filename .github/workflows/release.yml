@@ -87,6 +87,10 @@ jobs:
             exit 1
           fi
 
+      # Fails before anything is published. `release-github` extracts the notes again.
+      - name: Check release notes
+        run: node scripts/extract-changelog.mjs '${{ steps.package.outputs.dir }}/CHANGELOG.md' '${{ steps.package.outputs.version }}'
+
       - name: Build package graph
         run: pnpm turbo run build --filter='${{ steps.package.outputs.name }}...'
 
@@ -168,8 +172,11 @@ jobs:
       contents: write # Required for GitHub release action
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
         with:
-          fetch-depth: 0
+          node-version: '24'
+          package-manager-cache: false
 
       - name: Download npm package
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
@@ -177,9 +184,8 @@ jobs:
           name: npm-package-${{ inputs.lib }}
           path: npm-package
 
-      - name: Extract latest changelog
-        shell: bash
-        run: ./.github/extract-latest-version-changelog.sh '${{ needs.build.outputs.package-dir }}/CHANGELOG.md'
+      - name: Extract release notes
+        run: node scripts/extract-changelog.mjs '${{ needs.build.outputs.package-dir }}/CHANGELOG.md' '${{ needs.build.outputs.package-version }}'
 
       - name: Create GitHub Release
         uses: softprops/action-gh-release@88b783939ccdbabad21b9a37510aed7fad5f2e60 # v3
