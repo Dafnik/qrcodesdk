@@ -84,7 +84,7 @@ describe('Kanji mode encoding', () => {
           .mode('kanji')
           .kanji(kanji)
           .version(version)
-          .errorCorrection(errorCorrectionLevel)
+          .errorCorrectionLevel(errorCorrectionLevel)
           .mask(0);
       expect(builder(capacity).matrix().width).toBe(17 + 4 * version);
       expectError(() => builder(capacity + 1).matrix(), 'PAYLOAD_TOO_LARGE');

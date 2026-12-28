@@ -500,9 +500,10 @@ describe('rMQR version selection', () => {
   });
 
   test('defaults to level M through the builder', () => {
-    const builder = qrcode('1').options({symbol: rMQR()});
+    const builder = qrcode('1').symbol(rMQR());
     expect(readFormat(builder.matrix()).left).toBe(ZINT_FORMAT_LEFT[10]);
-    expect(builder.errorCorrection('H').matrix()).not.toBe(builder.matrix());
+    expect(builder.errorCorrectionLevel('H').matrix()).not.toBe(builder.matrix());
+    expectQRCodeError(() => builder.version(4).matrix(), 'INVALID_OPTIONS', 'version');
   });
 
   test.each(INVALID_MODES)('rejects the unknown mode %j', (mode) => {
@@ -536,7 +537,7 @@ describe('rMQR Kanji mode', () => {
 
 describe('rMQR rendering', () => {
   test('renders rectangular SVG and text output with a 2-module quiet zone', () => {
-    const builder = qrcode('rMQR').options({symbol: rMQR({version: 'R7x43'})});
+    const builder = qrcode('rMQR').symbol(rMQR({version: 'R7x43'}));
     const svg = builder.render(QRCodeSVGRenderer({style: {moduleSize: 2}}));
     expect(svg).toContain('width="94" height="22" viewBox="0 0 47 11"');
     expect(svg).toContain('d="M0 0h47v11H0z"');

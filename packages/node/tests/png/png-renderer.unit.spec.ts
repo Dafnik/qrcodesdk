@@ -169,7 +169,7 @@ describe('QRCodePNGRenderer', () => {
       QRCodePNGRenderer({
         style: {moduleSize: 4, quietZone: 0},
         centerImage: rasterCenterImage(logo, {size: 0.2, padding: 1}),
-      })(qrcode('png center image').errorCorrection('H').matrix()),
+      })(qrcode('png center image').errorCorrectionLevel('H').matrix()),
     );
     const pixel = (x: number, y: number) => {
       const index = (y * png.width + x) * 4;

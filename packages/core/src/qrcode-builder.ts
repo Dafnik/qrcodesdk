@@ -11,6 +11,7 @@ import type {
   QRCodePayload,
   QRCodeRenderer,
   QRCodeSegmenter,
+  QRCodeSymbol,
   QRCodeVersion,
 } from './types';
 
@@ -79,7 +80,7 @@ export class QRCodeBuilder<
     return this.withOptions(options);
   }
 
-  errorCorrection(level?: QRCodeErrorCorrectionLevel): QRCodeBuilder<P, R> {
+  errorCorrectionLevel(level?: QRCodeErrorCorrectionLevel): QRCodeBuilder<P, R> {
     return this.withOptions({errorCorrectionLevel: level});
   }
 
@@ -93,6 +94,11 @@ export class QRCodeBuilder<
 
   eci(enabled?: boolean): QRCodeBuilder<P, R> {
     return this.withOptions({eci: enabled});
+  }
+
+  /** Generates another symbol type, such as `microQR()`. Omit it for a standard QR code. */
+  symbol(symbol?: QRCodeSymbol): QRCodeBuilder<P, R> {
+    return this.withOptions({symbol} as QRCodeMatrixOptions);
   }
 
   renderer<TOutput>(renderer: QRCodeRenderer<TOutput>): QRCodeBuilder<P, HasRenderer<TOutput>> {

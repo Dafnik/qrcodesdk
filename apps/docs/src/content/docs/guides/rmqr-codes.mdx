@@ -30,14 +30,14 @@ standard QR codes when you don't.
 
 ## Create an rMQR code
 
-Import `rMQR()` from `@qrcodesdk/core/rmqr` and pass its result as the `symbol` matrix option. Every
-renderer draws the rectangular matrix it returns:
+Import `rMQR()` from `@qrcodesdk/core/rmqr` and pass its result to `.symbol()`. Every renderer
+draws the rectangular matrix it returns:
 
 ```ts
 import {QRCodeSVGRenderer, qrcode} from '@qrcodesdk/core';
 import {rMQR} from '@qrcodesdk/core/rmqr';
 
-const svg = qrcode('LOT-2026-0042').options({symbol: rMQR()}).render(QRCodeSVGRenderer());
+const svg = qrcode('LOT-2026-0042').symbol(rMQR()).render(QRCodeSVGRenderer());
 ```
 
 The rMQR encoder is only in `@qrcodesdk/core/rmqr`. Applications that never import it do not bundle
@@ -72,12 +72,12 @@ height and room to grow sideways:
 import {qrcode} from '@qrcodesdk/core';
 import {rMQR} from '@qrcodesdk/core/rmqr';
 
-qrcode('LOT-2026-0042').options({symbol: rMQR()}).matrix(); // 27 × 13, the fewest modules
+qrcode('LOT-2026-0042').symbol(rMQR()).matrix(); // 27 × 13, the fewest modules
 qrcode('LOT-2026-0042')
-  .options({symbol: rMQR({version: 'R7'})})
+  .symbol(rMQR({version: 'R7'}))
   .matrix(); // 59 × 7
 qrcode('LOT-2026-0042')
-  .options({symbol: rMQR({version: 'R7x139'})})
+  .symbol(rMQR({version: 'R7x139'}))
   .matrix(); // 139 × 7
 ```
 
@@ -95,8 +95,8 @@ rMQR codes support the error-correction levels `M`, the default, and `H`. Level 
 damage and needs a larger symbol:
 
 ```ts
-qrcode('https://qrcodesdk.dev').options({symbol: rMQR()}).matrix(); // 43 × 13
-qrcode('https://qrcodesdk.dev').options({symbol: rMQR(), errorCorrectionLevel: 'H'}).matrix(); // 77 × 11
+qrcode('https://qrcodesdk.dev').symbol(rMQR()).matrix(); // 43 × 13
+qrcode('https://qrcodesdk.dev').symbol(rMQR()).errorCorrectionLevel('H').matrix(); // 77 × 11
 ```
 
 <SymbolPreviews set="rmqr-error-correction" />

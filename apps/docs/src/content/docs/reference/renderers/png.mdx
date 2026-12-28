@@ -94,7 +94,7 @@ import {QRCodePNGRenderer, rasterCenterImage} from '@qrcodesdk/node';
 
 const centerImage = rasterCenterImage(await readFile('./logo.png'), {size: 0.3});
 const png = qrcode('https://qrcodesdk.dev')
-  .errorCorrection('H')
+  .errorCorrectionLevel('H')
   .render(QRCodePNGRenderer({centerImage}));
 ```
 

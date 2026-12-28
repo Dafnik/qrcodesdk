@@ -134,7 +134,7 @@ describe('QRCodeSVG', () => {
       />,
     );
     const svg = qrcode('https://qrcodesdk.dev')
-      .errorCorrection('H')
+      .errorCorrectionLevel('H')
       .render(QRCodeSVGRenderer({centerImage: coreSVGCenterImage(source, layout)}));
 
     expect(nativePaths(container)).toEqual(corePaths(svg));

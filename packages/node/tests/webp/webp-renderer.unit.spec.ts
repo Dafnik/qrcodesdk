@@ -40,7 +40,7 @@ describe('QRCodeWebPRenderer', () => {
       style: {moduleSize: 6, foreground: '#11223399', background: '#ffffff40'},
       centerImage: rasterCenterImage(logo, {size: 0.3}),
     } as const;
-    const builder = qrcode('translucent').errorCorrection('H');
+    const builder = qrcode('translucent').errorCorrectionLevel('H');
     const webp = await readRaster(builder.render(QRCodeWebPRenderer(options)));
     const png = await readRaster(builder.render(QRCodePNGRenderer(options)));
     expect(webp.data.equals(png.data)).toBe(true);

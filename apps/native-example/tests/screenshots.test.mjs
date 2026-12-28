@@ -39,7 +39,7 @@ test('the branded screenshot must contain a readable code and the QRCodeSDK logo
   const logo = Buffer.from(centerLogoPNG, 'base64');
   const payload = fixtures.find((fixture) => fixture.logo).payload;
   const png = qrcode(payload)
-    .errorCorrection('H')
+    .errorCorrectionLevel('H')
     .render(
       QRCodePNGRenderer({
         style: {moduleSize: 5},

@@ -133,7 +133,7 @@ import {QRCodeJPEGRenderer, rasterCenterImage} from '@qrcodesdk/node';
 
 const centerImage = rasterCenterImage(await readFile('./photo.png'), {size: 0.3});
 const jpeg = qrcode('https://qrcodesdk.dev')
-  .errorCorrection('H')
+  .errorCorrectionLevel('H')
   .render(QRCodeJPEGRenderer({centerImage}));
 ```
 

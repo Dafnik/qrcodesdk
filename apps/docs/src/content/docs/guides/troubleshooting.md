@@ -249,7 +249,7 @@ import {canvasCenterImage} from '@qrcodesdk/browser';
 import {QRCodePNGImageRenderer} from '@qrcodesdk/browser/png';
 import {qrcode} from '@qrcodesdk/core';
 
-const builder = qrcode('https://qrcodesdk.dev').errorCorrection('H');
+const builder = qrcode('https://qrcodesdk.dev').errorCorrectionLevel('H');
 const accessibility = {alt: 'QR code: scan to open qrcodesdk.dev'};
 const container = document.querySelector('#qrcode');
 const status = document.querySelector('#logo-status');

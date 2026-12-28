@@ -205,7 +205,7 @@ describe('qrcode().render(binaryMatrix)', () => {
     for (const errorCorrectionLevel of ECC_LEVELS) {
       for (const mask of MASKS) {
         const matrix = qrcode('MASK TEST 123')
-          .errorCorrection(errorCorrectionLevel)
+          .errorCorrectionLevel(errorCorrectionLevel)
           .mask(mask)
           .render(binaryMatrix);
         const fixture = {

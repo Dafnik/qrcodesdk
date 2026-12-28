@@ -103,7 +103,7 @@ try {
       if (!condition) throw new Error(message);
     };
 
-    const builder = core.qrcode('Runtime ✅ 你好').mode('octet').errorCorrection('H').mask(3);
+    const builder = core.qrcode('Runtime ✅ 你好').mode('octet').errorCorrectionLevel('H').mask(3);
     const matrix = builder.matrix();
     check(matrix.width === 29, 'Expected a 29×29 QR code matrix');
     check(

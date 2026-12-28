@@ -61,8 +61,8 @@ describe.each(OPTIONS)('%s payload validation', (_name, options) => {
 describe('payload length limit', () => {
   test('is the capacity of the largest symbol', () => {
     const digits = '1'.repeat(MAX_PAYLOAD_LENGTH);
-    expect(qrcode(digits).errorCorrection('L').matrix().width).toBe(177);
-    expect(() => qrcode(`${digits}1`).errorCorrection('L').matrix()).toThrowError(
+    expect(qrcode(digits).errorCorrectionLevel('L').matrix().width).toBe(177);
+    expect(() => qrcode(`${digits}1`).errorCorrectionLevel('L').matrix()).toThrowError(
       expect.objectContaining({code: 'PAYLOAD_TOO_LARGE', details: {}}),
     );
   });
