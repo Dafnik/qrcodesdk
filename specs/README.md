@@ -25,21 +25,8 @@ Use [CONTEXT.md](../CONTEXT.md) for terms, [decision records](../docs/adr) for r
 
 Each gap gets its own PR, which also removes its row.
 
-| Gap                                                                                                                                     | Spec                                                                          |
-| --------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------- |
-| The matrix and its arrays are frozen at runtime. They should be readonly in types only.                                                 | [Generation](./generation.md#builder-and-matrix)                              |
-| Core checks `mode`, `eci`, `version`, `mask`, and `errorCorrectionLevel` at runtime, although the types cover them. See the note below. | [Generation](./generation.md#validation)                                      |
-| The builder checks at runtime that a payload is a string or a number, although the types cover it. See the note below.                  | [Generation](./generation.md#validation)                                      |
-| `@qrcodesdk/react/style` does not exist, so Next.js Server Components need a direct Core install.                                       | [Framework installation](./framework-installation.md#react-server-components) |
-| SDK packages pin each other to exact versions.                                                                                          | [Independent releases](./independent-releases.md#dependency-ranges)           |
-
-**Removing the matrix option checks:** the search for the smallest version must still end for any
-number. As the code stands, `NaN` would keep it looping forever once the `version` check is gone. The
-CLI validates its own flags except the rMQR version, which it leaves to `rMQR()`. The errors
-reference and the troubleshooting guide describe the checks and need the same change.
-
-**Removing the payload type check:** remove only the check for a string or number in
-`packages/core/src/matrix/payload.ts`. The checks for number range, length, and unpaired surrogates
-stay, because the types cannot express them. The builder reference, errors reference, and
-troubleshooting guide describe the check. So do the unreleased `payload-validation-*` changesets,
-which a human has to update.
+| Gap                                                                                               | Spec                                                                          |
+| ------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------- |
+| The matrix and its arrays are frozen at runtime. They should be readonly in types only.           | [Generation](./generation.md#builder-and-matrix)                              |
+| `@qrcodesdk/react/style` does not exist, so Next.js Server Components need a direct Core install. | [Framework installation](./framework-installation.md#react-server-components) |
+| SDK packages pin each other to exact versions.                                                    | [Independent releases](./independent-releases.md#dependency-ranges)           |

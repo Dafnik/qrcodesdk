@@ -46,19 +46,26 @@ would otherwise wrap them in proxies and Core would no longer recognize them.
 
 ## Validation
 
-Trust the types. Add a runtime check only for something TypeScript cannot express:
+Trust the types. Add a runtime check only for something TypeScript cannot express, or for input of
+the builder and the payload helpers, where a wrong value can silently give a wrong or invalid QR code:
 
-| Check at runtime                                                     | Leave to the types                                |
-| -------------------------------------------------------------------- | ------------------------------------------------- |
-| Ranges of a `number`, such as `moduleSize` or a shape radius         | Union types, such as `mode`, `version`, or `mask` |
-| The format of a string, such as a color or data URL                  | Booleans, functions, and object shapes            |
-| Whether the payload is well-formed text and fits the mode and symbol | Missing required options                          |
-| Combinations that chained builder calls can create                   | Unknown option names                              |
-| Results from application code, such as a custom segmenter            |                                                   |
-| Whether a center image came from this copy of the package            |                                                   |
+| Check at runtime                                                          | Leave to the types                                             |
+| ------------------------------------------------------------------------- | -------------------------------------------------------------- |
+| The payload type, matrix options, and options of `microQR()` and `rMQR()` | Unions, booleans, functions, and object shapes everywhere else |
+| The fields of payload helpers                                             | Missing required options everywhere else                       |
+| Ranges of a `number`, such as `moduleSize` or a shape radius              | Unknown option names                                           |
+| The format of a string, such as a color or data URL                       |                                                                |
+| Whether the payload is well-formed text and fits the mode and symbol      |                                                                |
+| Combinations that chained builder calls can create                        |                                                                |
+| Results from application code, such as a custom segmenter                 |                                                                |
+| Whether a center image or Kanji table came from this copy of the package  |                                                                |
 
-Applications validate untyped input, such as form values, before they pass it in. The CLI does this
-for its flags. See [ADR 0044](../docs/adr/0044-trust-types-over-runtime-checks.md).
+The first two rows are the only checks that repeat the types. Add another one there only if a wrong
+value would otherwise go unnoticed. See
+[ADR 0044](../docs/adr/0044-trust-types-over-runtime-checks.md).
+
+Applications validate other untyped input, such as form values for a style, before they pass it in.
+The CLI validates its own flags, except the rMQR version, which it leaves to `rMQR()`.
 
 A bad value that slips past the types may give a wrong result, but it must never hang.
 
