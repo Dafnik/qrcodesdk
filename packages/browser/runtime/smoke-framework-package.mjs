@@ -70,7 +70,12 @@ const frameworks = {
   },
   vue: {
     name: 'Vue',
-    sourceFiles: [['smoke-consumer.ts', 'src/main.ts']],
+    // The build runs `vue-tsc` on all of them. The application does not import the type checks.
+    sourceFiles: [
+      ['smoke-consumer.ts', 'src/main.ts'],
+      ['component-types.tsx', 'src/component-types.tsx'],
+      ['component-types.vue', 'src/component-types.vue'],
+    ],
   },
 };
 

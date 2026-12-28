@@ -10,15 +10,7 @@ import type {QRCodeSVGOptions} from '@qrcodesdk/core';
 import {svgCenterImage} from '@qrcodesdk/core';
 import {circle, diagonal, finder, rounded} from '@qrcodesdk/core/style';
 
-import {
-  QRCodeCanvas,
-  type QRCodeDownloadHandle,
-  QRCodeGIF,
-  QRCodeJPEG,
-  QRCodePNG,
-  QRCodeSVG,
-  QRCodeWebP,
-} from '../src';
+import {QRCodeCanvas, QRCodeGIF, QRCodeJPEG, QRCodePNG, QRCodeSVG, QRCodeWebP} from '../src';
 
 const svgOptions: QRCodeSVGOptions = {style: {moduleSize: 2, quietZone: 1}};
 const imageOptions: QRCodePNGImageOptions = {
@@ -77,7 +69,7 @@ describe('Vue QR code components', () => {
     expect(image.element.width).toBe(46);
     expect(image.attributes('alt')).toBe('QR alt');
 
-    (wrapper.vm as unknown as QRCodeDownloadHandle).download('qrcodesdk');
+    wrapper.vm.download('qrcodesdk');
     expect(downloads).toEqual([
       {
         href: expect.stringMatching(new RegExp(`^data:image/${type};base64,`)),
@@ -112,8 +104,8 @@ describe('Vue QR code components', () => {
 
     // The SVG download revokes its object URL after a delay.
     vi.useFakeTimers({toFake: ['setTimeout']});
-    (svg.vm as unknown as QRCodeDownloadHandle).download('qrcodesdk');
-    (image.vm as unknown as QRCodeDownloadHandle).download('qrcodesdk');
+    svg.vm.download('qrcodesdk');
+    image.vm.download('qrcodesdk');
 
     expect(downloads).toEqual([
       {href: 'blob:qrcode-svg', filename: 'qrcodesdk.svg'},

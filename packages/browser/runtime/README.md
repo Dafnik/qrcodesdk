@@ -17,6 +17,10 @@ tarballs in the temporary app's manifest so its Vite plugin can compile the pack
 The tarballs are intentionally absent from the fixture lock files because their contents and
 versions change with the library under test. No application generator runs during CI.
 
+The TypeScript consumers also type-check the published declarations. The Vue consumers check
+`packages/vue/runtime/component-types.*` with `vue-tsc`. Those files include invalid uses, so the
+build also fails if a component type falls back to `any`.
+
 Renovate leaves these compatibility fixtures unchanged so that updates cannot move a test
 to a different framework version. Update their dependencies deliberately, then regenerate
 the lock files from the workspace root:

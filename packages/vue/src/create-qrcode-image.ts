@@ -5,7 +5,7 @@ import type {QRCodeMatrixOptions, QRCodeRenderer} from '@qrcodesdk/core';
 
 import {unwrap} from './attempt';
 import {qrcodeProps, renderIntoHost, useQRCode, withoutManagedContentAttributes} from './component';
-import type {QRCodeDownloadHandle} from './types';
+import type {QRCodeBaseProps, QRCodeComponent, QRCodeDownloadHandle} from './types';
 
 /** Creates an image component for one image format, so each format loads only its own encoder. */
 export function createQRCodeImageComponent<
@@ -14,7 +14,7 @@ export function createQRCodeImageComponent<
   name: string,
   createRenderer: (options?: Omit<TOptions, 'matrix'>) => QRCodeRenderer<HTMLImageElement>,
 ) {
-  return defineComponent({
+  const component = defineComponent({
     name,
     inheritAttrs: false,
     props: qrcodeProps<TOptions>(),
@@ -38,4 +38,6 @@ export function createQRCodeImageComponent<
       return () => h('div', {...withoutManagedContentAttributes(attrs), ref: container});
     },
   });
+  // TypeScript cannot compare the two component types while the options are generic.
+  return component as unknown as QRCodeComponent<QRCodeBaseProps<TOptions>, QRCodeDownloadHandle>;
 }
