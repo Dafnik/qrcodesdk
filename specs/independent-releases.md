@@ -87,7 +87,9 @@ Framework-only option handling is not part of this contract. It lives in a [priv
   the `test` task of every package.
 - The [tag-push script](../scripts/push-release-tags.mjs) checks every published range against npm
   and the pending releases. It waits for a pending release only if no published version satisfies the
-  range. An exact pin always waits for the pending release of its dependency.
+  range. An exact pin always waits for the pending release of its dependency. The
+  script refuses a package whose ranges do not fit the peer ranges of the lowest dependency version
+  it allows.
 - [Simulated releases](../scripts) cover versioning with Changesets and installing with npm. They run
   in the `test:scripts` task, without network access.
 - The [installed-package tests](../packages/browser/runtime/README.md#published-versions) can test a

@@ -7,7 +7,7 @@ import {setTimeout as sleep} from 'node:timers/promises';
 import {promisify} from 'node:util';
 
 import {isMinimum, publishedRange} from './dependency-ranges.mjs';
-import {planWaves, selectDependencySource} from './release-plan.mjs';
+import {findRejectedPeer, planWaves, selectDependencySource} from './release-plan.mjs';
 import {describeRequiredCheck, readRequiredCheck} from './required-check.mjs';
 import {SDK_SCOPE as SCOPE, readSdkPackageDirectories} from './sdk-packages.mjs';
 
@@ -122,16 +122,19 @@ async function isOnNpm(name, version) {
   return published.version === version;
 }
 
-/** @param {string} name */
-async function readPublishedVersions(name) {
+/**
+ * @param {string} name
+ * @returns {Promise<Record<string, {peerDependencies?: Record<string, string>}>>} Manifests by version.
+ */
+async function readPublishedManifests(name) {
   const response = await fetch(`https://registry.npmjs.org/${name.replace('/', '%2f')}`, {
     cache: 'no-store',
     headers: {accept: 'application/vnd.npm.install-v1+json'},
   });
-  if (response.status === 404) return [];
+  if (response.status === 404) return {};
   if (!response.ok) throw new Error(`npm registry responded with ${response.status} for ${name}`);
-  const published = /** @type {{versions?: Record<string, unknown>}} */ (await response.json());
-  return Object.keys(published.versions ?? {});
+  const {versions} = /** @type {{versions?: Record<string, object>}} */ (await response.json());
+  return versions ?? {};
 }
 
 /** @param {Release} release */
@@ -237,8 +240,19 @@ for (const release of releases.values()) {
     const pending = releases.get(name);
     /** @type {string[]} */
     let published = [];
-    if (isMinimum(range)) published = await readPublishedVersions(name);
-    else if (!pending && (await isOnNpm(name, range))) published = [range];
+    if (isMinimum(range)) {
+      const manifests = await readPublishedManifests(name);
+      const rejected = findRejectedPeer(range, manifests, release.dependencies);
+      if (rejected) {
+        const {version, peer, accepted, own} = rejected;
+        fail(
+          `${release.tag} allows ${name}@${version}, which needs ${peer}@${accepted}, but declares ${peer}@${own}. Raise the minimum of ${peer}.`,
+        );
+      }
+      published = Object.keys(manifests);
+    } else if (!pending && (await isOnNpm(name, range))) {
+      published = [range];
+    }
 
     const source = selectDependencySource(range, pending?.version, published);
     if (source === 'pending') {

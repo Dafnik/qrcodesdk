@@ -43,7 +43,8 @@ to a compatible range, such as `^1.0.0`. This is not the case yet. It will mean:
 
 - Updating your lockfile brings compatible fixes from Core, Browser, and Node, without a new release
   of your framework package or the CLI.
-- Packages that need different minimum versions, such as `^1.0.0` and `^1.1.0`, share a single copy.
+- Packages that need different minimum versions, such as `^1.0.0` and `^1.1.0`, can share a single
+  copy. npm does this by default.
 - A lockfile keeps the installed versions until you update them.
 
 ## Runtime versions

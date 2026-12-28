@@ -97,8 +97,8 @@ export function checkSdkDependencies(manifest, packed, workspace) {
           `${peer} must use a minimum too, because a newer ${name} in ${range} can need a newer ${peer} than ${own}`,
         );
       } else if (
-        // The peers of an older minimum are not in the workspace. The installed-package tests
-        // cover them.
+        // The peers of an older minimum are not in the workspace. push-release-tags.mjs checks them
+        // on npm, and the installed-package tests install them.
         semver.minVersion(range)?.version === dependency.version &&
         !semver.subset(own, accepted)
       ) {

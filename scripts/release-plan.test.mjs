@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
 
-import {planWaves, selectDependencySource} from './release-plan.mjs';
+import {findRejectedPeer, planWaves, selectDependencySource} from './release-plan.mjs';
 
 test('takes an exact version from the pending release, or else from npm', () => {
   assert.equal(selectDependencySource('0.0.7', '0.0.7', []), 'pending');
@@ -28,6 +28,28 @@ test('refuses a minimum that neither npm nor the batch satisfies', () => {
   assert.equal(selectDependencySource('^1.1.0', undefined, ['1.0.0', '2.0.0']), undefined);
   assert.equal(selectDependencySource('^1.1.0', '1.0.1', ['1.0.0']), undefined);
   assert.equal(selectDependencySource('^1.0.0', undefined, ['1.0.0-rc.1']), undefined);
+});
+
+test('checks the peers of the lowest published version that a minimum allows', () => {
+  const core = '@qrcodesdk/core';
+  const published = {
+    '1.0.0': {peerDependencies: {[core]: '^1.0.0'}},
+    '1.1.0': {peerDependencies: {[core]: '^1.1.0'}},
+    '1.2.0': {peerDependencies: {[core]: '^1.1.0'}},
+  };
+  /** @param {string} browser @param {string} own */
+  const check = (browser, own) => findRejectedPeer(browser, published, new Map([[core, own]]));
+
+  assert.deepEqual(check('^1.1.0', '^1.0.0'), {
+    version: '1.1.0',
+    peer: core,
+    accepted: '^1.1.0',
+    own: '^1.0.0',
+  });
+  assert.equal(check('^1.1.0', '^1.1.0'), undefined);
+  // Vue keeps its minimums after a newer Browser raised the Core version it needs.
+  assert.equal(check('^1.0.0', '^1.0.0'), undefined);
+  assert.equal(check('^2.0.0', '^2.0.0'), undefined);
 });
 
 /** @param {Record<string, string[]>} releases */

@@ -344,7 +344,8 @@ With ranges:
   before `pnpm release:tag`. Run `pnpm install` and commit the change.
 - For a new major version, Changesets releases the dependents only as a patch. Add a `major`
   changeset for Browser and Node when Core gets a new major. Otherwise published adapters accept the
-  new Browser, which needs a Core version they reject, and npm refuses to install them.
+  new Browser, which needs a Core version they reject, and npm refuses to install them. Changesets
+  rewrites the ranges, so run `pnpm install` and commit the lockfile before you push `main`.
 
 The setting that keeps minimums unchanged comes from `patches/@changesets__config@4.1.0.patch`.
 Recreate the patch when you update `@changesets/cli`. `scripts/changeset-version.test.mjs` checks it.
