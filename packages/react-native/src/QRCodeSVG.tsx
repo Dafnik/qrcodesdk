@@ -14,7 +14,7 @@ import {
   ɵtoQRCodePathData as toQRCodePathData,
 } from '@qrcodesdk/core/internal';
 
-import {accessibilityProps} from './accessibility';
+import {wrapperProps} from './accessibility';
 import {type QRCodeSVGCenterImage, svgCenterImages} from './center-image';
 import type {QRCodeAccessibilityOptions, QRCodeBaseProps} from './types';
 import {useQRCodeOptions} from './use-qrcode-options';
@@ -35,11 +35,7 @@ export function QRCodeSVG({payload, options, ...viewProps}: QRCodeSVGProps) {
   const builder = useMemo(() => qrcode(payload).options(matrixOptions), [payload, matrixOptions]);
   const svg = useMemo(() => builder.render(render), [builder, render]);
 
-  return (
-    <View {...accessibilityProps(rendererOptions?.accessibility?.ariaLabel)} {...viewProps}>
-      {svg}
-    </View>
-  );
+  return <View {...wrapperProps(rendererOptions?.accessibility?.ariaLabel, viewProps)}>{svg}</View>;
 }
 
 function createSVGRenderer(
