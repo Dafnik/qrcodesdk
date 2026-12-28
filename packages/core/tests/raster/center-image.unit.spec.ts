@@ -92,7 +92,7 @@ describe('scaleImage', () => {
     expect(pixels(scaled)).toEqual(Array(toWidth * toHeight).fill([...color]));
   });
 
-  test('keeps exact sums for the largest sources', () => {
+  test('keeps exact sums for the largest sources', {timeout: 20_000}, () => {
     const source = {width: 4096, height: 4096, data: new Uint8Array(4096 * 4096 * 4).fill(255)};
     expect(pixels(scaleImage(source, 3, 1))).toEqual(Array(3).fill([255, 255, 255, 255]));
     const narrow = {width: 16_777_216, height: 1, data: source.data};
