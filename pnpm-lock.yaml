@@ -384,8 +384,8 @@ importers:
         specifier: 5.3.0
         version: 5.3.0
       '@nanostores/angular':
-        specifier: 0.0.5
-        version: 0.0.5(@angular/common@22.3.0(@angular/core@22.3.0(@angular/compiler@22.3.0)(rxjs@7.8.2))(rxjs@7.8.2))(@angular/core@22.3.0(@angular/compiler@22.3.0)(rxjs@7.8.2))(nanostores@1.5.5)
+        specifier: 1.0.0
+        version: 1.0.0(@angular/core@22.3.0(@angular/compiler@22.3.0)(rxjs@7.8.2))(nanostores@1.5.5)(rxjs@7.8.2)
       '@nanostores/react':
         specifier: 2.0.1
         version: 2.0.1(nanostores@1.5.5)(react@19.3.1)
@@ -3666,13 +3666,13 @@ packages:
     cpu: [x64]
     os: [win32]
 
-  '@nanostores/angular@0.0.5':
-    resolution: {integrity: sha512-7R+EyXalhMwQHMO8YmvSUoou9Xx5leXGV4PL+cJSfOW2WnQ9BUhcpLw0/6mGHEBUsV509gMFP74CY3p+cAqYRA==}
-    engines: {node: '>= 18'}
+  '@nanostores/angular@1.0.0':
+    resolution: {integrity: sha512-VtyaAfjJMNXMC+PPiUM5J3J9rARG4NZEqj6ShTGQ3e7cuK//SKHqZqs6qoWFZfpwaZEgL/0CEOszgq08BMhcpw==}
+    engines: {node: '>=22'}
     peerDependencies:
-      '@angular/common': '>=17.0.0'
       '@angular/core': '>=17.0.0'
-      nanostores: ^0.7.1
+      nanostores: ^1.0.1
+      rxjs: ^6.5.3 || ^7.4.0
 
   '@nanostores/react@2.0.1':
     resolution: {integrity: sha512-txbZTd+7/hnO7FhtF8Pmr+cu0ThdCuCnOyEEh0DsEM2Hp9PfOa5EY4uj3wpZpypSzp5BuqDgf2AxVAKoUIWOFQ==}
@@ -14956,12 +14956,11 @@ snapshots:
   '@msgpackr-extract/msgpackr-extract-win32-x64@3.0.7':
     optional: true
 
-  '@nanostores/angular@0.0.5(@angular/common@22.3.0(@angular/core@22.3.0(@angular/compiler@22.3.0)(rxjs@7.8.2))(rxjs@7.8.2))(@angular/core@22.3.0(@angular/compiler@22.3.0)(rxjs@7.8.2))(nanostores@1.5.5)':
+  '@nanostores/angular@1.0.0(@angular/core@22.3.0(@angular/compiler@22.3.0)(rxjs@7.8.2))(nanostores@1.5.5)(rxjs@7.8.2)':
     dependencies:
-      '@angular/common': 22.3.0(@angular/core@22.3.0(@angular/compiler@22.3.0)(rxjs@7.8.2))(rxjs@7.8.2)
       '@angular/core': 22.3.0(@angular/compiler@22.3.0)(rxjs@7.8.2)
       nanostores: 1.5.5
-      tslib: 2.8.1
+      rxjs: 7.8.2
 
   '@nanostores/react@2.0.1(nanostores@1.5.5)(react@19.3.1)':
     dependencies:
