@@ -1,4 +1,4 @@
-import {Component, inject} from '@angular/core';
+import {Component, computed, inject} from '@angular/core';
 import {toSignal} from '@angular/core/rxjs-interop';
 import {FormsModule} from '@angular/forms';
 
@@ -11,12 +11,18 @@ import {HlmFieldImports} from '@spartan-ng/helm/field';
 import {HlmInputImports} from '@spartan-ng/helm/input';
 import {HlmSwitchImports} from '@spartan-ng/helm/switch';
 
+import {generatedPlaygroundSymbol} from '../playground-matrix.ts';
 import {
+  CENTER_IMAGE_DEFAULTS,
+  type PlaygroundPreparedImage,
   clearPlaygroundImage,
   playgroundImageStatus,
+  playgroundOptions,
   playgroundPreparedImage,
   preparePlaygroundImage,
   preparePlaygroundLogo,
+  setPlaygroundImagePadding,
+  setPlaygroundImageSize,
   updatePlaygroundImage,
 } from '../playground-options.ts';
 
@@ -68,12 +74,7 @@ import {
           </div>
         </div>
 
-        <input
-          class="sr-only"
-          #imageInput
-          (change)="selectImage($event)"
-          type="file"
-          accept="image/*" />
+        <input #imageInput (change)="selectImage($event)" type="file" accept="image/*" hidden />
         <div class="flex flex-wrap items-center gap-2">
           <button
             [disabled]="status().state === 'loading'"
@@ -87,6 +88,7 @@ import {
           </button>
           <button
             [disabled]="status().state === 'loading'"
+            [attr.aria-label]="preparedImage() ? 'Replace center image' : 'Upload center image'"
             (click)="imageInput.click()"
             hlmBtn
             type="button"
@@ -125,8 +127,10 @@ import {
             <label hlmFieldLabel for="image-size">Relative size</label>
             <input
               id="image-size"
-              [ngModel]="image.size"
-              (ngModelChange)="updateImageSize($event)"
+              [ngModel]="image.size ?? null"
+              [placeholder]="CENTER_IMAGE_DEFAULTS.size"
+              (ngModelChange)="setPlaygroundImageSize($event)"
+              (change)="showImageValue($event, 'size')"
               hlmInput
               type="number"
               min="0.01"
@@ -139,8 +143,10 @@ import {
             <label hlmFieldLabel for="image-padding">Clear padding</label>
             <input
               id="image-padding"
-              [ngModel]="image.padding"
-              (ngModelChange)="updateImagePadding($event)"
+              [ngModel]="image.padding ?? null"
+              [placeholder]="CENTER_IMAGE_DEFAULTS.padding"
+              (ngModelChange)="setPlaygroundImagePadding($event)"
+              (change)="showImageValue($event, 'padding')"
               hlmInput
               type="number"
               min="0"
@@ -160,9 +166,19 @@ import {
           </div>
         </div>
 
+        @if (isMicro()) {
+          <hlm-alert>
+            <h4 hlmAlertTitle>Micro QR codes are too small for an image</h4>
+            <p hlmAlertDescription>
+              At the default size, the image covers part of the finder pattern and more data than
+              error correction restores, so the code does not scan. Choose a standard QR code.
+            </p>
+          </hlm-alert>
+        }
+
         <p class="text-muted-foreground text-xs">
-          Error correction was set to H when the image was prepared. Large images can still make a
-          QR code impossible to scan.
+          Preparing the image set error correction to the highest level that the symbol supports.
+          Large images can still make a QR code impossible to scan.
         </p>
       }
     </fieldset>
@@ -177,6 +193,15 @@ export class PlaygroundImageControls {
   protected readonly status = toSignal(this.nanostores.useStore(playgroundImageStatus), {
     requireSync: true,
   });
+  private readonly options = toSignal(this.nanostores.useStore(playgroundOptions), {
+    requireSync: true,
+  });
+  protected readonly isMicro = computed(
+    () => generatedPlaygroundSymbol(this.options()) === 'micro',
+  );
+  protected readonly CENTER_IMAGE_DEFAULTS = CENTER_IMAGE_DEFAULTS;
+  protected readonly setPlaygroundImageSize = setPlaygroundImageSize;
+  protected readonly setPlaygroundImagePadding = setPlaygroundImagePadding;
   protected readonly updatePlaygroundImage = updatePlaygroundImage;
 
   protected async selectImage(event: Event): Promise<void> {
@@ -192,16 +217,13 @@ export class PlaygroundImageControls {
     await preparePlaygroundLogo();
   }
 
-  protected updateImageSize(value: number | null): void {
-    if (typeof value !== 'number' || !Number.isFinite(value)) return;
-
-    updatePlaygroundImage({size: Math.min(1, Math.max(0.01, value))});
-  }
-
-  protected updateImagePadding(value: number | null): void {
-    if (typeof value !== 'number' || !Number.isFinite(value)) return;
-
-    updatePlaygroundImage({padding: Math.max(0, value)});
+  /** Replaces a finished edit with the value in use, such as an out-of-range or incomplete number. */
+  protected showImageValue(
+    event: Event,
+    property: keyof Pick<PlaygroundPreparedImage, 'size' | 'padding'>,
+  ): void {
+    const value = this.preparedImage()?.[property];
+    (event.target as HTMLInputElement).value = value === undefined ? '' : String(value);
   }
 
   protected removeImage(input: HTMLInputElement): void {

@@ -3,7 +3,9 @@ import {afterEach, describe, test} from 'node:test';
 
 import {type QRCodeDataImageURL, QRCodeSVGRenderer, qrcode} from '@qrcodesdk/core';
 
+import {generatePlaygroundCode} from './playground-code-generator.ts';
 import {
+  type PlaygroundOptions,
   type PlaygroundPreparedImage,
   clearPlaygroundImage,
   defaultPlaygroundOptions,
@@ -12,7 +14,10 @@ import {
   playgroundPreparedImage,
   preparePlaygroundImage,
   preparePlaygroundLogo,
+  playgroundSize,
   resetQrOptions,
+  setPlaygroundImagePadding,
+  setPlaygroundImageSize,
   updatePlaygroundImage,
   updateQrOptions,
 } from './playground-options.ts';
@@ -23,7 +28,7 @@ import {
   playgroundCenterImageLayout,
 } from './playground-renderer-options.ts';
 import {hasQRCodeError} from './qrcode-error-checker.ts';
-import {readQrOptionsFromSearchParams} from './query-sync.ts';
+import {readQrOptionsFromSearchParams, writeQrOptionsToSearchParams} from './query-sync.ts';
 
 const preparedImage: PlaygroundPreparedImage = {
   dataUrl: 'data:image/png;base64,cHJlcGFyZWQ=' as QRCodeDataImageURL,
@@ -44,6 +49,77 @@ test('checks raster preview dimensions before accessing the browser canvas', () 
 
   params.set('output', 'svg');
   assert.equal(hasQRCodeError(readQrOptionsFromSearchParams(params)), undefined);
+});
+
+test('empty size and quiet zone inputs render like the defaults of every symbol', () => {
+  const svg = (options: PlaygroundOptions) => {
+    const {matrix, ...rendererOptions} = createPlaygroundSVGOptions(options, undefined);
+    return qrcode(options.payload).options(matrix).render(QRCodeSVGRenderer(rendererOptions));
+  };
+
+  for (const [symbol, quietZone] of [
+    [{}, 4],
+    [{micro: true}, 2],
+    [{rmqr: true}, 2],
+  ] as const) {
+    const options: PlaygroundOptions = {...defaultPlaygroundOptions, ...symbol, payload: '12345'};
+    const empty = {...options, moduleSize: undefined, quietZone: undefined};
+
+    assert.deepEqual(playgroundSize(empty), {moduleSize: 8, quietZone});
+    assert.equal(hasQRCodeError(empty, undefined), undefined);
+    assert.equal(svg(empty), svg({...options, moduleSize: 8, quietZone}));
+  }
+});
+
+test('an empty quiet zone follows a Micro QR code that falls back to a standard one', () => {
+  const micro: PlaygroundOptions = {
+    ...defaultPlaygroundOptions,
+    payload: '12345',
+    micro: true,
+    microFallback: true,
+    quietZone: undefined,
+  };
+  for (const [patch, quietZone] of [
+    [{}, 2],
+    // No Micro QR code has level H, and M2 has no level Q.
+    [{errorCorrectionLevel: 'H'}, 4],
+    [{microVersion: 'M2', errorCorrectionLevel: 'Q'}, 4],
+    // The payload does not fit a Micro QR code.
+    [{payload: 'https://qrcodesdk.dev'}, 4],
+  ] as const) {
+    const options: PlaygroundOptions = {...micro, ...patch};
+    const {matrix, ...rendererOptions} = createPlaygroundSVGOptions(options, undefined);
+    const builder = qrcode(options.payload).options(matrix);
+    assert.equal(playgroundSize(options).quietZone, quietZone);
+    assert.equal(
+      builder.render(QRCodeSVGRenderer(rendererOptions)),
+      builder.render(QRCodeSVGRenderer({style: {moduleSize: 8}})),
+    );
+    assert.match(
+      generatePlaygroundCode(options).code,
+      new RegExp(`moduleSize: 8,\\s+quietZone: ${quietZone},`),
+    );
+
+    const params = writeQrOptionsToSearchParams(
+      new URLSearchParams(),
+      options,
+      defaultPlaygroundOptions,
+    );
+    assert.equal(playgroundSize(readQrOptionsFromSearchParams(params)).quietZone, quietZone);
+  }
+});
+
+test('reports out-of-range sizes and quiet zones instead of replacing them', () => {
+  for (const [patch, message] of [
+    [{moduleSize: 0}, /moduleSize must be a positive safe integer/],
+    [{moduleSize: 2.5}, /moduleSize must be a positive safe integer/],
+    [{quietZone: -3}, /quietZone must be a non-negative safe integer/],
+  ] as const) {
+    assert.match(
+      String(hasQRCodeError({...defaultPlaygroundOptions, ...patch}, undefined)),
+      message,
+    );
+  }
 });
 
 describe('playground prepared image options', () => {
@@ -113,6 +189,42 @@ describe('playground prepared image options', () => {
       padding: 2,
       clearBackground: true,
     });
+  });
+
+  test('restores the default layout for empty image inputs and limits other values', () => {
+    playgroundPreparedImage.set(preparedImage);
+
+    setPlaygroundImageSize(null);
+    setPlaygroundImagePadding(null);
+    const empty = playgroundPreparedImage.get();
+    assert.equal(empty?.size, undefined);
+    assert.equal(empty?.padding, undefined);
+    const svg = (image: PlaygroundPreparedImage | undefined) => {
+      const {matrix, ...rendererOptions} = createPlaygroundSVGOptions(
+        defaultPlaygroundOptions,
+        image,
+      );
+      return qrcode('12345').options(matrix).render(QRCodeSVGRenderer(rendererOptions));
+    };
+    assert.equal(svg(empty), svg({...preparedImage, size: 0.3, padding: 1}));
+
+    for (const [input, size] of [
+      [0.5, 0.5],
+      [0, 0.5],
+      [7, 1],
+      [-1, 0.01],
+    ] as const) {
+      setPlaygroundImageSize(input);
+      assert.equal(playgroundPreparedImage.get()?.size, size, String(input));
+    }
+    for (const [input, padding] of [
+      [0, 0],
+      [2.5, 2.5],
+      [-3, 0],
+    ] as const) {
+      setPlaygroundImagePadding(input);
+      assert.equal(playgroundPreparedImage.get()?.padding, padding, String(input));
+    }
   });
 
   test('reset removes session-only image and status state', () => {

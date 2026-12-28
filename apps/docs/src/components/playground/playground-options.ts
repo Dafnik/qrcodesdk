@@ -13,7 +13,12 @@ import {
   readPlaygroundImageFile,
 } from './playground-image-file.ts';
 import {applyWithPlaygroundKanji, playgroundUsesKanji} from './playground-kanji.ts';
-import type {PlaygroundMatrixInput} from './playground-matrix.ts';
+import {
+  type PlaygroundMatrixInput,
+  defaultSymbolQuietZone,
+  generatedPlaygroundSymbol,
+  withSupportedErrorCorrectionLevel,
+} from './playground-matrix.ts';
 import type {PlaygroundStyleState} from './playground-style.ts';
 
 export type PlaygroundPackage = 'angular' | 'react' | 'solid' | 'svelte' | 'vue' | 'cli';
@@ -44,7 +49,9 @@ export interface PlaygroundOptions
   payload: string;
   packageName: PlaygroundPackage;
   output: PlaygroundOutput;
+  /** Unset while the input is empty, which means the default. See `playgroundSize()`. */
   moduleSize?: number;
+  /** Unset while the input is empty, which means the default of the symbol. */
   quietZone?: number;
   foreground?: QRCodeVisualStyle['foreground'];
   background?: QRCodeVisualStyle['background'];
@@ -59,8 +66,10 @@ export interface PlaygroundPreparedImage {
   dataUrl: QRCodeDataImageURL;
   element: HTMLImageElement;
   fileName: string;
-  size: number;
-  padding: number;
+  /** Unset while the input is empty, which means the default in `CENTER_IMAGE_DEFAULTS`. */
+  size?: number;
+  /** Unset while the input is empty, which means the default in `CENTER_IMAGE_DEFAULTS`. */
+  padding?: number;
   clearBackground: boolean;
 }
 
@@ -69,6 +78,9 @@ export type PlaygroundImageStatus =
   | {state: 'loading'; fileName: string}
   | {state: 'ready'}
   | {state: 'error'; message: string};
+
+/** The playground's own default, which is larger than the core default. */
+export const DEFAULT_MODULE_SIZE = 8;
 
 export const defaultPlaygroundOptions: PlaygroundOptions = {
   payload: 'https://qrcodesdk.dev',
@@ -80,9 +92,20 @@ export const defaultPlaygroundOptions: PlaygroundOptions = {
   micro: false,
   microFallback: false,
   rmqr: false,
-  moduleSize: 8,
+  moduleSize: DEFAULT_MODULE_SIZE,
   quietZone: 4,
 };
+
+/** The module size and quiet zone in use, with the defaults that empty inputs show. */
+export function playgroundSize(options: PlaygroundOptions): {
+  moduleSize: number;
+  quietZone: number;
+} {
+  return {
+    moduleSize: options.moduleSize ?? DEFAULT_MODULE_SIZE,
+    quietZone: options.quietZone ?? defaultSymbolQuietZone(generatedPlaygroundSymbol(options)),
+  };
+}
 
 export const playgroundOptions = atom<PlaygroundOptions>(defaultPlaygroundOptions);
 export const playgroundPreparedImage = atom<PlaygroundPreparedImage | undefined>(undefined);
@@ -101,13 +124,17 @@ export {playgroundUsesKanji} from './playground-kanji.ts';
 
 export function updateQrOptions(patch: Partial<PlaygroundOptions>): void {
   applyWithPlaygroundKanji(playgroundUsesKanji({...playgroundOptions.get(), ...patch}), () =>
-    playgroundOptions.set({...playgroundOptions.get(), ...patch}),
+    playgroundOptions.set(
+      withSupportedErrorCorrectionLevel({...playgroundOptions.get(), ...patch}),
+    ),
   );
 }
 
 /** Replaces the playground options, after loading the Kanji table if they need it. */
 export function setQrOptions(options: PlaygroundOptions): void {
-  applyWithPlaygroundKanji(playgroundUsesKanji(options), () => playgroundOptions.set(options));
+  applyWithPlaygroundKanji(playgroundUsesKanji(options), () =>
+    playgroundOptions.set(withSupportedErrorCorrectionLevel(options)),
+  );
 }
 
 export function setPlaygroundSectionOpen(section: PlaygroundSection, open: boolean): void {
@@ -154,6 +181,7 @@ async function preparePlaygroundImageFile(file: File, preparationVersion: number
 
     playgroundPreparedImage.set({dataUrl, element, fileName: file.name, ...CENTER_IMAGE_DEFAULTS});
     playgroundImageStatus.set({state: 'ready'});
+    // The store lowers this to the highest level of symbols without level H.
     updateQrOptions({errorCorrectionLevel: 'H'});
   } catch (error) {
     setPlaygroundImageError(preparationVersion, error);
@@ -177,6 +205,23 @@ export function updatePlaygroundImage(
   if (!current) return;
 
   playgroundPreparedImage.set({...current, ...patch});
+}
+
+/**
+ * Applies the size input, where `null` is an empty or incomplete number and restores the default.
+ * Zero is ignored, because it starts decimals such as `0.5`.
+ */
+export function setPlaygroundImageSize(value: number | null): void {
+  if (value === 0) return;
+
+  updatePlaygroundImage({
+    size: value === null ? undefined : Math.min(1, Math.max(0.01, value)),
+  });
+}
+
+/** Applies the padding input, where `null` is an empty or incomplete number. */
+export function setPlaygroundImagePadding(value: number | null): void {
+  updatePlaygroundImage({padding: value === null ? undefined : Math.max(0, value)});
 }
 
 export function clearPlaygroundImage(): void {

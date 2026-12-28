@@ -97,7 +97,8 @@ import {QrEncodingControls, QrMatrixControls} from './qr-matrix-controls.ts';
             [showFormat]="false"
             [disabled]="colorsDisabled()"
             (colorChange)="update({foreground: $event})"
-            buttonId="cli-foreground" />
+            buttonId="cli-foreground"
+            label="Dark color" />
         </div>
         <div hlmField>
           <label hlmFieldLabel for="cli-background">Light color</label>
@@ -107,7 +108,8 @@ import {QrEncodingControls, QrMatrixControls} from './qr-matrix-controls.ts';
             [showFormat]="false"
             [disabled]="colorsDisabled()"
             (colorChange)="update({background: $event})"
-            buttonId="cli-background" />
+            buttonId="cli-background"
+            label="Light color" />
         </div>
       </div>
       <playground-preset-controls [disabled]="colorsDisabled()" idPrefix="cli-" />

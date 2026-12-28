@@ -23,6 +23,7 @@ import {
   defaultPlaygroundOptions,
   playgroundOpenSections,
   playgroundOptions,
+  playgroundSize,
   playgroundView,
   setQrOptions,
 } from './playground-options.ts';
@@ -235,7 +236,10 @@ export function readQrOptionsFromSearchParams(
   params: URLSearchParams,
   fallback: PlaygroundOptions = defaultPlaygroundOptions,
 ): PlaygroundOptions {
-  return readQuery(QUERY_FIELDS, params, fallback);
+  // Earlier links contain `quiet-zone=null` for an empty input. An invalid quiet zone stays unset, so
+  // it means the default of the symbol in the link instead of the default of standard QR codes.
+  const defaults = params.has('quiet-zone') ? {...fallback, quietZone: undefined} : fallback;
+  return readQuery(QUERY_FIELDS, params, defaults);
 }
 
 /**
@@ -281,7 +285,14 @@ export function writeQrOptionsToSearchParams(
   currentOptions: PlaygroundOptions,
   defaults?: PlaygroundOptions,
 ): URLSearchParams {
-  writeQuery(QUERY_FIELDS, params, currentOptions, defaults);
+  // Reading a link without a quiet zone yields the default of standard QR codes, so the default of
+  // another symbol is written explicitly.
+  writeQuery(
+    QUERY_FIELDS,
+    params,
+    {...currentOptions, ...playgroundSize(currentOptions)},
+    defaults,
+  );
   for (const key of REMOVED_QUERY_KEYS) {
     params.delete(key);
   }

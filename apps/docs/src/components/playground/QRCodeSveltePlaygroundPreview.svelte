@@ -34,7 +34,8 @@
 <div class="flex flex-col items-center justify-center gap-4">
   {#if error}
     <div
-      class="group/alert text-destructive bg-card *:data-[slot=alert-description]:text-destructive/90 relative grid w-full max-w-md gap-0.5 rounded-lg border px-2.5 py-2 text-start text-sm has-data-[slot=alert-action]:relative has-data-[slot=alert-action]:pe-18">
+      class="group/alert text-destructive bg-card *:data-[slot=alert-description]:text-destructive/90 relative grid w-full max-w-md gap-0.5 rounded-lg border px-2.5 py-2 text-start text-sm has-data-[slot=alert-action]:relative has-data-[slot=alert-action]:pe-18"
+      role="alert">
       <h4 class="[&_a]:hover:text-foreground font-medium [&_a]:underline [&_a]:underline-offset-3">
         QR code generation failed
       </h4>

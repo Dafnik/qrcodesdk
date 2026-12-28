@@ -7,6 +7,7 @@ import {
   type PlaygroundPackage,
   type PlaygroundPreparedImage,
   isPlaygroundImageOutput,
+  playgroundSize,
   playgroundUsesKanji,
 } from './playground-options.ts';
 import {formatPlaygroundStyle} from './playground-style.ts';
@@ -462,15 +463,8 @@ function formatOptions(
   image?: {source: string; preparedImage: PlaygroundPreparedImage},
 ): string {
   const entries: string[] = [];
-  const styleEntries: string[] = [];
-
-  if (playgroundOptionsValue.moduleSize !== undefined) {
-    styleEntries.push(`moduleSize: ${playgroundOptionsValue.moduleSize}`);
-  }
-
-  if (playgroundOptionsValue.quietZone !== undefined) {
-    styleEntries.push(`quietZone: ${playgroundOptionsValue.quietZone}`);
-  }
+  const {moduleSize, quietZone} = playgroundSize(playgroundOptionsValue);
+  const styleEntries = [`moduleSize: ${moduleSize}`, `quietZone: ${quietZone}`];
 
   if (playgroundOptionsValue.foreground !== undefined) {
     styleEntries.push(`foreground: ${quote(playgroundOptionsValue.foreground)}`);
@@ -482,9 +476,7 @@ function formatOptions(
     ...formatPlaygroundStyle(playgroundOptionsValue, (entries) => formatObject(entries, depth + 2))
       .entries,
   );
-  if (styleEntries.length > 0) {
-    entries.push(`style: ${formatObject(styleEntries, depth + 1)}`);
-  }
+  entries.push(`style: ${formatObject(styleEntries, depth + 1)}`);
 
   const matrixEntries = formatMatrixEntries(playgroundOptionsValue, depth + 2);
   if (matrixEntries.length > 0) entries.push(`matrix: ${formatObject(matrixEntries, depth + 1)}`);
@@ -562,11 +554,13 @@ function formatCenterImage(
   depth: number,
 ): string {
   const layoutEntries: string[] = [];
-  if (preparedImage.size !== CENTER_IMAGE_DEFAULTS.size) {
-    layoutEntries.push(`size: ${preparedImage.size}`);
+  const {size = CENTER_IMAGE_DEFAULTS.size, padding = CENTER_IMAGE_DEFAULTS.padding} =
+    preparedImage;
+  if (size !== CENTER_IMAGE_DEFAULTS.size) {
+    layoutEntries.push(`size: ${size}`);
   }
-  if (preparedImage.padding !== CENTER_IMAGE_DEFAULTS.padding) {
-    layoutEntries.push(`padding: ${preparedImage.padding}`);
+  if (padding !== CENTER_IMAGE_DEFAULTS.padding) {
+    layoutEntries.push(`padding: ${padding}`);
   }
   if (preparedImage.clearBackground !== CENTER_IMAGE_DEFAULTS.clearBackground) {
     layoutEntries.push(`clearBackground: ${preparedImage.clearBackground}`);

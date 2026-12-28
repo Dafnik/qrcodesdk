@@ -34,6 +34,19 @@ export const RMQR_ERROR_CORRECTION_LEVELS = [
   'H',
 ] as const satisfies readonly QRCodeErrorCorrectionLevel[];
 
+/** Micro QR codes have no level `H`, and only version M4 supports `Q`. */
+export const MICRO_ERROR_CORRECTION_LEVELS = [
+  'L',
+  'M',
+  'Q',
+] as const satisfies readonly QRCodeErrorCorrectionLevel[];
+
+/** The levels core accepts for the Micro QR versions M1 to M3. M1 only detects errors. */
+export const SMALL_MICRO_ERROR_CORRECTION_LEVELS = [
+  'L',
+  'M',
+] as const satisfies readonly QRCodeErrorCorrectionLevel[];
+
 /** The level core applies when none is set. */
 export const DEFAULT_ERROR_CORRECTION_LEVEL = 'M' satisfies QRCodeErrorCorrectionLevel;
 

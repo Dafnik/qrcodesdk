@@ -7,6 +7,7 @@ import {
   type PlaygroundOptions,
   type PlaygroundPreparedImage,
   playgroundPreparedImage,
+  playgroundSize,
 } from './playground-options.ts';
 import {createPlaygroundStyle} from './playground-style.ts';
 
@@ -72,8 +73,7 @@ function baseOptions(options: PlaygroundOptions) {
   return {
     matrix: playgroundMatrixOptions(options),
     style: {
-      moduleSize: options.moduleSize,
-      quietZone: options.quietZone,
+      ...playgroundSize(options),
       foreground: options.foreground,
       background: options.background,
       ...createPlaygroundStyle(options),

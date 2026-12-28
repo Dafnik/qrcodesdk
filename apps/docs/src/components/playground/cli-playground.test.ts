@@ -21,6 +21,7 @@ import {
   parseTerminalRuns,
   quoteShellArgument,
   resetCliOptions,
+  setCliOptions,
   updateCliOptions,
 } from './cli-playground.ts';
 import {readCliOptionsFromSearchParams, writeCliOptionsToSearchParams} from './cli-query.ts';
@@ -362,6 +363,32 @@ describe('CLI state and query parameters', () => {
   });
 });
 
+describe('CLI number inputs', () => {
+  const empty: CliPlaygroundOptions = {
+    ...defaultCliOptions,
+    moduleSize: undefined,
+    quietZone: undefined,
+  };
+
+  test('empty inputs preview and generate the default command', () => {
+    for (const format of ['text', 'svg'] as const) {
+      assert.deepEqual(
+        createCliPreview({...empty, format}),
+        createCliPreview({...defaultCliOptions, format}),
+      );
+    }
+    assert.equal(generateCliCommand(empty), generateCliCommand(defaultCliOptions));
+  });
+
+  test('empty inputs leave the URL, and null from earlier links loads the defaults', () => {
+    const params = new URLSearchParams('cli-module-size=null&cli-quiet-zone=null');
+    assert.deepEqual(readCliOptionsFromSearchParams(params), defaultCliOptions);
+
+    writeCliOptionsToSearchParams(params, empty);
+    assert.equal(params.toString(), '');
+  });
+});
+
 describe('CLI Micro QR and rMQR showcase', () => {
   const symbols = [
     {micro: true},
@@ -425,6 +452,25 @@ describe('CLI Micro QR and rMQR showcase', () => {
     assert.match(command, /--optimize-segments/);
     assert.doesNotMatch(command, /--symbol/);
   });
+  test('the CLI store keeps a level that the selected symbol supports', () => {
+    setCliOptions(
+      readCliOptionsFromSearchParams(
+        new URLSearchParams('cli-payload=12345&cli-micro=true&cli-level=H'),
+      ),
+    );
+    assert.equal(cliPlaygroundOptions.get().errorCorrectionLevel, 'Q');
+    assert.equal(createCliPreview(cliPlaygroundOptions.get()).state, 'ready');
+
+    updateCliOptions({microVersion: 'M2'});
+    assert.equal(cliPlaygroundOptions.get().errorCorrectionLevel, undefined);
+    assert.equal(createCliPreview(cliPlaygroundOptions.get()).state, 'ready');
+
+    resetCliOptions();
+    updateCliOptions({payload: '12345', errorCorrectionLevel: 'H'});
+    updateCliOptions(playgroundSymbolPatch(cliPlaygroundOptions.get(), 'micro'));
+    assert.equal(cliPlaygroundOptions.get().errorCorrectionLevel, 'Q');
+  });
+
   test('invalid symbol URL values fall back to automatic selection', () => {
     assert.deepEqual(
       readCliOptionsFromSearchParams(
