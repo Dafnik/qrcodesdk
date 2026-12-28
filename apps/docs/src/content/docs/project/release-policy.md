@@ -50,13 +50,17 @@ browser support policy.
 
 ## Framework versions
 
-| Framework | Support policy                                                       | Current declared range |
-| --------- | -------------------------------------------------------------------- | ---------------------- |
-| Angular   | Every upstream-supported major                                       | 20, 21, and 22         |
-| React     | Selected widely used stable majors                                   | 18 and 19              |
-| Solid     | The current major and the previous major from a tested minimum minor | 1.9 and newer, and 2   |
-| Svelte    | The current major                                                    | 5                      |
-| Vue       | The current major from a tested minimum minor                        | 3.3 and newer          |
+| Framework    | Support policy                                                         | Current declared range |
+| ------------ | ---------------------------------------------------------------------- | ---------------------- |
+| Angular      | Every upstream-supported major                                         | 20, 21, and 22         |
+| React        | Selected widely used stable majors                                     | 18 and 19              |
+| React Native | Every minor from a tested minimum; CI tests the minimum and the latest | 0.79 and newer         |
+| Solid        | The current major and the previous major from a tested minimum minor   | 1.9 and newer, and 2   |
+| Svelte       | The current major                                                      | 5                      |
+| Vue          | The current major from a tested minimum minor                          | 3.3 and newer          |
+
+The React Native minimum is the first release that resolves package `exports` by default. See
+[React Native version compatibility](/packages/react-native/#version-compatibility).
 
 ## Generated artifacts
 
