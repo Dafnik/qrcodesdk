@@ -5,7 +5,7 @@ import {mkdir, readFile} from 'node:fs/promises';
 import path from 'node:path';
 import process from 'node:process';
 
-import {PACK_ARGUMENTS, WORKSPACE_ROOT, readSdkPackageDirectories} from './sdk-packages.mjs';
+import {WORKSPACE_ROOT, readSdkPackageDirectories} from './sdk-packages.mjs';
 
 const directory = process.env['QRCODESDK_PACKAGES'];
 assert.ok(
@@ -31,7 +31,7 @@ await mkdir(directory, {recursive: true});
 for (const [name, packageDirectory] of packages) {
   const result = spawnSync(
     'pnpm',
-    ['--dir', packageDirectory, ...PACK_ARGUMENTS, '--pack-destination', directory],
+    ['--dir', packageDirectory, 'pack', '--pack-destination', directory],
     {cwd: WORKSPACE_ROOT, stdio: 'inherit'},
   );
   if (result.error) throw result.error;

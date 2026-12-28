@@ -20,9 +20,9 @@ code inside its own artifact.
   builds do not bundle workspace packages. Their `postbuild` scripts run
   [`copy-into-dist.mjs`](../packages/component-options/scripts/copy-into-dist.mjs), which copies the
   built helper next to the adapter's modules and makes their imports relative.
-- No published manifest, JavaScript, or declaration file refers to an `@repo/` package. The
-  [artifact verifier](../packages/core-testing/scripts/verify-package-artifact.mjs) checks this for
-  every SDK package.
+- No SDK package publishes an `@repo/` package as a runtime, peer, or optional dependency, or refers
+  to one in its modules, components, or declaration files. The
+  [artifact verifier](../packages/core-testing/scripts/verify-package-artifact.mjs) checks this.
 - A fix to the shared source takes effect for an adapter when that adapter ships the updated code.
   Release only the affected adapters. Core, Browser, and Node do not depend on this workspace package.
 
@@ -37,7 +37,7 @@ separate decisions under the [release policy](./independent-releases.md).
 2. Pack all six adapters through the workspace's Turbo tasks and install the tarballs in isolated
    fixtures. Exercise Angular's library build, Svelte's packaging path, and the other adapters'
    normal build paths.
-3. Packed manifests do not name `@repo/component-options`. Packed JavaScript and declaration files
-   resolve every reference to the helper within the tarball.
+3. Packed manifests have no runtime or peer dependency on `@repo/component-options`. Packed
+   JavaScript and declaration files resolve every reference to the helper within the tarball.
 4. No adapter imports the splitter from `@qrcodesdk/core/internal`. A Vue-only fix can
    release Vue while React keeps the splitter implementation already shipped in its own artifact.

@@ -8,12 +8,6 @@ export const SDK_SCOPE = '@qrcodesdk/';
 /** Root of this workspace. */
 export const WORKSPACE_ROOT = path.resolve(import.meta.dirname, '..');
 
-/** Arguments of `pnpm` that pack an SDK package the way it is published. */
-export const PACK_ARGUMENTS = [
-  'pack',
-  `--config.pnpmfile=${path.join(WORKSPACE_ROOT, 'scripts/pack-hooks.mjs')}`,
-];
-
 /**
  * Finds the published SDK packages: every `packages/*` workspace named `@qrcodesdk/*`.
  *
