@@ -220,19 +220,6 @@ export function* getAllQRCodeAutoMaskCombinations(): Generator<QRCodeAutoMaskCom
 }
 
 /**
- * Micro QR combinations that ZXing (zxing-wasm 3.1.8) cannot decode at any module size. segno 1.6.6
- * generates the same modules for each of them, and ZXing cannot decode its symbols either. They
- * already failed before ZXing-C++ 3.2.0, so they are unrelated to its Micro QR light-corner
- * regression (https://github.com/zxing-cpp/zxing-cpp/issues/1193), which
- * zxing-cpp/zxing-cpp@7cb0060 fixes after 3.2.0.
- */
-export const ZXING_MICRO_QR_CODE_DECODE_FAILURES: ReadonlySet<string> = new Set([
-  'version-M3_ecc-M_mask-3_mode-numeric',
-  'version-M4_ecc-L_mask-1_mode-alphanumeric',
-  'version-M4_ecc-M_mask-3_mode-alphanumeric',
-]);
-
-/**
  * Yields one exactly full Micro QR fixture per symbol, mask, and mode that the symbol supports:
  * numeric in M1, numeric and alphanumeric in M2, and every mode in M3 and M4.
  */

@@ -14,7 +14,6 @@ import {circle, finder, rounded} from '@qrcodesdk/core/style';
 import {
   QR_CODE_MICRO_STYLE_VARIANT_FIXTURES,
   QR_CODE_MICRO_TEST_FIXTURES,
-  ZXING_MICRO_QR_CODE_DECODE_FAILURES,
   createFixturePayload,
   fixtureMicroCapacity,
   fixtureMicroMatrixOptions,
@@ -105,9 +104,7 @@ describe('Micro QR roundtrips', () => {
     if (fixture.version !== 'M1') expect(scan.ecLevel).toBe(fixture.errorCorrectionLevel);
   });
 
-  const combinations = [...getAllMicroQRCodeCombinations()];
-
-  test.each(combinations.filter(({name}) => !ZXING_MICRO_QR_CODE_DECODE_FAILURES.has(name)))(
+  test.each([...getAllMicroQRCodeCombinations()])(
     'decodes combination $name SVG output',
     async (fixture) => {
       const svg = qrcode(fixture.payload)
@@ -116,15 +113,6 @@ describe('Micro QR roundtrips', () => {
       const scan = await decodeMicroQRCodeSvg(svg);
       expect(scan).toMatchObject({text: fixture.payload, version: fixture.version});
       if (fixture.version !== 'M1') expect(scan.ecLevel).toBe(fixture.errorCorrectionLevel);
-    },
-  );
-
-  // Fails once ZXing decodes these symbols, so they can move back into the decoded combinations.
-  test.each(combinations.filter(({name}) => ZXING_MICRO_QR_CODE_DECODE_FAILURES.has(name)))(
-    'still fails to decode combination $name with ZXing',
-    async (fixture) => {
-      const matrix = qrcode(fixture.payload).options(fixtureMicroMatrixOptions(fixture)).matrix();
-      await expect(decodeMicroQRCodeMatrix(matrix)).rejects.toThrow('Unable to decode');
     },
   );
 
