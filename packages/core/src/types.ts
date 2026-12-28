@@ -9,7 +9,7 @@ export type QRCodePayload = string | number;
 export type QRCodeModuleRole = 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8;
 
 /**
- * An immutable QR code symbol with row-major module data. Standard and Micro QR codes are square,
+ * A read-only QR code symbol with row-major module data. Standard and Micro QR codes are square,
  * and rectangular Micro QR (rMQR) codes are wider than they are high.
  */
 export type QRCodeMatrix = {

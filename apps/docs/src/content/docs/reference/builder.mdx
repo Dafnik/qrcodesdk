@@ -308,15 +308,22 @@ toSVG(qrcode('https://qrcodesdk.dev'));
 
 `.matrix()` returns a read-only `QRCodeMatrix` with flat, row-major module data:
 
-| Property  | Value                                                                       |
-| --------- | --------------------------------------------------------------------------- |
-| `width`   | Number of modules per row                                                   |
-| `height`  | Number of rows; equal to `width` except for rMQR codes                      |
-| `modules` | Frozen array: `1` for dark, `0` for light modules                           |
-| `roles`   | Frozen array with the role of every module, such as data, finder, or timing |
+| Property  | Value                                                                |
+| --------- | -------------------------------------------------------------------- |
+| `width`   | Number of modules per row                                            |
+| `height`  | Number of rows; equal to `width` except for rMQR codes               |
+| `modules` | Array of `1` for dark and `0` for light modules                      |
+| `roles`   | Array with the role of every module, such as data, finder, or timing |
 
 The module at column `x` and row `y` is at index `y * width + x` in both arrays. See
 [Module roles](/reference/custom-renderers/#module-roles) for every role.
+
+Treat the matrix as read-only and call `slice()` on an array for a mutable copy. TypeScript enforces
+this, but the matrix is not frozen at runtime. A change to `roles` would affect every matrix of the
+same version.
+
+Keep matrices out of deep reactive state, whose proxies make rendering much slower. Use `shallowRef`
+or `markRaw` in Vue, `$state.raw` in Svelte, and a signal in Solid. In Vue, do the same for builders.
 
 ```ts
 import {type QRCodeMatrix, qrcode} from '@qrcodesdk/core';

@@ -24,7 +24,6 @@ features are required and there is no fixed date. These come first:
 1. The server-safe [`@qrcodesdk/react/style`](./framework-installation.md#react-server-components)
    entry point exists.
 2. SDK packages use compatible [ranges](#dependency-ranges) instead of exact pins.
-3. The matrix is no longer frozen. See [Known gaps](./README.md#known-gaps).
 
 ## Generated artifacts
 

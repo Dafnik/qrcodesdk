@@ -388,8 +388,6 @@ describe('rMQR matrices', () => {
       expect(role(x, height - 1)).toBe(ROLES.timing);
     }
     expect([module(width - 2, 0), module(width - 2, 1), module(width - 1, 1)]).toEqual([1, 0, 1]);
-    expect(Object.isFrozen(matrix.modules)).toBe(true);
-    expect(Object.isFrozen(matrix.roles)).toBe(true);
     expect(matrix.modules).toHaveLength(width * height);
   });
 
