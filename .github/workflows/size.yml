@@ -16,7 +16,7 @@ concurrency:
 jobs:
   measure:
     name: PR size report
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 45
     steps:
       # The default pull_request checkout is the PR merged onto its target branch.
