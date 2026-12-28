@@ -128,8 +128,8 @@ for (const [adapter, entry] of Object.entries(ADAPTER_ENTRIES)) {
 
     assert.doesNotMatch(
       source,
-      /export\s+(?:type\s+)?\*/u,
-      'the entry must list its exports by name',
+      /^export\s+(?!(?:type\s+)?\{)/mu,
+      'the entry must list its exports as `export {name}`',
     );
     assert.deepEqual(
       readNames(publicAPI, new RegExp(`import \\{([^}]*)\\} from '@qrcodesdk/${adapter}'`, 'gu')),

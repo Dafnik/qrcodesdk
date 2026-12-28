@@ -237,7 +237,7 @@ change the payload.
 `@qrcodesdk/core/micro` selects a [Micro QR code](/guides/micro-qr-codes/), and `rMQR()` from
 `@qrcodesdk/core/rmqr` selects a [rectangular Micro QR (rMQR) code](/guides/rmqr-codes/). The
 symbol owns its version and mask, so `version`, `mask`, `eci`, and `segmenter` are typed `never`
-next to it and throw `INVALID_OPTIONS` at runtime:
+next to it. Setting one, except `eci` to `false`, throws `INVALID_OPTIONS` at runtime:
 
 ```ts
 import {qrcode} from '@qrcodesdk/core';
