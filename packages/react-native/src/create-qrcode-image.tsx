@@ -18,7 +18,7 @@ import {
   ɵcreateRGBARenderer as createRGBARenderer,
 } from '@qrcodesdk/core/internal/raster';
 
-import {accessibilityProps} from './accessibility';
+import {wrapperProps} from './accessibility';
 import {encodeBase64} from './base64';
 import {type QRCodeRasterCenterImage, rasterCenterImages} from './center-image';
 import type {QRCodeAccessibilityOptions, QRCodeImageHandle, QRCodeImageProps} from './types';
@@ -46,7 +46,7 @@ export function createQRCodeImageComponent<TOptions extends QRCodeImageOptions>(
   ) => (image: RGBAImage) => Uint8Array,
 ): ForwardRefExoticComponent<QRCodeImageProps<TOptions> & RefAttributes<QRCodeImageHandle>> {
   const component = forwardRef<QRCodeImageHandle, QRCodeImageProps<TOptions>>(function QRCodeImage(
-    {payload, options, onLoad, ...viewProps},
+    {payload, options, onLoad, onError, ...viewProps},
     ref,
   ) {
     const [matrixOptions, rendererOptions] = useQRCodeOptions(options);
@@ -72,9 +72,10 @@ export function createQRCodeImageComponent<TOptions extends QRCodeImageOptions>(
     useImperativeHandle(ref, () => ({toDataURL: () => image.uri}), [image]);
 
     return (
-      <View {...accessibilityProps(rendererOptions?.accessibility?.ariaLabel)} {...viewProps}>
+      <View {...wrapperProps(rendererOptions?.accessibility?.ariaLabel, viewProps)}>
         <Image
           onLoad={onLoad}
+          onError={onError}
           source={{uri: image.uri, width: image.width, height: image.height}}
           style={{width: image.width, height: image.height}}
         />

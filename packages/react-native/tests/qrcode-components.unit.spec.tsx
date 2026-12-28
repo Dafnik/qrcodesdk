@@ -7,8 +7,9 @@ import {
 import {decodeQRCode} from '@repo/core-testing/decoder/node';
 import {cleanup, render} from '@testing-library/react';
 import {createRef} from 'react';
+import {type ImageProps, Platform, type ViewProps} from 'react-native';
 import sharp from 'sharp';
-import {afterEach, describe, expect, expectTypeOf, test} from 'vite-plus/test';
+import {afterEach, describe, expect, expectTypeOf, test, vi} from 'vite-plus/test';
 
 import {QRCodeSVGRenderer, qrcode, svgCenterImage as coreSVGCenterImage} from '@qrcodesdk/core';
 import {QRCodeError} from '@qrcodesdk/core/error';
@@ -16,7 +17,7 @@ import {ɵcreateRGBARenderer as createRGBARenderer} from '@qrcodesdk/core/intern
 
 import * as api from '../src';
 import {encodeBase64} from '../src/base64';
-import {hostProps} from './mocks/host';
+import {hostCallback, hostProps} from './mocks/host';
 
 const {QRCodeGIF, QRCodeJPEG, QRCodePNG, QRCodeSVG, QRCodeWebP, rMQR} = api;
 const IMAGE_COMPONENTS = [
@@ -28,6 +29,7 @@ const IMAGE_COMPONENTS = [
 
 afterEach(() => {
   cleanup();
+  Platform.OS = 'ios';
 });
 
 /** Reads the fill and path data of each `<path>` in serialized SVG. */
@@ -198,6 +200,171 @@ describe('accessibility', () => {
     },
   );
 
+  test.each([{name: 'SVG', Component: QRCodeSVG}, ...IMAGE_COMPONENTS])(
+    'labels $name output through the View props',
+    ({Component}) => {
+      const {container} = render(
+        <>
+          <Component payload="HELLO" accessible accessibilityLabel="Scan me" />
+          <Component payload="HELLO" aria-label="Scan me" />
+          <QRCodeSVG
+            payload="HELLO"
+            aria-label="Scan me"
+            options={{centerImage: api.svgCenterImage({uri: 'https://qrcodesdk.dev/logo.png'})}}
+          />
+        </>,
+      );
+
+      expect(hostProps(container, 'View')).toEqual([
+        {accessible: true, role: 'img', accessibilityLabel: 'Scan me', 'aria-label': 'Scan me'},
+        {accessible: true, role: 'img', 'aria-label': 'Scan me'},
+        {accessible: true, role: 'img', 'aria-label': 'Scan me'},
+      ]);
+      expect(hostProps(container, 'SvgImage')).toHaveLength(1);
+      // Only the wrapper is labelled, so screen readers do not announce its content separately.
+      for (const host of ['Svg', 'Path', 'SvgImage', 'Image']) {
+        for (const props of hostProps(container, host)) {
+          expect(
+            Object.keys(props).filter((key) =>
+              /^(aria-|accessibility|accessible|role$|alt$)/.test(key),
+            ),
+          ).toEqual([]);
+        }
+      }
+    },
+  );
+
+  const wrapper = (viewProps: ViewProps, ariaLabel?: string) => {
+    const {container, unmount} = render(
+      <QRCodePNG payload="HELLO" {...viewProps} options={{accessibility: {ariaLabel}}} />,
+    );
+    const [props] = hostProps(container, 'View');
+    unmount();
+    return props;
+  };
+
+  test.each<[string, ViewProps, string | undefined, string]>([
+    ['aria-label over every other name', {'aria-label': 'A', accessibilityLabel: 'B'}, 'C', 'A'],
+    ['aria-label over the option', {'aria-label': 'A'}, 'C', 'A'],
+    ['accessibilityLabel over the option', {accessibilityLabel: 'B'}, 'C', 'B'],
+    [
+      'accessibilityLabel over a blank aria-label',
+      {'aria-label': ' ', accessibilityLabel: 'B'},
+      'C',
+      'B',
+    ],
+    ['the option over blank View props', {'aria-label': '', accessibilityLabel: ' '}, 'C', 'C'],
+    ['the option over an undefined View prop', {'aria-label': undefined}, 'C', 'C'],
+    ['a trimmed View prop', {accessibilityLabel: '  B  '}, undefined, 'B'],
+  ])('uses %s', (_name, viewProps, ariaLabel, expected) => {
+    // React Native lets `aria-label` win over `accessibilityLabel`.
+    expect(wrapper(viewProps, ariaLabel)).toEqual({
+      ...JSON.parse(JSON.stringify(viewProps)),
+      accessible: true,
+      role: 'img',
+      'aria-label': expected,
+    });
+  });
+
+  test.each<[ViewProps]>([
+    [{}],
+    [{'aria-label': ''}],
+    [{accessibilityLabel: '  '}],
+    [{accessible: true}],
+    [{role: 'button'}],
+    [{accessibilityRole: 'button'}],
+    [{'aria-hidden': true}],
+    [{'aria-hidden': undefined}],
+  ])('hides an unnamed QR code with %j', (viewProps) => {
+    for (const ariaLabel of [undefined, ' ']) {
+      expect(wrapper(viewProps, ariaLabel)).toEqual({...viewProps, 'aria-hidden': true});
+    }
+  });
+
+  describe('explicit View props', () => {
+    const named = {accessible: true, role: 'img', 'aria-label': 'Scan me'};
+
+    // React Native lets `role` win over `accessibilityRole`, so the default role must be left out.
+    test.each<[ViewProps, Record<string, unknown>]>([
+      [{role: 'button'}, {...named, role: 'button'}],
+      [
+        {accessibilityRole: 'button'},
+        {accessible: true, accessibilityRole: 'button', 'aria-label': 'Scan me'},
+      ],
+      [
+        {role: 'link', accessibilityRole: 'button'},
+        {...named, role: 'link', accessibilityRole: 'button'},
+      ],
+      [{role: undefined, accessibilityRole: undefined, accessible: undefined}, named],
+      [{accessible: false}, {...named, accessible: false}],
+      [{'aria-hidden': false}, {...named, 'aria-hidden': false}],
+      [{'aria-hidden': true}, {role: 'img', 'aria-label': 'Scan me', 'aria-hidden': true}],
+      [
+        {'aria-hidden': true, accessible: true},
+        {...named, 'aria-hidden': true},
+      ],
+      [{accessibilityElementsHidden: false}, {...named, accessibilityElementsHidden: false}],
+      [
+        {accessibilityElementsHidden: true},
+        {role: 'img', 'aria-label': 'Scan me', accessibilityElementsHidden: true},
+      ],
+      [
+        {'aria-hidden': false, accessibilityElementsHidden: true},
+        {...named, 'aria-hidden': false, accessibilityElementsHidden: true},
+      ],
+      [{importantForAccessibility: 'no'}, {...named, importantForAccessibility: 'no'}],
+      [{importantForAccessibility: 'yes'}, {...named, importantForAccessibility: 'yes'}],
+    ])('override the defaults of a named QR code with %j', (viewProps, expected) => {
+      expect(wrapper(viewProps, 'Scan me')).toEqual(expected);
+      expect(wrapper({...viewProps, 'aria-label': 'Scan me'})).toEqual(expected);
+      expect(wrapper({...viewProps, accessibilityLabel: 'Scan me'})).toEqual({
+        ...expected,
+        accessibilityLabel: 'Scan me',
+      });
+    });
+
+    test('keep a named QR code focusable on Android with the iOS-only accessibilityElementsHidden', () => {
+      Platform.OS = 'android';
+
+      expect(wrapper({accessibilityElementsHidden: true}, 'Scan me')).toEqual({
+        ...named,
+        accessibilityElementsHidden: true,
+      });
+      expect(wrapper({'aria-hidden': true}, 'Scan me')).toEqual({
+        role: 'img',
+        'aria-label': 'Scan me',
+        'aria-hidden': true,
+      });
+    });
+
+    // `aria-hidden` wins over both platform props, so it must be left out when one of them is set.
+    test.each<[ViewProps, Record<string, unknown>]>([
+      [{'aria-hidden': false}, {'aria-hidden': false}],
+      [
+        {'aria-hidden': false, accessibilityElementsHidden: true},
+        {'aria-hidden': false, accessibilityElementsHidden: true},
+      ],
+      [
+        {accessibilityElementsHidden: false},
+        {accessibilityElementsHidden: false, importantForAccessibility: 'no-hide-descendants'},
+      ],
+      [
+        {accessibilityElementsHidden: true},
+        {accessibilityElementsHidden: true, importantForAccessibility: 'no-hide-descendants'},
+      ],
+      [
+        {importantForAccessibility: 'yes'},
+        {accessibilityElementsHidden: true, importantForAccessibility: 'yes'},
+      ],
+      [
+        {accessibilityElementsHidden: false, importantForAccessibility: 'auto'},
+        {accessibilityElementsHidden: false, importantForAccessibility: 'auto'},
+      ],
+    ])('override the defaults of an unnamed QR code with %j', (viewProps, expected) => {
+      expect(wrapper(viewProps)).toEqual(expected);
+    });
+  });
+
   test('passes View props to the wrapper and lets them override the defaults', () => {
     const {container} = render(
       <QRCodeSVG payload="HELLO" testID="qrcode" style={{margin: 8}} aria-hidden={false} />,
@@ -282,6 +449,32 @@ describe('image components', () => {
     expect(ref.current!.toDataURL()).toBe(imageSource(container).uri);
   });
 
+  test.each(IMAGE_COMPONENTS)(
+    '$name passes onLoad and onError to the native image only',
+    ({Component}) => {
+      const onLoad = vi.fn();
+      const onError = vi.fn();
+      const {container} = render(<Component payload="HELLO" onLoad={onLoad} onError={onError} />);
+
+      expect(hostCallback(container, 'Image', 'onLoad')).toBe(onLoad);
+      expect(hostCallback(container, 'Image', 'onError')).toBe(onError);
+      expect(hostCallback(container, 'View', 'onLoad')).toBeUndefined();
+      expect(hostCallback(container, 'View', 'onError')).toBeUndefined();
+    },
+  );
+
+  test('does not report invalid payloads and options through onError', () => {
+    const onError = vi.fn();
+
+    expect(() => render(<QRCodePNG payload={'A'.repeat(8000)} onError={onError} />)).toThrow(
+      QRCodeError,
+    );
+    expect(() =>
+      render(<QRCodeJPEG payload="HELLO" options={{quality: 0}} onError={onError} />),
+    ).toThrow(QRCodeError);
+    expect(onError).not.toHaveBeenCalled();
+  });
+
   test('draws raster center images from PNG bytes', async () => {
     const centerImage = api.rasterCenterImage(encodeFixturePNG(LOGO_IMAGE), {size: 0.25});
     const options = {matrix: {errorCorrectionLevel: 'H' as const}, centerImage};
@@ -363,6 +556,14 @@ describe('package exports', () => {
   test('accepts payload and options props', () => {
     expectTypeOf<api.QRCodeSVGProps>().toHaveProperty('payload');
     expectTypeOf<api.QRCodePNGProps>().toHaveProperty('options');
+  });
+
+  test('types onError like the native image and only on the image components', () => {
+    expectTypeOf<api.QRCodePNGProps['onError']>().toEqualTypeOf<ImageProps['onError']>();
+    expectTypeOf<api.QRCodeWebPProps['onError']>().toEqualTypeOf<ImageProps['onError']>();
+    expectTypeOf<api.QRCodeGIFProps['onError']>().toEqualTypeOf<ImageProps['onError']>();
+    expectTypeOf<api.QRCodeJPEGProps['onError']>().toEqualTypeOf<ImageProps['onError']>();
+    expectTypeOf<api.QRCodeSVGProps>().not.toHaveProperty('onError');
   });
 });
 

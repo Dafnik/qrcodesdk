@@ -65,7 +65,8 @@ export function App() {
 
 - `ariaLabel` names the QR code for screen readers. The wrapper `View` gets `role="img"` and the
   label.
-- Without `accessibility` options, the QR code is decorative and hidden from screen readers.
+- Without a name, the QR code is decorative and hidden from screen readers. See
+  [Accessibility](#accessibility) for the props that also name it.
 - `QRCodePNG`, `QRCodeWebP`, `QRCodeGIF`, and `QRCodeJPEG` take the same `payload` and `options`
   props.
 - Other props, such as `style` and `testID`, apply to the wrapper `View`.
@@ -95,15 +96,39 @@ module, so its size depends on the symbol version and quiet zone.
 
 ### Component props
 
-| Prop      | Type                                       | Description                         |
-| --------- | ------------------------------------------ | ----------------------------------- |
-| `payload` | `QRCodePayload`                            | Text or a safe integer to encode    |
-| `options` | The component's options type               | Matrix, style, and renderer options |
-| `ref`     | `QRCodeImageHandle`, image components only | Reads the encoded `data:` URL       |
-| Other     | `ViewProps`                                | Applied to the wrapper `View`       |
+| Prop      | Type                                           | Description                         |
+| --------- | ---------------------------------------------- | ----------------------------------- |
+| `payload` | `QRCodePayload`                                | Text or a safe integer to encode    |
+| `options` | The component's options type                   | Matrix, style, and renderer options |
+| `ref`     | `QRCodeImageHandle`, image components only     | Reads the encoded `data:` URL       |
+| `onLoad`  | `ImageProps['onLoad']`, image components only  | The native image loaded             |
+| `onError` | `ImageProps['onError']`, image components only | The native image failed to load     |
+| Other     | `ViewProps`                                    | Applied to the wrapper `View`       |
 
-The image components also accept React Native's `Image` `onLoad` callback, which fires when the
-native image loads successfully.
+`onLoad` and `onError` are the callbacks of React Native's `Image`. `onError` only reports that the
+native image could not load or decode the encoded QR code. Invalid payloads and options throw during
+rendering instead, see [Errors](#errors).
+
+`QRCodeSVG` has neither callback. react-native-svg does not report when a center image fails to
+load.
+
+### Accessibility
+
+Name the QR code with `options.accessibility.ariaLabel`, or with the `aria-label` or
+`accessibilityLabel` prop:
+
+```tsx
+<QRCodePNG payload="https://qrcodesdk.dev" accessibilityLabel="Scan to open qrcodesdk.dev" />
+```
+
+- Screen readers get one image with that name. The image or paths inside the wrapper `View` are not
+  announced separately.
+- With several names, `aria-label` wins over `accessibilityLabel`, which wins over
+  `options.accessibility.ariaLabel`. Blank names are ignored.
+- Without a name, the QR code is hidden from screen readers. `accessible` alone does not name it.
+- `accessible`, `role`, `accessibilityRole`, `aria-hidden`, `accessibilityElementsHidden` (iOS), and
+  `importantForAccessibility` (Android) win over these defaults. The last two only change their own
+  platform.
 
 ## Choose an output
 
@@ -217,8 +242,8 @@ Components compare `options` by value, so an object literal written inline in JS
 ## Errors
 
 Components throw `QRCodeError` during rendering for invalid payloads and options. Place an error
-boundary above the component to catch them. `QRCodeError` comes from `@qrcodesdk/core`. To use it,
-[add Core to the project](https://qrcodesdk.dev/getting-started/choose-your-setup/#add-core-to-a-framework-project).
+boundary above the component to catch them. `onError` does not receive them. `QRCodeError` comes from
+`@qrcodesdk/core`. To use it, [add Core to the project](https://qrcodesdk.dev/getting-started/choose-your-setup/#add-core-to-a-framework-project).
 
 ## Public API
 
