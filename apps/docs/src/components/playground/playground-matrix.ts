@@ -1,12 +1,13 @@
-import type {
-  QRCodeErrorCorrectionLevel,
-  QRCodeKanji,
-  QRCodeMask,
-  QRCodeMatrix,
-  QRCodeMatrixOptions,
-  QRCodeMode,
-  QRCodeSegmenter,
-  QRCodeVersion,
+import {
+  type QRCodeErrorCorrectionLevel,
+  type QRCodeKanji,
+  type QRCodeMask,
+  type QRCodeMatrix,
+  type QRCodeMatrixOptions,
+  type QRCodeMode,
+  type QRCodeSegmenter,
+  type QRCodeVersion,
+  qrcode,
 } from '@qrcodesdk/core';
 import {ɵresolveQuietZone} from '@qrcodesdk/core/internal';
 import {type QRCodeMicroMask, type QRCodeMicroVersion, microQR} from '@qrcodesdk/core/micro';
@@ -154,6 +155,24 @@ const SMALLEST_SYMBOLS = {
   micro: {width: 11, height: 11},
   rmqr: {width: 27, height: 7},
 } as const satisfies Record<PlaygroundSymbol, Pick<QRCodeMatrix, 'width' | 'height'>>;
+
+/**
+ * The symbol that the options generate for their payload: a standard QR code when a Micro QR code
+ * falls back to one, and the selected symbol otherwise.
+ */
+export function generatedPlaygroundSymbol(
+  options: PlaygroundMatrixInput & {readonly payload: string; readonly kanji?: boolean},
+): PlaygroundSymbol {
+  const symbol = playgroundSymbol(options);
+  if (symbol !== 'micro' || !options.microFallback) return symbol;
+  try {
+    const {width} = qrcode(options.payload).options(playgroundMatrixOptions(options)).matrix();
+    return width < SMALLEST_SYMBOLS.standard.width ? 'micro' : 'standard';
+  } catch {
+    // The preview reports the error.
+    return 'micro';
+  }
+}
 
 /** The quiet zone that core renderers use for a symbol when none is set. */
 export function defaultSymbolQuietZone(symbol: PlaygroundSymbol): number {

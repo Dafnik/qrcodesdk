@@ -12,11 +12,15 @@ import {HlmInputImports} from '@spartan-ng/helm/input';
 import {HlmSwitchImports} from '@spartan-ng/helm/switch';
 
 import {
+  CENTER_IMAGE_DEFAULTS,
+  type PlaygroundPreparedImage,
   clearPlaygroundImage,
   playgroundImageStatus,
   playgroundPreparedImage,
   preparePlaygroundImage,
   preparePlaygroundLogo,
+  setPlaygroundImagePadding,
+  setPlaygroundImageSize,
   updatePlaygroundImage,
 } from '../playground-options.ts';
 
@@ -125,8 +129,10 @@ import {
             <label hlmFieldLabel for="image-size">Relative size</label>
             <input
               id="image-size"
-              [ngModel]="image.size"
-              (ngModelChange)="updateImageSize($event)"
+              [ngModel]="image.size ?? null"
+              [placeholder]="CENTER_IMAGE_DEFAULTS.size"
+              (ngModelChange)="setPlaygroundImageSize($event)"
+              (change)="showImageValue($event, 'size')"
               hlmInput
               type="number"
               min="0.01"
@@ -139,8 +145,10 @@ import {
             <label hlmFieldLabel for="image-padding">Clear padding</label>
             <input
               id="image-padding"
-              [ngModel]="image.padding"
-              (ngModelChange)="updateImagePadding($event)"
+              [ngModel]="image.padding ?? null"
+              [placeholder]="CENTER_IMAGE_DEFAULTS.padding"
+              (ngModelChange)="setPlaygroundImagePadding($event)"
+              (change)="showImageValue($event, 'padding')"
               hlmInput
               type="number"
               min="0"
@@ -177,6 +185,9 @@ export class PlaygroundImageControls {
   protected readonly status = toSignal(this.nanostores.useStore(playgroundImageStatus), {
     requireSync: true,
   });
+  protected readonly CENTER_IMAGE_DEFAULTS = CENTER_IMAGE_DEFAULTS;
+  protected readonly setPlaygroundImageSize = setPlaygroundImageSize;
+  protected readonly setPlaygroundImagePadding = setPlaygroundImagePadding;
   protected readonly updatePlaygroundImage = updatePlaygroundImage;
 
   protected async selectImage(event: Event): Promise<void> {
@@ -192,16 +203,13 @@ export class PlaygroundImageControls {
     await preparePlaygroundLogo();
   }
 
-  protected updateImageSize(value: number | null): void {
-    if (typeof value !== 'number' || !Number.isFinite(value)) return;
-
-    updatePlaygroundImage({size: Math.min(1, Math.max(0.01, value))});
-  }
-
-  protected updateImagePadding(value: number | null): void {
-    if (typeof value !== 'number' || !Number.isFinite(value)) return;
-
-    updatePlaygroundImage({padding: Math.max(0, value)});
+  /** Replaces a finished edit with the value in use, such as an out-of-range or incomplete number. */
+  protected showImageValue(
+    event: Event,
+    property: keyof Pick<PlaygroundPreparedImage, 'size' | 'padding'>,
+  ): void {
+    const value = this.preparedImage()?.[property];
+    (event.target as HTMLInputElement).value = value === undefined ? '' : String(value);
   }
 
   protected removeImage(input: HTMLInputElement): void {

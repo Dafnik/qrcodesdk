@@ -12,6 +12,7 @@ import {
   defaultPlaygroundOptions,
   playgroundOpenSections,
   playgroundOptions,
+  playgroundSize,
   playgroundView,
   resetQrOptions,
   setPlaygroundSectionOpen,
@@ -90,6 +91,56 @@ describe('playground output query synchronization', () => {
       assert.equal(
         readQrOptionsFromSearchParams(new URLSearchParams(`output=jpeg&quality=${value}`)).quality,
         quality,
+      );
+    }
+  });
+});
+
+describe('playground size query synchronization', () => {
+  test('loads the default of the symbol for invalid values, such as null from earlier links', () => {
+    for (const value of ['null', '', '-3', '2.5', '1e']) {
+      const params = new URLSearchParams({'module-size': value, 'quiet-zone': value});
+      const standard = readQrOptionsFromSearchParams(params);
+      assert.deepEqual(playgroundSize(standard), {moduleSize: 8, quietZone: 4}, value);
+
+      for (const symbol of ['micro', 'rmqr']) {
+        params.set(symbol, 'true');
+        const options = readQrOptionsFromSearchParams(params);
+        assert.deepEqual(playgroundSize(options), {moduleSize: 8, quietZone: 2}, value);
+        params.delete(symbol);
+      }
+    }
+  });
+
+  test('keeps the standard quiet zone for links without one', () => {
+    for (const query of ['', 'micro=true', 'rmqr=true']) {
+      assert.equal(readQrOptionsFromSearchParams(new URLSearchParams(query)).quietZone, 4, query);
+    }
+  });
+
+  test('writes empty inputs as defaults, so a reload keeps the same size and quiet zone', () => {
+    for (const [symbol, quietZone] of [
+      [{}, null],
+      [{micro: true}, '2'],
+      [{rmqr: true}, '2'],
+    ] as const) {
+      const options = {
+        ...defaultPlaygroundOptions,
+        ...symbol,
+        moduleSize: undefined,
+        quietZone: undefined,
+      };
+      const params = writeQrOptionsToSearchParams(
+        new URLSearchParams('module-size=3&quiet-zone=null'),
+        options,
+        defaultPlaygroundOptions,
+      );
+
+      assert.equal(params.get('module-size'), null);
+      assert.equal(params.get('quiet-zone'), quietZone);
+      assert.deepEqual(
+        playgroundSize(readQrOptionsFromSearchParams(params)),
+        playgroundSize(options),
       );
     }
   });

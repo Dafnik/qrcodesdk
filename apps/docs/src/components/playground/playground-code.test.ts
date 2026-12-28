@@ -102,6 +102,27 @@ describe('generated playground image snippets', () => {
   }
 });
 
+describe('generated playground size options', () => {
+  for (const packageName of ['react', 'vue', 'solid', 'svelte', 'angular'] as const) {
+    test(`${packageName} generates the defaults for empty number inputs`, () => {
+      const options = createOptions(packageName, 'svg');
+      const empty = {...options, moduleSize: undefined, quietZone: undefined};
+      const {code} = generatePlaygroundCode(empty, {
+        ...preparedImage,
+        size: undefined,
+        padding: undefined,
+      });
+
+      assert.equal(code, generatePlaygroundCode(options, preparedImage).code);
+      assert.match(code, /moduleSize: 8,\s+quietZone: 4,/);
+      assert.match(
+        generatePlaygroundCode({...empty, micro: true}).code,
+        /moduleSize: 8,\s+quietZone: 2,/,
+      );
+    });
+  }
+});
+
 describe('generated playground ECI options', () => {
   for (const packageName of ['react', 'vue', 'solid', 'svelte', 'angular'] as const) {
     test(`${packageName} includes enabled ECI`, () => {

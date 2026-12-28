@@ -361,6 +361,32 @@ describe('CLI state and query parameters', () => {
   });
 });
 
+describe('CLI number inputs', () => {
+  const empty: CliPlaygroundOptions = {
+    ...defaultCliOptions,
+    moduleSize: undefined,
+    quietZone: undefined,
+  };
+
+  test('empty inputs preview and generate the default command', () => {
+    for (const format of ['text', 'svg'] as const) {
+      assert.deepEqual(
+        createCliPreview({...empty, format}),
+        createCliPreview({...defaultCliOptions, format}),
+      );
+    }
+    assert.equal(generateCliCommand(empty), generateCliCommand(defaultCliOptions));
+  });
+
+  test('empty inputs leave the URL, and null from earlier links loads the defaults', () => {
+    const params = new URLSearchParams('cli-module-size=null&cli-quiet-zone=null');
+    assert.deepEqual(readCliOptionsFromSearchParams(params), defaultCliOptions);
+
+    writeCliOptionsToSearchParams(params, empty);
+    assert.equal(params.toString(), '');
+  });
+});
+
 describe('CLI Micro QR and rMQR showcase', () => {
   const symbols = [
     {micro: true},

@@ -44,6 +44,7 @@ import {
 } from '../playground/playground-kanji.ts';
 import {
   playgroundOptions,
+  playgroundSize,
   playgroundUsesKanji,
   resetQrOptions,
 } from '../playground/playground-options.ts';
@@ -280,6 +281,7 @@ export class QRCodeExplain {
       return {
         explanation: explainQRCode({
           ...options,
+          ...playgroundSize(options),
           kanji: playgroundUsesKanji(options) ? playgroundKanjiTable() : undefined,
         }),
       };

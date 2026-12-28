@@ -28,12 +28,18 @@ import {
 import {
   type PlaygroundSymbol,
   defaultSymbolQuietZone,
+  generatedPlaygroundSymbol,
   isUnreliableMicroFinderRing,
   playgroundSymbol,
   playgroundSymbolPatch,
   unreliableRMQRPatterns,
 } from '../playground-matrix.ts';
-import {type PlaygroundOptions, playgroundOptions, updateQrOptions} from '../playground-options.ts';
+import {
+  DEFAULT_MODULE_SIZE,
+  type PlaygroundOptions,
+  playgroundOptions,
+  updateQrOptions,
+} from '../playground-options.ts';
 import {QrSwitchField} from './qr-switch-field.ts';
 import {sentenceCase} from './sentence-case.ts';
 
@@ -53,6 +59,10 @@ abstract class QrOptionsControls {
   protected readonly currentOptions = computed(() => this.options() ?? this.storedOptions());
 }
 
+/**
+ * Number inputs emit `null` while they are empty or hold an incomplete number such as `-`. The
+ * options then stay unset, which means the default. Binding `null` back keeps what was typed.
+ */
 @Component({
   selector: 'qr-matrix-controls',
   imports: [
@@ -124,9 +134,9 @@ abstract class QrOptionsControls {
           <label [for]="idPrefix() + 'size'" hlmFieldLabel>Size</label>
           <input
             [id]="idPrefix() + 'size'"
-            [ngModel]="currentOptions().moduleSize"
+            [ngModel]="currentOptions().moduleSize ?? null"
             [placeholder]="defaultModuleSize()"
-            (ngModelChange)="updateQrOptions({moduleSize: $event})"
+            (ngModelChange)="updateQrOptions({moduleSize: $event ?? undefined})"
             hlmInput
             type="number"
             min="1" />
@@ -136,9 +146,9 @@ abstract class QrOptionsControls {
           <label [for]="idPrefix() + 'quiet-zone'" hlmFieldLabel>Quiet zone</label>
           <input
             [id]="idPrefix() + 'quiet-zone'"
-            [ngModel]="currentOptions().quietZone"
+            [ngModel]="currentOptions().quietZone ?? null"
             [placeholder]="defaultQuietZone() ?? symbolQuietZone()"
-            (ngModelChange)="updateQrOptions({quietZone: $event})"
+            (ngModelChange)="updateQrOptions({quietZone: $event ?? undefined})"
             hlmInput
             type="number"
             min="0" />
@@ -148,15 +158,15 @@ abstract class QrOptionsControls {
   `,
 })
 export class QrMatrixControls extends QrOptionsControls {
-  readonly defaultModuleSize = input(8);
-  /** Defaults to the quiet zone that core uses for the selected symbol. */
+  readonly defaultModuleSize = input(DEFAULT_MODULE_SIZE);
+  /** Defaults to the quiet zone that core uses for the generated symbol. */
   readonly defaultQuietZone = input<number>();
 
   protected readonly sentenceCase = sentenceCase;
   protected readonly MODES = QR_CODE_MODES;
   protected readonly DEFAULT_ERROR_CORRECTION_LEVEL = DEFAULT_ERROR_CORRECTION_LEVEL;
   protected readonly symbolQuietZone = computed(() =>
-    defaultSymbolQuietZone(playgroundSymbol(this.currentOptions())),
+    defaultSymbolQuietZone(generatedPlaygroundSymbol(this.currentOptions())),
   );
   protected readonly errorCorrectionLevels = computed((): readonly QRCodeErrorCorrectionLevel[] =>
     this.currentOptions().rmqr ? RMQR_ERROR_CORRECTION_LEVELS : ERROR_CORRECTION_LEVELS,
