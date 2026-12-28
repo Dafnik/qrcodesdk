@@ -112,10 +112,6 @@ body {
     padding-left: 1.5rem;
   }
 
-  .mermaid .bar-plot-0 > text {
-    font-size: 16px !important;
-  }
-
   table th,
   table td {
     white-space: nowrap;

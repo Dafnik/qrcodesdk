@@ -14,7 +14,6 @@ npmx
 llms
 Funcs
 roledescription
-xychart
 Descr
 shikijs
 nanostores
