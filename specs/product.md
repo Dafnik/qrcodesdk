@@ -36,8 +36,8 @@ Backwards compatibility is not a goal before `1.0`. Prefer the better API over t
 | ------------------------------------------------------------------ | -------------------------- | --------------------------------------------------------- |
 | Standard QR, Micro QR, rMQR, and structured append                 | Raw binary segments        | Other barcodes, such as Aztec or Data Matrix              |
 | SVG, Canvas, PNG, WebP, GIF, JPEG, and terminal text               | Decoding prepared images   | Camera access and scanning UI                             |
-| Colors, shapes, finder and alignment styles, center images         | GS1                        | Hosted redirects, accounts, and scan analytics            |
-| Payload helpers for open, widely scanned formats                   | Gradients                  | Frames, captions, background images, and animation        |
+| Colors, shapes, finder and alignment styles, center images         | FNC1-based GS1 QR Code     | Hosted redirects, accounts, and scan analytics            |
+| Payload helpers for open, widely scanned formats; GS1 Digital Link | Gradients                  | Frames, captions, background images, and animation        |
 | Browsers, Node.js, Bun, React Native, and the supported frameworks |                            | Helpers for proprietary or rarely scanned payload formats |
 
 "Not until someone needs it" means a real request and its own spec first.

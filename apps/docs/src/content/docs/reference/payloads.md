@@ -1,6 +1,6 @@
 ---
 title: Payload helpers
-description: Serialize typed contact, calendar, email, phone, SMS, geographic, and Wi-Fi values for qrcode().
+description: Serialize typed contact, calendar, email, phone, SMS, geographic, Wi-Fi, and GS1 Digital Link values for qrcode().
 docType: reference
 
 related:
@@ -56,15 +56,16 @@ the helper in a `try`/`catch` before rendering. See
 
 ## Available helpers
 
-| Helper            | Input type              | Output convention            |
-| ----------------- | ----------------------- | ---------------------------- |
-| `vcardPayload`    | `QRCodeVCardPayload`    | vCard 3.0                    |
-| `calendarPayload` | `QRCodeCalendarPayload` | iCalendar 2.0 with one event |
-| `emailPayload`    | `QRCodeEmailPayload`    | RFC 6068 `mailto`            |
-| `phonePayload`    | `QRCodePhonePayload`    | RFC 3966 `tel`               |
-| `smsPayload`      | `QRCodeSMSPayload`      | RFC 5724 `sms`               |
-| `geoPayload`      | `QRCodeGeoPayload`      | RFC 5870 `geo`               |
-| `wifiPayload`     | `QRCodeWiFiPayload`     | Wi-Fi QR payload             |
+| Helper                  | Input type                    | Output convention            |
+| ----------------------- | ----------------------------- | ---------------------------- |
+| `vcardPayload`          | `QRCodeVCardPayload`          | vCard 3.0                    |
+| `calendarPayload`       | `QRCodeCalendarPayload`       | iCalendar 2.0 with one event |
+| `emailPayload`          | `QRCodeEmailPayload`          | RFC 6068 `mailto`            |
+| `phonePayload`          | `QRCodePhonePayload`          | RFC 3966 `tel`               |
+| `smsPayload`            | `QRCodeSMSPayload`            | RFC 5724 `sms`               |
+| `geoPayload`            | `QRCodeGeoPayload`            | RFC 5870 `geo`               |
+| `wifiPayload`           | `QRCodeWiFiPayload`           | Wi-Fi QR payload             |
+| `gs1DigitalLinkPayload` | `QRCodeGS1DigitalLinkPayload` | GS1 Digital Link URI 1.7.0   |
 
 ```ts
 import {emailPayload, geoPayload, phonePayload, smsPayload} from '@qrcodesdk/core/payload';
@@ -153,6 +154,46 @@ Omitted altitude and uncertainty values do not appear in the output.
 - `'nopass'` rejects any supplied password, even an empty string.
 - The helper escapes backslashes, semicolons, commas, colons, and quotation marks in the SSID and
   password.
+
+## GS1 Digital Link
+
+`gs1DigitalLinkPayload()` accepts `QRCodeGS1DigitalLinkPayload` and returns a web URL that contains
+product data. GS1 uses this format for
+[QR codes on retail products](https://ref.gs1.org/sme-guidance/solution-provider-2d-readiness/). It
+goes into an ordinary QR code and is not the FNC1-based GS1 QR Code, which QRCodeSDK does not support.
+
+```ts
+import {gs1DigitalLinkPayload} from '@qrcodesdk/core/payload';
+
+gs1DigitalLinkPayload({gtin: '09506000134352', batch: 'ABC123', expiry: '2027-12-31'});
+// https://id.gs1.org/01/09506000134352/10/ABC123?17=271231
+```
+
+| Field        | Type     | Required | Meaning                                                                             |
+| ------------ | -------- | -------- | ----------------------------------------------------------------------------------- |
+| `gtin`       | `string` | Yes      | GTIN with its check digit: 8, 12, 13, or 14 digits, padded to 14 with leading zeros |
+| `variant`    | `string` | No       | Consumer product variant, AI (22), only for products sold at retail                 |
+| `batch`      | `string` | No       | Batch or lot number, AI (10)                                                        |
+| `serial`     | `string` | No       | Serial number, AI (21)                                                              |
+| `expiry`     | `string` | No       | Expiration date as `YYYY-MM-DD`, AI (17)                                            |
+| `bestBefore` | `string` | No       | Best before date as `YYYY-MM-DD`, AI (15)                                           |
+| `domain`     | `string` | No       | Absolute HTTP(S) URL before the product data. Defaults to `https://id.gs1.org`      |
+
+- **Use a real GTIN that is assigned to your product.** The helper checks only the check digit. The
+  GTINs in these examples are for documentation. A product sold at retail has a GTIN-8, GTIN-12, or
+  GTIN-13. A GTIN-14 is for groupings, such as a case.
+- `variant`, `batch`, and `serial` accept 1 to 20 ASCII letters, digits, and
+  `! " % & ' ( ) * + , - . / : ; < = > ? _`. Spaces are not allowed, and neither are the values `.` and
+  `..`, which URL parsers remove from a path.
+- `domain` may have a path, such as `https://example.com/products`, but no user name, query, or
+  fragment.
+- GS1 stores only two digits of the year. Readers pick the century from the year of the scan, from 49
+  years back to 50 years ahead. The helper does not read the clock, so it cannot reject a date
+  outside that range.
+
+The rules come from the
+[GS1 Digital Link URI Syntax](https://ref.gs1.org/standards/digital-link/uri-syntax/1.7.0/) 1.7.0 and
+the [GS1 General Specifications](https://ref.gs1.org/standards/genspecs/) 26.0.
 
 ## Contacts
 
@@ -347,7 +388,8 @@ Invalid values throw `QRCodeError` with code `INVALID_PAYLOAD` when you call the
 `details` contain:
 
 - `field`: the rejected field, including nested paths such as `addresses[0].postalCode`;
-- `value`: the rejected value. A rejected Wi-Fi password is replaced with `'[REDACTED]'`;
+- `value`: the rejected value. A rejected Wi-Fi password, and a `domain` with a user name, is replaced
+  with `'[REDACTED]'`;
 - `reason`: why it was rejected.
 
 See the [errors reference](/reference/errors/#invalid_payload).

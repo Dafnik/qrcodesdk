@@ -552,6 +552,7 @@ describe('package exports', () => {
       'rMQR',
       'structuredAppend',
       'calendarPayload',
+      'gs1DigitalLinkPayload',
       'vcardPayload',
     ] as const) {
       expect(typeof api[name]).toBe('function');

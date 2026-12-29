@@ -1,5 +1,10 @@
 import {qrcode} from '@qrcodesdk/core/matrix';
-import {calendarPayload, vcardPayload, wifiPayload} from '@qrcodesdk/core/payload';
+import {
+  calendarPayload,
+  gs1DigitalLinkPayload,
+  vcardPayload,
+  wifiPayload,
+} from '@qrcodesdk/core/payload';
 
 import {type WorkloadGroup, workload} from '../workload.ts';
 
@@ -40,6 +45,13 @@ export const group: WorkloadGroup = {
       title: 'Format a calendar event',
       features: ['payload'],
       run: () => calendarPayload(CALENDAR),
+    }),
+    workload({
+      id: 'payload/gs1-digital-link',
+      title: 'Format a GS1 Digital Link',
+      features: ['payload'],
+      run: () =>
+        gs1DigitalLinkPayload({gtin: '09506000134352', batch: 'ABC123', expiry: '2027-12-31'}),
     }),
     workload({
       id: 'payload/vcard-matrix',

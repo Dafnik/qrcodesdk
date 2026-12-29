@@ -39,6 +39,7 @@ export {
   calendarPayload,
   emailPayload,
   geoPayload,
+  gs1DigitalLinkPayload,
   phonePayload,
   smsPayload,
   vcardPayload,
@@ -47,6 +48,7 @@ export {
 export type {
   QRCodeCalendarPayload,
   QRCodeEmailPayload,
+  QRCodeGS1DigitalLinkPayload,
   QRCodeGeoPayload,
   QRCodePhonePayload,
   QRCodeSMSPayload,

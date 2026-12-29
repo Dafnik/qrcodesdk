@@ -1,4 +1,5 @@
 import {contentLines, singleLineTextValue, textValue, urlValue} from './content-line';
+import {dateValue} from './date';
 import {throwInvalidPayload} from './error';
 import {ALLOW_EMPTY} from './text';
 
@@ -21,8 +22,8 @@ export function calendarPayload(value: QRCodeCalendarPayload): string {
     throwInvalidPayload('allDay', value.allDay, 'expected a boolean');
   }
   const timestamp = instant('timestamp', value.timestamp);
-  const start = value.allDay ? date('start', value.start) : instant('start', value.start);
-  const end = value.allDay ? date('end', value.end) : instant('end', value.end);
+  const start = value.allDay ? dateValue('start', value.start) : instant('start', value.start);
+  const end = value.allDay ? dateValue('end', value.end) : instant('end', value.end);
   if (end <= start)
     throwInvalidPayload('end', value.end, 'end must be later than start and is exclusive');
   const parameter = value.allDay ? ';VALUE=DATE' : '';
@@ -45,20 +46,6 @@ export function calendarPayload(value: QRCodeCalendarPayload): string {
   return contentLines(lines);
 }
 
-function date(field: string, value: string, original: string = value): string {
-  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
-  if (!match) throwInvalidPayload(field, original, 'expected YYYY-MM-DD');
-  const year = Number(match[1]);
-  const month = Number(match[2]);
-  const day = Number(match[3]);
-  const leap = year % 4 === 0 && (year % 100 !== 0 || year % 400 === 0);
-  const days = [31, leap ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
-  if (year < 1 || month < 1 || month > 12 || day < 1 || day > days[month - 1]!) {
-    throwInvalidPayload(field, original, 'expected a valid Gregorian date in years 0001–9999');
-  }
-  return match[1]! + match[2]! + match[3]!;
-}
-
 function instant(field: string, value: string): string {
   const match = /^(\d{4}-\d{2}-\d{2})T(\d{2}):(\d{2}):(\d{2})(Z|([+-])(\d{2}):(\d{2}))$/.exec(
     value,
@@ -69,7 +56,7 @@ function instant(field: string, value: string): string {
       value,
       'expected a date and time with seconds and an explicit offset',
     );
-  date(field, match[1]!, value);
+  dateValue(field, match[1]!, value);
   const hour = Number(match[2]);
   const minute = Number(match[3]);
   const second = Number(match[4]);

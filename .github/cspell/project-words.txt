@@ -76,3 +76,5 @@ inflater
 inflaters
 nativeexample
 wordmark
+GTIN
+GTINs

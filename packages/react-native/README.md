@@ -218,9 +218,9 @@ const options: QRCodeSVGOptions = {
 - [Customize appearance](https://qrcodesdk.dev/guides/customize/) covers `style`.
 
 Import [payload helpers](https://qrcodesdk.dev/reference/payloads/), such as `wifiPayload()`, from
-`@qrcodesdk/react-native`. The `url` fields of `vcardPayload()` and `calendarPayload()` need the
-`URL` API. React Native 0.79 does not implement `URL.protocol`, so those fields throw there. They
-work from React Native 0.80.
+`@qrcodesdk/react-native`. The `url` fields of `vcardPayload()` and `calendarPayload()` and
+the `domain` field of `gs1DigitalLinkPayload()` need the `URL` API. React Native 0.79 does not
+implement `URL.protocol`, so those fields throw there. They work from React Native 0.80.
 
 Mixed-mode segmentation is opt-in. Pass `automaticSegmenter` from `@qrcodesdk/react-native` as
 `matrix.segmenter`.
@@ -275,6 +275,7 @@ import {
   QRCodeGIF,
   type QRCodeGIFImageOptions,
   type QRCodeGIFProps,
+  type QRCodeGS1DigitalLinkPayload,
   type QRCodeGeoPayload,
   type QRCodeImageHandle,
   type QRCodeImageOptions,
@@ -339,6 +340,7 @@ import {
   emailPayload,
   finder,
   geoPayload,
+  gs1DigitalLinkPayload,
   kanji,
   microQR,
   phonePayload,
