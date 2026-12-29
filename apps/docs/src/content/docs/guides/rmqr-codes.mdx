@@ -7,7 +7,6 @@ related:
   - ../reference/builder.mdx
   - ./micro-qr-codes.mdx
   - ./customize.md
-  - ../reference/custom-renderers.md
 ---
 
 import SymbolPreviews from '../../../components/astro/qrcode-symbol-previews.astro';
@@ -24,14 +23,12 @@ characters.
 
 :::caution[Check your scanners first]
 Many phone camera apps cannot read rMQR codes. Decoders such as ZXing-C++ can, and so can scanners
-that support ISO/IEC 23941. Use rMQR codes only when you know which scanners read them, and use
-standard QR codes when you don't.
+that support ISO/IEC 23941. Use rMQR codes only when you know which scanners read them.
 :::
 
 ## Create an rMQR code
 
-Import `rMQR()` from `@qrcodesdk/core/rmqr` and pass its result to `.symbol()`. Every renderer
-draws the rectangular matrix it returns:
+Pass `rMQR()` to `.symbol()`. It works with every renderer:
 
 ```ts
 import {QRCodeSVGRenderer, qrcode} from '@qrcodesdk/core';
@@ -39,9 +36,6 @@ import {rMQR} from '@qrcodesdk/core/rmqr';
 
 const svg = qrcode('LOT-2026-0042').symbol(rMQR()).render(QRCodeSVGRenderer());
 ```
-
-The rMQR encoder is only in `@qrcodesdk/core/rmqr`. Applications that never import it do not bundle
-it.
 
 Framework packages re-export `rMQR()`. Pass the symbol in the `matrix` options of a component:
 
@@ -81,18 +75,14 @@ qrcode('LOT-2026-0042')
   .matrix(); // 139 × 7
 ```
 
-The matrix reports its size as `width` and `height` in modules. When no version of the requested
-height or size holds the payload, generation throws `QRCodeError` with code `PAYLOAD_TOO_LARGE`.
-`rMQR()` checks its own option when you call it, so create the symbol once and reuse it.
-
 The same payload with no version, the `R7` height, and the exact version `R7x139`:
 
 <SymbolPreviews set="rmqr-sizes" />
 
-## Error correction and other options
+## Error correction
 
-rMQR codes support the error-correction levels `M`, the default, and `H`. Level `H` recovers more
-damage and needs a larger symbol:
+rMQR codes support the levels `M`, the default, and `H`. Level `H` recovers more damage and needs a
+larger symbol:
 
 ```ts
 qrcode('https://qrcodesdk.dev').symbol(rMQR()).matrix(); // 43 × 13
@@ -101,10 +91,8 @@ qrcode('https://qrcodesdk.dev').symbol(rMQR()).errorCorrectionLevel('H').matrix(
 
 <SymbolPreviews set="rmqr-error-correction" />
 
-The matrix options `mode`, `kanji`, and `errorCorrectionLevel` apply as usual. rMQR codes do not
-support the levels `L` and `Q`, or `version`, `mask`, `eci`, or `segmenter` in the matrix options.
-Generation throws `QRCodeError` with code `INVALID_OPTIONS` when they are set. rMQR codes use a
-single fixed mask.
+Of the other [matrix options](/reference/builder/#matrix-options), only `mode` and `kanji` work with
+rMQR codes.
 
 ## Capacity
 
@@ -145,9 +133,8 @@ The capacity at level `M` / level `H`:
 | R17x99  | 99 × 17  | 236 / 131 |     143 / 79 |  98 / 54 | 60 / 33 |
 | R17x139 | 139 × 17 | 361 / 178 |    219 / 108 | 150 / 74 | 92 / 46 |
 
-- Octet payloads are UTF-8, so a non-ASCII character takes 2 to 4 of the available bytes.
-- [Kanji mode](/reference/builder/#kanji-mode) works in every version. Pass the Kanji table from
-  `@qrcodesdk/core/kanji` as the `kanji` matrix option, as for standard QR codes.
+A non-ASCII character takes 2 to 4 bytes. Japanese text takes less space in
+[Kanji mode](/reference/builder/#kanji-mode).
 
 ## Styling
 
@@ -156,13 +143,9 @@ differences:
 
 - The default quiet zone is 2 modules instead of 4. Set `style.quietZone` to override it.
 - `finder()` styles the one finder pattern in the top-left corner.
-- The 5 × 5 finder sub-pattern in the bottom-right corner has the shape of a standard alignment
-  pattern, so `alignment()` styles it. It stays square when `modules` has a shape, like the finder
-  pattern, because scanners use it to locate the code.
-- The 3 × 3 alignment patterns along the top and bottom edges belong to the timing patterns and take
-  the module shape.
-- The height of the code sets the maximum width and height of a centered image. Use level `H` and
-  a small image, because rMQR codes have little room for error correction.
+- `alignment()` styles the finder sub-pattern in the bottom-right corner. It stays square by default.
+- With a center image, use level `H` and a small image. rMQR codes have little room for error
+  correction.
 
 These styles shape the modules and the finder center, and keep the finder ring and the finder
 sub-pattern square:
@@ -174,14 +157,3 @@ Scanners locate an rMQR code from its finder pattern and finder sub-pattern. ZXi
 find rMQR codes whose finder ring, or the center of whose finder sub-pattern, has a shape. Shaped
 finder centers, finder sub-pattern rings, and module shapes are fine.
 :::
-
-## Custom renderers
-
-An rMQR matrix is wider than it is high. A [custom renderer](/reference/custom-renderers/) that loops
-over `height` for rows and `width` for columns draws every symbol. rMQR codes reuse the standard
-module roles; see [Module roles](/reference/custom-renderers/#module-roles).
-
-## Not supported
-
-rMQR codes in QRCodeSDK hold one segment in numeric, alphanumeric, octet, or Kanji mode.
-Mixed-mode segmentation, ECI, and FNC1 (GS1) are not available for them yet.

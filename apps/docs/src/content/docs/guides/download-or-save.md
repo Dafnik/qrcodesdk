@@ -6,26 +6,11 @@ docType: guide
 related:
   - ../reference/renderers/index.mdx
   - ../reference/renderers/browser-downloads.mdx
-  - ../reference/renderers/image.md
-  - ../packages/angular.mdx
-  - ../packages/react.mdx
-  - ../packages/react-native.mdx
-  - ../packages/solid.mdx
-  - ../packages/svelte.mdx
-  - ../packages/vue.mdx
   - ../packages/cli.mdx
+  - ./server-output.md
 ---
 
 Pick a file format, then follow the section for your runtime or framework.
-
-## Before you start
-
-- Install the package for your runtime:
-  - SVG: `@qrcodesdk/core` is enough.
-  - Browser downloads: `@qrcodesdk/browser`, or your framework package.
-  - Raster files in Node.js: `@qrcodesdk/node`.
-- Trigger browser downloads from a user action, such as a button click. If a download does nothing,
-  see [A download does nothing](/guides/troubleshooting/#a-download-does-nothing).
 
 ## Choose a file format
 
@@ -33,25 +18,17 @@ Pick a file format, then follow the section for your runtime or framework.
 | ------ | ----------------------------------------------------------------- | ------------------------------------- |
 | SVG    | It must scale cleanly, stay editable, or stay text                | `@qrcodesdk/core` (`string`)          |
 | PNG    | You need raster bytes with the widest support                     | Browser Image or Canvas, Node.js, CLI |
-| WebP   | The destination accepts WebP and file size matters                | Browser Image, Node.js, CLI           |
+| WebP   | File size matters. Usually much smaller than PNG                  | Browser Image, Node.js, CLI           |
 | GIF    | The destination only accepts GIF                                  | Browser Image, Node.js, CLI           |
 | JPEG   | The destination only accepts JPEG, or the center image is a photo | Browser Image, Node.js, CLI           |
 
-All formats take the same styling options. The differences:
-
-- **WebP** is lossless and usually much smaller than PNG.
-- **GIF** has 256 colors and on/off transparency. Prefer PNG or WebP for transparent backgrounds
-  and photo center images.
-- **JPEG** is lossy and has no transparency. Transparent pixels blend onto a matte color, white by
-  default. Plain QR codes are much larger as JPEG than as PNG or WebP.
-
-Raster formats have a fixed pixel size: `moduleSize × (matrix width + 2 × quietZone)`. Set
-`style.moduleSize` high enough for your largest display or print size. See
-[Size a file for print](#size-a-file-for-print).
+All formats take the same styling options. Raster formats have a fixed pixel size, so set
+`style.moduleSize` high enough for your largest display or
+[print size](#size-a-file-for-print).
 
 ## Download in the browser
 
-Wrap the renderer whose output you want to download. For SVG:
+Call a download renderer from a user action, such as a button click. For SVG:
 
 ```ts
 import {QRCodeDownloadSVGRenderer} from '@qrcodesdk/browser';
@@ -80,13 +57,10 @@ qrcode('https://qrcodesdk.dev').render(
 );
 ```
 
-- For WebP, GIF, or JPEG, pass `QRCodeWebPImageRenderer()`, `QRCodeGIFImageRenderer()`, or
-  `QRCodeJPEGImageRenderer()` instead.
-- The helper adds the file extension when it is missing.
-- It clicks a temporary link and returns `void`.
+For WebP, GIF, or JPEG, pass `QRCodeWebPImageRenderer()`, `QRCodeGIFImageRenderer()`, or
+`QRCodeJPEGImageRenderer()` instead.
 
-See the [browser download reference](/reference/renderers/browser-downloads/) for all options and
-filename rules.
+If nothing happens, see [A download does nothing](/guides/troubleshooting/#a-download-does-nothing).
 
 ## Download from Angular
 
@@ -190,12 +164,9 @@ const qrcode = ref<QRCodeDownloadHandle | null>(null);
 </template>
 ```
 
-`QRCodeDownloadHandle` fits every component with a download. `InstanceType<typeof QRCodePNG>` works
-too. With Vue 3.5 or later, you can use `const qrcode = useTemplateRef('qrcode')` without a type.
-
 ## Export a Canvas manually
 
-Already using Canvas for drawing? Export it with `toBlob()`:
+If you already draw on a Canvas, export it with `toBlob()`:
 
 ```ts
 import {QRCodeCanvasRenderer} from '@qrcodesdk/browser';
@@ -215,8 +186,6 @@ canvas.toBlob((blob) => {
   setTimeout(() => URL.revokeObjectURL(url), 40_000);
 }, 'image/png');
 ```
-
-The 40-second delay matches the SDK's own SVG download helper.
 
 If a cross-origin center image tainted the Canvas, `toBlob()` throws a `SecurityError`. See
 [The canvas is tainted](/guides/troubleshooting/#the-canvas-is-tainted).
@@ -243,13 +212,10 @@ await writeFile('qrcode.gif', qrcode('GIF').render(QRCodeGIFRenderer()));
 await writeFile('qrcode.jpg', qrcode('JPEG').render(QRCodeJPEGRenderer()));
 ```
 
-`writeFile()` overwrites existing files. It fails if the parent directory doesn't exist.
-
 ### From the command line
 
-In shell scripts or CI, the [CLI](/packages/cli/) writes all these formats with `--output`, no code
-needed. For raster files, pass `--module-size 8 --quiet-zone 4`, because the CLI defaults to one
-pixel per module.
+The [CLI](/packages/cli/) writes all these formats with `--output`. For raster files, pass
+`--module-size 8 --quiet-zone 4`, because the CLI defaults to one pixel per module.
 
 ## Size a file for print
 
@@ -273,22 +239,5 @@ const png = qrcode('https://qrcodesdk.dev').render(
 );
 ```
 
-The file is `11 × 33 = 363` pixels wide. Placed at 30 mm, it prints at about 307 DPI, with modules
-about 0.9 mm wide. Rounding down would drop below 300 DPI.
-
-Longer payloads have more modules, so each module gets smaller at the same width. Print a test copy
-at final size and scan it with several phones, from your readers' distance. If it scans slowly:
-
-- print it larger,
-- shorten the payload, or
-- remove the center image.
-
-## Verify the result
-
-1. Open the saved file in an image viewer.
-2. Check that the file extension matches the format.
-3. Scan it at the size you will display or print it.
-
-## Next step
-
-Producing the file for an HTTP request instead? Follow [Serve a QR code](/guides/server-output/).
+Print a test copy at the final size and scan it with several phones from your readers' distance. If it
+scans slowly, print it larger, shorten the payload, or remove the center image.

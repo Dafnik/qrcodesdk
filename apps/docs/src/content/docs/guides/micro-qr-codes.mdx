@@ -6,7 +6,6 @@ docType: guide
 related:
   - ../reference/builder.mdx
   - ./customize.md
-  - ../reference/errors.md
   - ../learn/how-qr-codes-work.mdx
 ---
 
@@ -25,15 +24,12 @@ The four Micro QR versions, from the smallest to the largest:
 
 :::caution[Check your scanners first]
 Many phone camera apps cannot read Micro QR codes. Industrial scanners and libraries such as ZXing
-can. Use Micro QR codes only when you know which scanners read them, and use standard QR codes when
-you don't. [`fallback`](#fall-back-to-a-standard-qr-code) does not help here: it switches to a
-standard QR code only when the payload or error-correction level does not fit a Micro QR code.
+can. Use Micro QR codes only when you know which scanners read them.
 :::
 
 ## Create a Micro QR code
 
-Import `microQR()` from `@qrcodesdk/core/micro` and pass its result to `.symbol()`.
-Every renderer draws the matrix it returns:
+Pass `microQR()` to `.symbol()`. It works with every renderer:
 
 ```ts
 import {QRCodeSVGRenderer, qrcode} from '@qrcodesdk/core';
@@ -44,9 +40,6 @@ const svg = qrcode('01234567')
   .errorCorrectionLevel('L')
   .render(QRCodeSVGRenderer());
 ```
-
-The Micro QR encoder is only in `@qrcodesdk/core/micro`. Applications that never import it do not
-bundle it.
 
 Framework packages re-export `microQR()`. Pass the symbol in the `matrix` options of a component:
 
@@ -70,11 +63,8 @@ export function PartLabel({serial}: {serial: string}) {
 | `mask`     | integer `0`–`3`                | automatic | Mask pattern; automatic selection maximizes dark edge modules    |
 | `fallback` | `boolean`                      | `false`   | Generates a standard QR code when no Micro QR code fits the data |
 
-The matrix options `mode`, `kanji`, and `errorCorrectionLevel` apply as usual. Micro QR codes do not support
-`version`, `mask`, `eci`, or `segmenter` in the matrix options, and generation throws `QRCodeError`
-with code `INVALID_OPTIONS` when they are set.
-
-`microQR()` checks its own options when you call it, so create the symbol once and reuse it.
+Of the [matrix options](/reference/builder/#matrix-options), only `mode`, `kanji`, and
+`errorCorrectionLevel` work with Micro QR codes.
 
 ## Capacity and error correction
 
@@ -95,28 +85,8 @@ error-correction level. The default level is `M`, as for standard QR codes.
 - Micro QR codes do not support level `H`, and only M4 supports `Q`.
 - M1 detects errors but cannot correct them. Automatic selection therefore never picks it. Request
   it with `version: 'M1'` and level `L` or `M`.
-- Alphanumeric payloads need at least M2, and octet and Kanji payloads at least M3.
-- Octet payloads are UTF-8, so a non-ASCII character takes 2 to 4 of the available bytes.
-
-## Kanji mode
-
-Pass the Kanji table from `@qrcodesdk/core/kanji` as the `kanji` matrix option, as for standard QR
-codes. [Kanji mode](/reference/builder/#kanji-mode) then encodes Japanese text in 13 bits per
-character instead of 2 to 4 UTF-8 bytes, which often fits a smaller symbol:
-
-```ts
-import {qrcode} from '@qrcodesdk/core';
-import {kanji} from '@qrcodesdk/core/kanji';
-import {microQR} from '@qrcodesdk/core/micro';
-
-const symbol = microQR();
-
-qrcode('東京タワー').options({symbol, kanji, errorCorrectionLevel: 'L'}).matrix().width; // 15: M3
-qrcode('東京タワー').options({symbol, errorCorrectionLevel: 'L'}).matrix().width; // 17: M4, UTF-8
-```
-
-With the table, `auto` mode picks Kanji mode for text that it can fully encode. `mode: 'kanji'`
-requires the table and throws `QRCodeError` with code `INVALID_OPTIONS` without it.
+- A non-ASCII character takes 2 to 4 bytes. Japanese text takes less space in
+  [Kanji mode](/reference/builder/#kanji-mode).
 
 ## Fall back to a standard QR code
 
@@ -133,13 +103,12 @@ qrcode('12345').symbol(symbol).matrix().width; // 13: a Micro QR code (M2)
 qrcode('https://qrcodesdk.dev').symbol(symbol).matrix().width; // 25: a standard QR code
 ```
 
-The fallback uses the same `mode` and `errorCorrectionLevel`, including level `H`, with automatic
-version and mask.
+The fallback does not know which scanner you use. It only looks at the payload and the error correction
+level.
 
 The short payload fits a Micro QR code, and the URL falls back to a standard QR code:
 
 <SymbolPreviews set="micro-fallback" />
-It adds almost nothing to your bundle because the standard encoder is already part of it.
 
 ## Styling
 
@@ -158,8 +127,3 @@ Scanners locate a Micro QR code from its one finder pattern. ZXing cannot find f
 corner radius of `0.5` or more, such as `rounded()` or `circle()` rings, although the same rings
 scan fine on standard QR codes. Rounded finder centers and module shapes are fine.
 :::
-
-## Not supported
-
-Micro QR codes in QRCodeSDK hold one segment in numeric, alphanumeric, octet, or Kanji mode.
-Mixed-mode segmentation, ECI, and FNC1 are not available for them.

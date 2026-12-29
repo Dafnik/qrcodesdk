@@ -5,25 +5,12 @@ docType: guide
 
 related:
   - ../reference/renderers/svg.md
-  - ../reference/renderers/png.mdx
-  - ../reference/renderers/webp.md
-  - ../reference/renderers/gif.md
-  - ../reference/renderers/jpeg.md
-  - ../packages/core.mdx
   - ../packages/node.mdx
+  - ./download-or-save.md
   - ../reference/errors.md
 ---
 
 Render the QR code inside an HTTP handler, set the matching `Content-Type`, and return the result.
-Send raster bytes as they are, never through a text encoding.
-
-## Before you start
-
-- Install `@qrcodesdk/core` for SVG.
-- For PNG, WebP, GIF, or JPEG, also install `@qrcodesdk/node`. It needs Node.js 22 or newer, or a
-  Node.js-compatible runtime.
-- Have an HTTP handler ready. The examples cover Web `Response`, Express, Fastify, NestJS, and Hono.
-- Payload from the request? Read [Handle dynamic input](#handle-dynamic-input) first.
 
 ## Choose the response format
 
@@ -35,18 +22,15 @@ Send raster bytes as they are, never through a text encoding.
 | GIF    | `QRCodeGIFRenderer`  | `@qrcodesdk/node` | `Buffer` | `image/gif`                    |
 | JPEG   | `QRCodeJPEGRenderer` | `@qrcodesdk/node` | `Buffer` | `image/jpeg`                   |
 
-- **SVG** is scalable text. Use it unless the client needs image bytes.
-- **PNG** has the widest support.
-- **WebP** is lossless and usually the smallest.
-- **GIF** and **JPEG** are for clients that only accept them. See
-  [Choose a file format](/guides/download-or-save/#choose-a-file-format) for their trade-offs.
+Use SVG unless the client needs an image file. See
+[Choose a file format](/guides/download-or-save/#choose-a-file-format) for the differences.
 
-The raster examples below use PNG. For another format, swap the renderer and the `Content-Type`.
-The `Buffer` is sent the same way.
+`@qrcodesdk/node` needs Node.js or a compatible runtime. Edge runtimes without Node.js APIs can
+serve SVG only.
 
-## Return a platform-neutral response
+The raster examples use PNG. For another format, swap the renderer and the `Content-Type`.
 
-Use a Web `Response` where your server or edge framework supports it. SVG needs only Core:
+## Web `Response`
 
 ```ts
 import {QRCodeSVGRenderer, qrcode} from '@qrcodesdk/core';
@@ -63,7 +47,7 @@ export function handleQRCodeRequest(): Response {
 }
 ```
 
-For PNG in a Node.js-compatible handler, change the renderer and wrap the body in a `Uint8Array`:
+For PNG, change the renderer and wrap the `Buffer` in a `Uint8Array`:
 
 ```ts
 import {qrcode} from '@qrcodesdk/core';
@@ -81,18 +65,13 @@ export function handlePNGRequest(): Response {
 }
 ```
 
-The `Uint8Array` view keeps the bytes intact for Web `Response`. Frameworks that accept a `Buffer`
-can send `png` directly.
-
 ## Express
-
-Set the type, then call `send()`. Express accepts the string and the `Buffer` as they are:
 
 ```ts
 import express from 'express';
 
 import {QRCodeSVGRenderer, qrcode} from '@qrcodesdk/core';
-import {QRCodePNGRenderer, QRCodeWebPRenderer} from '@qrcodesdk/node';
+import {QRCodePNGRenderer} from '@qrcodesdk/node';
 
 const app = express();
 
@@ -107,17 +86,9 @@ app.get('/qrcode.png', (_request, response) => {
 
   response.type('image/png').send(png);
 });
-
-app.get('/qrcode.webp', (_request, response) => {
-  const webp = qrcode('https://qrcodesdk.dev').render(QRCodeWebPRenderer());
-
-  response.type('image/webp').send(webp);
-});
 ```
 
 ## Fastify
-
-Fastify sends strings and `Buffer`s without serializing them. Set the type and return the reply:
 
 ```ts
 import Fastify from 'fastify';
@@ -142,9 +113,7 @@ fastify.get('/qrcode.png', (_request, reply) => {
 
 ## NestJS
 
-- **SVG:** set the type with `@Header()` and return the string.
-- **PNG:** wrap the `Buffer` in `StreamableFile`. This works with both the Express and the Fastify
-  adapter.
+Wrap the PNG `Buffer` in `StreamableFile`:
 
 ```ts
 import {Controller, Get, Header, StreamableFile} from '@nestjs/common';
@@ -171,9 +140,6 @@ export class QRCodeController {
 
 ## Hono
 
-The SVG route works on every Hono runtime. The PNG route uses `@qrcodesdk/node`, so it needs a
-Node.js-compatible runtime:
-
 ```ts
 import {Hono} from 'hono';
 
@@ -199,11 +165,8 @@ app.get('/qrcode.png', (context) => {
 
 ## Handle dynamic input
 
-When the payload comes from the request:
-
-- Check it and cap its length before rendering. Long payloads mean larger matrices and more work.
-- Answer client mistakes with a `4xx` status.
-- Answer everything else with a generic `500`. Don't echo error details.
+When the payload comes from the request, limit its length and answer client mistakes with a `4xx`
+status:
 
 ```ts
 import {QRCodeError, QRCodeSVGRenderer, qrcode} from '@qrcodesdk/core';
@@ -254,42 +217,6 @@ function textResponse(status: number, message: string): Response {
 }
 ```
 
-What this example does:
+`no-store` keeps responses for user-supplied text out of shared caches.
 
-- **Renderer at module level.** Invalid renderer options fail once at startup, not on every
-  request.
-- **Length limit.** Rejects oversized input before any QR code work.
-- **`PAYLOAD_TOO_LARGE`.** Still catches shorter text that doesn't fit, such as many multi-byte
-  characters. See the [errors reference](/reference/errors/) for every code.
-- **`no-store`.** Keeps responses for user-supplied text out of shared caches.
-
-To cache public output instead, put the payload and every output-affecting option in the cache key:
-renderer, style, and matrix options. A stable ETag must identify that same output.
-
-## Verify the result
-
-Request each route and check the status, the `Content-Type` header, and the body:
-
-```sh
-curl -i "http://localhost:3000/qrcode.svg"
-curl -o qrcode.png "http://localhost:3000/qrcode.png"
-```
-
-1. Open the downloaded file in an image viewer and scan it.
-2. For the dynamic handler, request an empty `text` parameter and expect `400`.
-3. Request an oversized `text` parameter and expect `413`.
-
-## Caveats
-
-- Add `Content-Disposition: attachment; filename="qrcode.svg"` only when the response should
-  download instead of display inline.
-- Let the framework set `Content-Length` when it can. Otherwise use the UTF-8 byte length for SVG
-  and the `Buffer` length for raster formats.
-- `@qrcodesdk/node` needs Node.js APIs. Edge runtimes without them can serve SVG only.
-- Raster output grows with `style.moduleSize`. The Node.js renderers reject output above 67,108,864
-  pixels with `INVALID_OPTIONS`.
-
-## Next step
-
-To write the same output to files, follow [Download or save](/guides/download-or-save/). To style
-it, see [Customize appearance](/guides/customize/).
+To cache them instead, put the payload and every option that affects the output in the cache key.

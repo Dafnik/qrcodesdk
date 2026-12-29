@@ -66,12 +66,8 @@ Import a component in a Svelte component:
 </figure>
 ```
 
-- `ariaLabel` names the QR code for screen readers. The link gives everyone another way to reach the
-  destination.
-- Without `accessibility` options, the QR code is decorative and hidden from assistive technology.
-  Leave it unlabeled only when nearby content, such as this link, already explains it.
-- `QRCodePNG`, `QRCodeWebP`, `QRCodeGIF`, `QRCodeJPEG`, and `QRCodeCanvas` take the same `payload`
-  and `options` props. Image components also accept `accessibility.alt`.
+`ariaLabel` names the QR code for screen readers. Without it, they skip the code, so leave it out
+only when nearby content already explains it. The image components take `alt` instead.
 
 ## Version compatibility
 
@@ -81,8 +77,8 @@ Import a component in a Svelte component:
 
 ## Components
 
-Each output format has its own component. Your bundle only includes the encoders of the components
-you import.
+Every component takes the same `payload` and `options` props. Your bundle only includes the formats you
+import.
 
 | Component      | Output               | Download support |
 | -------------- | -------------------- | ---------------- |
@@ -102,18 +98,8 @@ you import.
 | `class`, `style`, other `<div>` attributes | `HTMLAttributes<HTMLDivElement>` | Spread onto the wrapper `<div>` that contains the output element. `children` is not accepted.  |
 | `bind:this`                                | `QRCodeDownloadHandle`           | Exposes `download(filename?)` on every component except `QRCodeCanvas`, which exports nothing. |
 
-## Choose an image format
-
-- `QRCodePNG` uses the browser's native PNG encoder.
-- `QRCodeWebP` uses a lossless encoder bundled in the SDK. It also works in Safari and usually
-  produces the smallest file.
-- `QRCodeGIF` is limited to 256 colors and on-or-off transparency. Prefer PNG or WebP for
-  transparent backgrounds and photographic center images.
-- `QRCodeJPEG` is lossy and has no transparency. It blends transparent pixels onto a white matte by
-  default. Its `quality` option ranges from 1 to 100 and defaults to 92. Use it only when a
-  destination requires JPEG.
-
-See [Image element renderers](https://qrcodesdk.dev/reference/renderers/image/) for details.
+Use `QRCodeSVG` unless you need an image file. See
+[Choose a file format](https://qrcodesdk.dev/guides/download-or-save/#choose-a-file-format) for the differences.
 
 ## Live examples
 
@@ -230,41 +216,31 @@ See [Image element renderers](https://qrcodesdk.dev/reference/renderers/image/) 
 
 ## Center images
 
-For PNG, WebP, GIF, JPEG, and Canvas components:
-
-1. Load and decode a browser image.
-2. Store it in `$state`.
-3. Pass `canvasCenterImage(image)` as `options.centerImage`.
-4. Render the component only after the image is ready.
-
-`QRCodeSVG` takes `svgCenterImage()` with an embedded data URL instead. See
-[Add a center image](https://qrcodesdk.dev/guides/center-images/#svelte) for the complete Svelte example.
+Load the image, and store it in `$state`. Pass `canvasCenterImage(image)` as `options.centerImage`
+once it is ready. `QRCodeSVG` takes `svgCenterImage()` with a data URL instead. See the [complete
+example](https://qrcodesdk.dev/guides/center-images/#svelte).
 
 ## Download files
 
-Every component except `QRCodeCanvas` exposes `download(filename?)`. Get it through `bind:this`. The method appends the file extension when needed.
-
-See [Download or save](https://qrcodesdk.dev/guides/download-or-save/#download-from-svelte) for a complete Svelte example. For
-manual downloads, see [Export a canvas manually](https://qrcodesdk.dev/guides/download-or-save/#export-a-canvas-manually).
+Every component except `QRCodeCanvas` has a `download(filename?)` method. Get it through
+`bind:this`. See the [example](https://qrcodesdk.dev/guides/download-or-save/#download-from-svelte).
 
 ## Server-side rendering
 
-- `QRCodeSVG` produces runtime-neutral SVG and renders on the server.
-- `QRCodePNG`, `QRCodeWebP`, `QRCodeGIF`, `QRCodeJPEG`, and `QRCodeCanvas` need browser DOM and
-  Canvas APIs. On the server, they render an empty wrapper and skip downloads. They fill the wrapper
-  after mounting in the browser.
+`QRCodeSVG` renders on the server. The image and Canvas components need the DOM, so they render an empty
+wrapper on the server and fill it in the browser.
 
-## Shared options
+## Options
 
-The `options` prop groups encoding settings under `matrix`. Renderer settings, such as `style`,
-`accessibility`, and `centerImage`, sit next to it:
+`matrix` holds the [encoding options](https://qrcodesdk.dev/reference/builder/#matrix-options). The options for the
+output, such as [`style`](https://qrcodesdk.dev/guides/customize/), sit next to it:
 
 ```ts
 import {type QRCodeSVGOptions, circle, finder, rounded} from '@qrcodesdk/svelte';
 
 const options: QRCodeSVGOptions = {
   matrix: {errorCorrectionLevel: 'H'},
-  style: {moduleSize: 8, quietZone: 4, modules: rounded(), finder: finder({center: circle()})},
+  style: {moduleSize: 8, modules: rounded(), finder: finder({center: circle()})},
   accessibility: {ariaLabel: 'Scan to open qrcodesdk.dev'},
 };
 ```
@@ -280,61 +256,22 @@ Each component has its own options type:
 | `QRCodeJPEG`   | `QRCodeJPEGImageOptions` | `quality`, `transparency.matte` |
 | `QRCodeCanvas` | `QRCodeCanvasOptions`    | None                            |
 
-Learn more about each group:
-
-- [Builder and matrix](https://qrcodesdk.dev/reference/builder/) covers the fields inside `matrix`.
-- [Customize appearance](https://qrcodesdk.dev/guides/customize/) covers `style`.
-- [Renderer outputs](https://qrcodesdk.dev/reference/renderers/) covers output-specific options.
-
-Import [payload helpers](https://qrcodesdk.dev/reference/payloads/), such as `wifiPayload()`, from `@qrcodesdk/svelte`.
-It also exports `qrcode()` and `QRCodeError`, to
-[validate payloads before rendering](https://qrcodesdk.dev/reference/errors/#validate-before-rendering).
-
-### Mixed-mode segmentation
-
-Mixed-mode segmentation is opt-in. Import `automaticSegmenter` from `@qrcodesdk/svelte` and pass it as
-`matrix.segmenter`:
-
-```ts
-import {type QRCodeSVGOptions, automaticSegmenter} from '@qrcodesdk/svelte';
-
-const options: QRCodeSVGOptions = {matrix: {mode: 'auto', segmenter: automaticSegmenter}};
-```
+`@qrcodesdk/svelte` also exports the [payload helpers](https://qrcodesdk.dev/reference/payloads/), such as
+`wifiPayload()`, and `qrcode()`, to [validate
+payloads](https://qrcodesdk.dev/reference/errors/#validate-before-rendering).
 
 ### Keep options stable
 
-Components derive their renderer from `options` and compare it by value. Reassigning `options`, or
-changing state that the options read, such as a property of a `$state` object or a value used in an
-inline `options={{...}}` expression, renders the QR code again only when a value changed.
+Components compare plain objects by value, so you can write options inline. Create center images,
+shapes, symbols, and other values from a function in the `<script>` block, not inline in the markup.
+Otherwise, the QR code renders again every time.
 
-- Plain objects and arrays inside `options` are compared by value, so a new but equal object does
-  not render the QR code again.
-- Other values are compared by identity: center images, symbols such as `microQR()` and `rMQR()`,
-  the Kanji table, shapes, and functions. A factory called inline returns a new value each time, so
-  the QR code renders again. Create these values once, in the `<script>` block rather than in an inline `options={{...}}` expression.
-- Changes to `style`, `accessibility`, or other renderer options draw the QR code again without
-  encoding it again. Only the payload and `matrix` options encode it.
-- Changing a property of a plain object that is not `$state` has no effect.
+Changing a property of an object that is not `$state` has no effect.
 
 ## Errors
 
-Components throw `QRCodeError` for invalid payloads and options.
-
-| Component                   | Where it throws  |
-| --------------------------- | ---------------- |
-| `QRCodeSVG`                 | During rendering |
-| Image and Canvas components | In an `$effect`  |
-
-To handle them:
-
-- With Svelte 5.3 or newer, wrap the component in a `<svelte:boundary>` to catch errors in the
-  browser. Give it a `failed` snippet or an `onerror` handler. Without one, Svelte rethrows the
-  error. Svelte 5.0 to 5.2 have no `<svelte:boundary>`.
-- Boundaries have no effect during server-side rendering by default. A throwing `QRCodeSVG` fails
-  the whole server render.
-- Without a boundary, and for server-side rendering, validate user-controlled payloads before
-  rendering.
-- Wrap downloads called from an event handler in your own `try`/`catch`.
+Components throw [`QRCodeError`](https://qrcodesdk.dev/reference/errors/) for invalid payloads and options. From Svelte
+5.3, catch them with a `<svelte:boundary>`:
 
 ```svelte
 <svelte:boundary onerror={(error) => console.error(error)}>
@@ -346,128 +283,17 @@ To handle them:
 </svelte:boundary>
 ```
 
-See [Check errors from framework packages](https://qrcodesdk.dev/reference/errors/#check-errors-from-framework-packages).
+Boundaries do not work during server-side rendering, so [validate
+payloads](https://qrcodesdk.dev/reference/errors/#validate-before-rendering) from users first. Do the same in Svelte 5.0
+to 5.2, which have no boundaries.
 
-## Public API
-
-```ts
-import {
-  type QRCodeAlignmentCenterShape,
-  type QRCodeAlignmentOptions,
-  type QRCodeAlignmentRingShape,
-  type QRCodeAlignmentStyle,
-  type QRCodeBaseProps,
-  type QRCodeBuilder,
-  type QRCodeCalendarPayload,
-  QRCodeCanvas,
-  type QRCodeCanvasAccessibilityOptions,
-  type QRCodeCanvasCenterImage,
-  type QRCodeCanvasOptions,
-  type QRCodeCanvasProps,
-  type QRCodeCenterImageLayout,
-  type QRCodeCircleShapeOptions,
-  type QRCodeColor,
-  type QRCodeDataImageURL,
-  type QRCodeDownloadHandle,
-  type QRCodeEmailPayload,
-  type QRCodeEncodingMode,
-  QRCodeError,
-  type QRCodeErrorCode,
-  type QRCodeErrorCorrectionLevel,
-  type QRCodeFinderCenterShape,
-  type QRCodeFinderOptions,
-  type QRCodeFinderRingShape,
-  type QRCodeFinderStyle,
-  QRCodeGIF,
-  type QRCodeGIFImageOptions,
-  type QRCodeGIFProps,
-  type QRCodeGS1DigitalLinkPayload,
-  type QRCodeGeoPayload,
-  type QRCodeImageAccessibilityOptions,
-  QRCodeJPEG,
-  type QRCodeJPEGImageOptions,
-  type QRCodeJPEGProps,
-  type QRCodeKanji,
-  type QRCodeMask,
-  type QRCodeMatrix,
-  type QRCodeMatrixOptions,
-  type QRCodeMicroMask,
-  type QRCodeMicroOptions,
-  type QRCodeMicroVersion,
-  type QRCodeMode,
-  type QRCodeModulePattern,
-  type QRCodeModuleShape,
-  QRCodePNG,
-  type QRCodePNGImageOptions,
-  type QRCodePNGProps,
-  type QRCodePayload,
-  type QRCodePhonePayload,
-  type QRCodeRMQRHeight,
-  type QRCodeRMQROptions,
-  type QRCodeRMQRVersion,
-  type QRCodeRoundedShapeOptions,
-  type QRCodeSMSPayload,
-  QRCodeSVG,
-  type QRCodeSVGAccessibilityOptions,
-  type QRCodeSVGCenterImage,
-  type QRCodeSVGCenterImageLayout,
-  type QRCodeSVGOptions,
-  type QRCodeSVGProps,
-  type QRCodeSegment,
-  type QRCodeSegmenter,
-  type QRCodeSegmenterOptions,
-  type QRCodeShape,
-  type QRCodeShapePath,
-  type QRCodeShapePiece,
-  type QRCodeStandardMatrixOptions,
-  type QRCodeStructuredAppendOptions,
-  type QRCodeStructuredAppendPart,
-  type QRCodeSymbol,
-  type QRCodeSymbolMatrixOptions,
-  type QRCodeVCardAddress,
-  type QRCodeVCardEmail,
-  type QRCodeVCardName,
-  type QRCodeVCardPayload,
-  type QRCodeVCardPhone,
-  type QRCodeVersion,
-  type QRCodeVisualStyle,
-  QRCodeWebP,
-  type QRCodeWebPImageOptions,
-  type QRCodeWebPProps,
-  type QRCodeWiFiEncryption,
-  type QRCodeWiFiPayload,
-  alignment,
-  automaticSegmenter,
-  calendarPayload,
-  canvasCenterImage,
-  circle,
-  customShape,
-  diagonal,
-  emailPayload,
-  finder,
-  geoPayload,
-  gs1DigitalLinkPayload,
-  kanji,
-  microQR,
-  phonePayload,
-  qrcode,
-  rMQR,
-  rounded,
-  smsPayload,
-  structuredAppend,
-  svgCenterImage,
-  vcardPayload,
-  wifiPayload,
-} from '@qrcodesdk/svelte';
-```
+Wrap calls to `download()` in your own `try`/`catch`.
 
 ## Documentation
 
 - [@qrcodesdk/svelte](https://qrcodesdk.dev/packages/svelte/)
 - [Customize appearance](https://qrcodesdk.dev/guides/customize/)
-- [Errors](https://qrcodesdk.dev/reference/errors/)
 - [Add a center image](https://qrcodesdk.dev/guides/center-images/)
 - [Download or save a QR code as SVG, PNG, WebP, GIF, or JPEG](https://qrcodesdk.dev/guides/download-or-save/)
-- [SVG string renderer](https://qrcodesdk.dev/reference/renderers/svg/)
-- [Image element renderers](https://qrcodesdk.dev/reference/renderers/image/)
-- [Canvas element renderer](https://qrcodesdk.dev/reference/renderers/canvas/)
+- [Builder and matrix](https://qrcodesdk.dev/reference/builder/)
+- [Errors](https://qrcodesdk.dev/reference/errors/)

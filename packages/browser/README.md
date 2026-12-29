@@ -8,8 +8,7 @@
 
 **[Documentation](https://qrcodesdk.dev) | [Live Demo](https://qrcodesdk.dev/playground)**
 
-`@qrcodesdk/browser` adds renderers that need browser DOM APIs. Use it with `@qrcodesdk/core` to
-create Canvas and Image elements and to download files.
+`@qrcodesdk/browser` creates Image and Canvas elements and downloads files in the browser.
 
 ## Install
 
@@ -44,7 +43,7 @@ yarn add @qrcodesdk/core @qrcodesdk/browser
 
 </details>
 
-## Render an Image element
+## Quick start
 
 ```ts
 import {QRCodePNGImageRenderer} from '@qrcodesdk/browser/png';
@@ -59,109 +58,33 @@ const image = qrcode('https://qrcodesdk.dev').render(
 document.body.append(image);
 ```
 
-The result is an `HTMLImageElement` with a PNG data URL as its `src`. Its `width` and `height` match
-the QR code size. The WebP, GIF, and JPEG renderers take the same options.
-
-See [Render QR codes in the browser](https://qrcodesdk.dev/guides/browser-usage/) to insert and replace browser output.
-
-## Choose an output
-
-| Need                                       | Renderer                      | Return value        |
-| ------------------------------------------ | ----------------------------- | ------------------- |
-| Insert a PNG-backed image                  | `QRCodePNGImageRenderer`      | `HTMLImageElement`  |
-| Insert a smaller WebP image                | `QRCodeWebPImageRenderer`     | `HTMLImageElement`  |
-| Insert a GIF image                         | `QRCodeGIFImageRenderer`      | `HTMLImageElement`  |
-| Insert a JPEG image                        | `QRCodeJPEGImageRenderer`     | `HTMLImageElement`  |
-| Draw or export with Canvas APIs            | `QRCodeCanvasRenderer`        | `HTMLCanvasElement` |
-| Trigger an SVG download                    | `QRCodeDownloadSVGRenderer`   | `void`              |
-| Trigger a PNG, WebP, GIF, or JPEG download | `QRCodeDownloadImageRenderer` | `void`              |
-
-Which image format?
-
-- **PNG** is the default. It uses the browser's native encoder.
-- **WebP** is lossless and usually the smallest. QRCodeSDK bundles its encoder, so it also works in
-  Safari, which cannot encode WebP natively.
-- **GIF** has at most 256 colors and on-or-off transparency. Prefer PNG or WebP for transparent
-  backgrounds and photo center images.
-- **JPEG** is lossy, has no transparency, and is larger for plain QR codes. Use it only when a
-  destination requires JPEG.
-
-The bundled WebP encoder reads pixels the browser draws on a Canvas. Bytes therefore match across
-browsers only when their Canvas pixels match.
-
-The bundled JPEG encoder blends transparent pixels onto white. Browsers' native JPEG encoding uses
-black.
-
-## Configure and download output
-
-Each output has its own reference for options and browser constraints:
-
-- [Canvas element](https://qrcodesdk.dev/reference/renderers/canvas/)
-- [PNG, WebP, GIF, and JPEG Image elements](https://qrcodesdk.dev/reference/renderers/image/)
-- [SVG and image download wrappers](https://qrcodesdk.dev/reference/renderers/browser-downloads/)
-
-Related guides:
-
-- [Add a center image](https://qrcodesdk.dev/guides/center-images/): Canvas and Image output take a center image created
-  with `canvasCenterImage()`.
-- [Download or save](https://qrcodesdk.dev/guides/download-or-save/): browser download helpers and manual Canvas export.
+The result is an `<img>` element. See [Render QR codes in the browser](https://qrcodesdk.dev/guides/browser-usage/) to
+size, label, and replace it.
 
 ## Entry points
 
-Each image format has its own entry point. Importing one renderer loads only that format's encoder.
+| Entry point                   | Exports                                                       | Reference                                                                 |
+| ----------------------------- | ------------------------------------------------------------- | ------------------------------------------------------------------------- |
+| `@qrcodesdk/browser/png`      | `QRCodePNGImageRenderer`                                      | [Image elements](https://qrcodesdk.dev/reference/renderers/image/)        |
+| `@qrcodesdk/browser/webp`     | `QRCodeWebPImageRenderer`                                     | [Image elements](https://qrcodesdk.dev/reference/renderers/image/)        |
+| `@qrcodesdk/browser/gif`      | `QRCodeGIFImageRenderer`                                      | [Image elements](https://qrcodesdk.dev/reference/renderers/image/)        |
+| `@qrcodesdk/browser/jpeg`     | `QRCodeJPEGImageRenderer`                                     | [Image elements](https://qrcodesdk.dev/reference/renderers/image/)        |
+| `@qrcodesdk/browser/canvas`   | `QRCodeCanvasRenderer` and `canvasCenterImage()`              | [Canvas element](https://qrcodesdk.dev/reference/renderers/canvas/)       |
+| `@qrcodesdk/browser/download` | `QRCodeDownloadImageRenderer` and `QRCodeDownloadSVGRenderer` | [Downloads](https://qrcodesdk.dev/reference/renderers/browser-downloads/) |
 
-| Entry point                   | Exports                                                       |
-| ----------------------------- | ------------------------------------------------------------- |
-| `@qrcodesdk/browser/png`      | `QRCodePNGImageRenderer`                                      |
-| `@qrcodesdk/browser/webp`     | `QRCodeWebPImageRenderer`                                     |
-| `@qrcodesdk/browser/gif`      | `QRCodeGIFImageRenderer`                                      |
-| `@qrcodesdk/browser/jpeg`     | `QRCodeJPEGImageRenderer`                                     |
-| `@qrcodesdk/browser/canvas`   | `QRCodeCanvasRenderer` and `canvasCenterImage()`              |
-| `@qrcodesdk/browser/download` | `QRCodeDownloadImageRenderer` and `QRCodeDownloadSVGRenderer` |
+`@qrcodesdk/browser` exports all of them. The separate entry points keep your code small when you do
+not use a bundler with tree shaking.
 
-- The root `@qrcodesdk/browser` entry point re-exports everything. Bundlers with tree shaking drop
-  the encoders you do not use. Without tree shaking, import from the format entry points.
-- The package imports `@qrcodesdk/core` by its package name. Load it through a bundler or another
-  tool that resolves package names.
+## Runtime requirements
 
-## Runtime constraints
-
-Create these renderers only where `document`, Canvas, and browser download APIs exist.
-
-- **Server rendering:** create them after hydration, or use the SVG renderer from `@qrcodesdk/core`.
-- **PNG, WebP, GIF, or JPEG bytes without a DOM:** use [`@qrcodesdk/node`](https://qrcodesdk.dev/packages/node/).
-
-## Public API
-
-```ts
-import {
-  type QRCodeCanvasAccessibilityOptions,
-  type QRCodeCanvasCenterImage,
-  QRCodeCanvasRenderer,
-  type QRCodeCanvasRendererOptions,
-  QRCodeDownloadImageRenderer,
-  type QRCodeDownloadImageRendererOptions,
-  QRCodeDownloadSVGRenderer,
-  type QRCodeDownloadSVGRendererOptions,
-  QRCodeGIFImageRenderer,
-  type QRCodeGIFImageRendererOptions,
-  type QRCodeImageAccessibilityOptions,
-  type QRCodeImageRendererOptions,
-  QRCodeJPEGImageRenderer,
-  type QRCodeJPEGImageRendererOptions,
-  QRCodePNGImageRenderer,
-  type QRCodePNGImageRendererOptions,
-  QRCodeWebPImageRenderer,
-  type QRCodeWebPImageRendererOptions,
-  canvasCenterImage,
-} from '@qrcodesdk/browser';
-```
+The renderers need the DOM. In a server-rendered app, create them after hydration, or use the
+[SVG renderer](https://qrcodesdk.dev/reference/renderers/svg/) from Core.
 
 ## Documentation
 
 - [@qrcodesdk/browser](https://qrcodesdk.dev/packages/browser/)
-- [Choose your setup](https://qrcodesdk.dev/getting-started/choose-your-setup/)
-- [Canvas element renderer](https://qrcodesdk.dev/reference/renderers/canvas/)
+- [Render QR codes in the browser](https://qrcodesdk.dev/guides/browser-usage/)
 - [Image element renderers](https://qrcodesdk.dev/reference/renderers/image/)
-- [SVG string renderer](https://qrcodesdk.dev/reference/renderers/svg/)
-- [Customize appearance](https://qrcodesdk.dev/guides/customize/)
+- [Canvas element renderer](https://qrcodesdk.dev/reference/renderers/canvas/)
+- [Browser download renderers](https://qrcodesdk.dev/reference/renderers/browser-downloads/)
+- [Download or save a QR code as SVG, PNG, WebP, GIF, or JPEG](https://qrcodesdk.dev/guides/download-or-save/)

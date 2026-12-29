@@ -8,18 +8,14 @@
 
 **[Documentation](https://qrcodesdk.dev) | [Live Demo](https://qrcodesdk.dev/playground)**
 
-`@qrcodesdk/cli` generates QR codes from a terminal, shell script, or CI job. The `qrc` command prints compact UTF-8 terminal text or writes SVG, PNG, WebP, GIF, and JPEG files.
+`@qrcodesdk/cli` generates QR codes from a terminal, shell script, or CI job. The `qrc` command
+prints compact UTF-8 terminal text or writes SVG, PNG, WebP, GIF, and JPEG files.
 
-Build a command and preview it in the [CLI playground](https://qrcodesdk.dev/playground/?package=cli). The playground
-previews SVG and terminal text only. PNG, WebP, GIF, and JPEG need Node.js APIs.
-
-## Runtime requirements
-
-`@qrcodesdk/cli` requires Node.js 22.12.0 or newer.
+Build a command and preview it in the [CLI playground](https://qrcodesdk.dev/playground/?package=cli).
 
 ## Install
 
-Install it globally to use `qrc` anywhere:
+The CLI needs Node.js 22.12.0 or newer. Install it globally to use `qrc` anywhere:
 
 ```sh
 npm install -g @qrcodesdk/cli
@@ -46,7 +42,7 @@ bun add -g @qrcodesdk/cli
 
 </details>
 
-- **Yarn 2 and newer** have no global install. Use a project dependency or `yarn dlx` instead.
+Yarn 2 and newer have no global install. Use one of the next two ways instead.
 
 Or add it to a project and run it from there:
 
@@ -147,14 +143,13 @@ yarn dlx @qrcodesdk/cli "https://qrcodesdk.dev"
 
 ## Print terminal text
 
-Without `--output`, `qrc` prints the code to the terminal. It packs two QR rows into each line and
-adds ANSI colors:
+Without `--output`, `qrc` prints the code to the terminal:
 
 ```sh
 qrc "https://qrcodesdk.dev"
 ```
 
-For full-height, double-width `██` modules, use the `full` layout:
+Use the `full` layout for a larger code:
 
 ```sh
 qrc "https://qrcodesdk.dev" --layout full
@@ -164,58 +159,33 @@ qrc "https://qrcodesdk.dev" --layout full
 
 `--ansi` controls color output:
 
-| Mode         | Output                                                         |
-| ------------ | -------------------------------------------------------------- |
-| `blocks`     | UTF-8 block glyphs with ANSI colors                            |
-| `background` | ANSI-colored spaces, without block glyphs                      |
-| `off`        | Plain block glyphs in the terminal's own text color, no colors |
+| Mode         | Output                                         |
+| ------------ | ---------------------------------------------- |
+| `blocks`     | UTF-8 block glyphs with ANSI colors            |
+| `background` | ANSI-colored spaces, without block glyphs      |
+| `off`        | Block glyphs in the text color of the terminal |
 
-Without `--ansi`, `qrc` uses `blocks`. It switches to `off` when standard output is redirected or
-`NO_COLOR` is set. An explicit `--ansi` mode overrides both.
-
-```sh
-qrc "https://qrcodesdk.dev" --ansi off
-qrc "https://qrcodesdk.dev" --ansi background
-```
-
-- `--layout` works only with block output. `--ansi background` has a fixed full-cell layout and
-  cannot be combined with `--layout`.
-- `--layout` and `--ansi` apply only to terminal text. File formats reject them with
-  `--<flag> is only supported with text output.`
-
-**Dark terminal themes:** without ANSI, dark modules use the terminal's text color. On a dark theme
-that draws light modules on a dark background. The code looks inverted and many scanners reject it.
-Keep ANSI on, or pass `--ansi blocks`. ANSI output always paints dark modules with `--foreground`
-and light modules with `--background`.
+The default is `blocks`, or `off` when the output is redirected or `NO_COLOR` is set. On a dark
+theme, a code without colors looks inverted, and many scanners reject it. Pass `--ansi blocks` to
+keep the colors.
 
 ## Micro QR and rMQR codes
 
-Use `--symbol micro` for Micro QR codes or `--symbol rmqr` for rectangular Micro QR codes.
-The default is `--symbol qr`, a standard QR Code Model 2 symbol. All three symbol types work
-with terminal text and every file format.
+`--symbol` selects the symbol type:
 
 ```sh
 qrc "12345" --symbol micro
-qrc "12345" --symbol micro --version M1 --output micro.svg
 qrc "HELLO" --symbol micro --version M4 --mask 2 --output micro.png
-qrc "HELLO" --symbol rmqr --version R7x43 --output rectangular.svg
 qrc "HELLO" --symbol rmqr --version R7 --error-correction H
 ```
 
-| Symbol  | `--version`                                                                  | `--mask`    | Error correction      |
-| ------- | ---------------------------------------------------------------------------- | ----------- | --------------------- |
-| `qr`    | `1` to `40`                                                                  | `0` to `7`  | L, M, Q, H            |
-| `micro` | `M1` to `M4`                                                                 | `0` to `3`  | L or M; Q requires M4 |
-| `rmqr`  | Exact size such as `R7x43`, or height `R7`, `R9`, `R11`, `R13`, `R15`, `R17` | Unsupported | M or H                |
+| Symbol  | `--version`                                                                  | `--mask`    | Error correction   |
+| ------- | ---------------------------------------------------------------------------- | ----------- | ------------------ |
+| `qr`    | `1` to `40`                                                                  | `0` to `7`  | L, M, Q, H         |
+| `micro` | `M1` to `M4`                                                                 | `0` to `3`  | L or M; Q needs M4 |
+| `rmqr`  | Exact size such as `R7x43`, or height `R7`, `R9`, `R11`, `R13`, `R15`, `R17` | Unsupported | M or H             |
 
-Version and mask selection are automatic when omitted. Micro QR uses M2 or larger unless you
-request M1 explicitly. M1 accepts only numeric data and detects errors without correcting them.
-For rMQR, a height selector chooses the narrowest width at that height that holds the payload.
-
-Micro QR and rMQR reject `--eci` and `--optimize-segments`. Both support `--kanji` and
-`--mode kanji`. A payload or error-correction level that does not fit fails with an error;
-the CLI does not fall back to a standard QR code. The default two-module quiet zone suits both
-symbol types.
+`--eci` and `--optimize-segments` work only with standard QR codes.
 
 See [Micro QR codes](https://qrcodesdk.dev/guides/micro-qr-codes/) and [rMQR codes](https://qrcodesdk.dev/guides/rmqr-codes/) for capacity
 and scanner compatibility.
@@ -227,25 +197,12 @@ and scanner compatibility.
 | Module size | `1` | `5`               |
 | Quiet zone  | `2` | `4`               |
 
-The small CLI defaults keep terminal text inside a normal window. They apply to files too: without
-options, a version 1 code becomes a 25 × 25 pixel PNG.
-
-For files, pass `--module-size 8 --quiet-zone 4`. That gives a 232 × 232 pixel image with the
-standard four-module quiet zone. The examples below use these values.
-
-The output width is `module size × (matrix width + 2 × quiet zone)`.
+The small defaults fit a terminal, but give tiny image files. For files, pass
+`--module-size 8 --quiet-zone 4`, as in the examples below.
 
 ## Write image files
 
-Pass `--output`. The file extension selects the format, ignoring case:
-
-| Extension       | Format | Notes                                                         |
-| --------------- | ------ | ------------------------------------------------------------- |
-| `.svg`          | SVG    | Scales without losing sharpness                               |
-| `.png`          | PNG    | Lossless                                                      |
-| `.webp`         | WebP   | Lossless, usually much smaller than PNG                       |
-| `.gif`          | GIF    | At most 256 colors; each pixel is fully transparent or opaque |
-| `.jpg`, `.jpeg` | JPEG   | Lossy, no transparency                                        |
+Pass `--output`. The file extension selects the format:
 
 ```sh
 qrc "https://qrcodesdk.dev" --module-size 8 --quiet-zone 4 --output qrcode.svg
@@ -261,13 +218,10 @@ For any other extension, set the format with `--format`:
 qrc "https://qrcodesdk.dev" --format webp --module-size 8 --quiet-zone 4 --output qrcode.image
 ```
 
-- SVG output is scalable, but `--module-size` still sets its `width` and `height` attributes.
-- For a semi-transparent `--background`, prefer PNG or WebP. GIF keeps only full transparency.
-- JPEG has two extra options, accepted only with JPEG output:
-  - `--quality` sets the quality from 1 to 100. Default: `92`.
-  - `--matte` sets the opaque color that transparent pixels blend onto. Default: `#ffffff`.
+`qrc` overwrites existing files, but does not create missing directories. See [Choose a file
+format](https://qrcodesdk.dev/guides/download-or-save/#choose-a-file-format) for the differences between formats.
 
-## Configure generated files
+### Style the file
 
 ```sh
 qrc "https://qrcodesdk.dev" \
@@ -280,64 +234,18 @@ qrc "https://qrcodesdk.dev" \
   --aria-label 'Scan to open qrcodesdk.dev'
 ```
 
-For colors, module size, quiet zones, and scan reliability, see
-[Customize appearance](https://qrcodesdk.dev/guides/customize/). For how the encoding flags below work, see the
-[builder reference](https://qrcodesdk.dev/reference/builder/).
-
-### Encoding mode
-
-- `--mode auto`, the default, picks one encoding mode for the whole payload.
-- `--optimize-segments` combines modes when that makes the symbol smaller.
-- `--no-optimize-segments` restores single-mode detection.
-- A concrete mode, such as `--mode alphanumeric`, skips optimization.
-
-### Version and mask
-
-This example uses the default standard QR symbol. Other symbol types accept the versions and
-masks listed above.
-
-Leave mode, version, and mask automatic. Pin them only when a compatibility target or a layout
-needs a specific mode, symbol size, or mask:
-
-```sh
-qrc "HELLO WORLD" \
-  --mode alphanumeric \
-  --version 1 \
-  --mask 2 \
-  --module-size 8 \
-  --quiet-zone 4 \
-  --output hello.svg
-```
-
-These flags fix encoding choices, not the implementation. Output files may still change between CLI
-releases, as the [release policy](https://qrcodesdk.dev/project/release-policy/#generated-artifacts) describes. To
-reproduce exact files, install an exact `@qrcodesdk/cli` version and keep your generated files as
-fixtures.
-
-### UTF-8 ECI
-
-ECI is off by default. Pass `--eci` to declare UTF-8 explicitly:
-
-```sh
-qrc "Grüße" --eci
-```
-
-`--no-eci` states the default. It helps when a script builds its flags from variables.
+See [Customize appearance](https://qrcodesdk.dev/guides/customize/) for colors and scan reliability, and the
+[builder reference](https://qrcodesdk.dev/reference/builder/) for the encoding options.
 
 ## Payloads that start with a hyphen
 
-`qrc` reads a positional value that starts with `-` as an option. Pass such a payload in one of two
-ways:
+`qrc` reads a value that starts with `-` as an option. Put the payload after `--` at the end, or use
+`--payload`:
 
 ```sh
 qrc --output negative.png -- "-42"
 qrc --payload "-42" --output negative.png
 ```
-
-- **After `--`:** put every option first, then `--`, then the payload. Everything after `--` counts
-  as a payload, so an option placed there fails with `Expected at most one payload argument`.
-- **With `--payload`:** it accepts values that start with `-`. Like every option, it must come
-  before a `--`.
 
 ## Options
 
@@ -371,72 +279,29 @@ qrc --payload "-42" --output negative.png
 | `--aria-label <text>`                                | SVG `aria-label` accessible name. Other formats reject it.                  | -           |
 | `--title <text>`                                     | SVG child `<title>` text. Other formats reject it.                          | -           |
 
-Colors must be RGB or RGBA hex values. In terminal text:
+## Scripts and CI
 
-- Block glyphs use `--foreground` as the ANSI foreground and `--background` as the ANSI background.
-- `--ansi background` uses both as cell background colors.
-- Without ANSI, both colors are ignored.
+In a terminal, `qrc` asks for missing values. In scripts and pipelines, it fails instead:
 
-## Interactive and automated use
+- Pass the payload as an argument. `qrc` does not read it from standard input.
+- Every failure prints `Error: <message>` to standard error and exits with status `1`.
+- An empty payload, such as `qrc "$UNSET"`, is an error.
 
-### Interactive prompts
-
-`qrc` is interactive only when both standard input and standard output are terminals. It then asks
-for missing values:
-
-- the payload;
-- the output format, if the path does not reveal it;
-- the output path, for file formats.
-
-In the format menu, choose with the arrow keys, `j`/`k`, or a number key, then press Enter. Press
-Ctrl+C to cancel any prompt. Escape also cancels the format menu.
-
-`qrc` validates every flag before it asks for anything, so an invalid flag fails without a prompt.
-A flag that does not apply to a format chosen in the menu fails once the format is chosen.
-
-### Scripts and CI
-
-Scripts and CI jobs can rely on this behavior:
-
-- `qrc` never reads the payload from standard input. Pass it as `[payload]` or `--payload`.
-  `echo "text" | qrc` fails with a missing-payload error.
-- Missing required values fail instead of opening a prompt.
-- An empty payload, such as `qrc "$UNSET"`, fails with an empty-payload error and writes no file. It
-  never opens a prompt, even in a terminal. A payload of only whitespace is valid content.
-- Success, `--help`, and `-V` exit with status `0`.
-- Every failure prints `Error: <message>` to standard error and exits with status `1`. This includes
-  invalid options, an empty payload, a payload that does not fit, a write error, and a cancelled
-  prompt.
-- File output overwrites existing files without asking. The parent directory must already exist.
-- After writing a file, `qrc` prints `Wrote <path>` to standard error. Standard output stays free for
-  terminal QR code text and pipelines.
-
-This CI step creates the directory first and stops with a clear message on failure:
+This CI step creates the directory first:
 
 ```sh
 set -eu
 
 mkdir -p artifacts
-
-if ! qrc \
-  --payload "https://qrcodesdk.dev" \
-  --format png \
-  --module-size 8 \
-  --quiet-zone 4 \
-  --output artifacts/qrcode.png; then
-  echo "QR code generation failed" >&2
-  exit 1
-fi
+qrc "https://qrcodesdk.dev" --module-size 8 --quiet-zone 4 --output artifacts/qrcode.png
 ```
 
-See [Troubleshooting](https://qrcodesdk.dev/guides/troubleshooting/#cli-commands-fail) for common CLI errors.
+See [Troubleshooting](https://qrcodesdk.dev/guides/troubleshooting/#cli-commands-fail) for common errors.
 
 ## Documentation
 
 - [@qrcodesdk/cli](https://qrcodesdk.dev/packages/cli/)
-- [Choose your setup](https://qrcodesdk.dev/getting-started/choose-your-setup/)
-- [Troubleshooting](https://qrcodesdk.dev/guides/troubleshooting/)
 - [Customize appearance](https://qrcodesdk.dev/guides/customize/)
-- [Terminal text renderer](https://qrcodesdk.dev/reference/renderers/text/)
-- [SVG string renderer](https://qrcodesdk.dev/reference/renderers/svg/)
-- [@qrcodesdk/node](https://qrcodesdk.dev/packages/node/)
+- [Generate Micro QR codes](https://qrcodesdk.dev/guides/micro-qr-codes/)
+- [Generate rMQR codes](https://qrcodesdk.dev/guides/rmqr-codes/)
+- [Troubleshooting](https://qrcodesdk.dev/guides/troubleshooting/)

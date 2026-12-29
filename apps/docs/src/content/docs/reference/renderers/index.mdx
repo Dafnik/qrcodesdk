@@ -13,8 +13,7 @@ application needs, then install its package.
 
 ## Core
 
-`@qrcodesdk/core` runs in any Core-compatible runtime. The text renderer needs a UTF-8 text
-environment.
+`@qrcodesdk/core` runs in browsers, Node.js, and other modern runtimes.
 
 | Output                                      | Renderer             | Returns  | Best for                               |
 | ------------------------------------------- | -------------------- | -------- | -------------------------------------- |
@@ -28,16 +27,16 @@ environment.
 | Output                                                            | Renderer                      | Returns             | Best for                                         |
 | ----------------------------------------------------------------- | ----------------------------- | ------------------- | ------------------------------------------------ |
 | [Canvas element](/reference/renderers/canvas/)                    | `QRCodeCanvasRenderer`        | `HTMLCanvasElement` | Drawing, compositing, and manual raster export   |
-| [PNG Image element](/reference/renderers/image/#png)              | `QRCodePNGImageRenderer`      | `HTMLImageElement`  | Accessible DOM images and CSS workflows          |
-| [WebP Image element](/reference/renderers/image/#webp)            | `QRCodeWebPImageRenderer`     | `HTMLImageElement`  | The smallest lossless DOM image                  |
-| [GIF Image element](/reference/renderers/image/#gif)              | `QRCodeGIFImageRenderer`      | `HTMLImageElement`  | Destinations that require GIF                    |
-| [JPEG Image element](/reference/renderers/image/#jpeg)            | `QRCodeJPEGImageRenderer`     | `HTMLImageElement`  | Destinations that require JPEG                   |
+| [PNG Image element](/reference/renderers/image/)                  | `QRCodePNGImageRenderer`      | `HTMLImageElement`  | Accessible DOM images and CSS workflows          |
+| [WebP Image element](/reference/renderers/image/)                 | `QRCodeWebPImageRenderer`     | `HTMLImageElement`  | The smallest lossless DOM image                  |
+| [GIF Image element](/reference/renderers/image/)                  | `QRCodeGIFImageRenderer`      | `HTMLImageElement`  | Destinations that require GIF                    |
+| [JPEG Image element](/reference/renderers/image/)                 | `QRCodeJPEGImageRenderer`     | `HTMLImageElement`  | Destinations that require JPEG                   |
 | [SVG browser download](/reference/renderers/browser-downloads/)   | `QRCodeDownloadSVGRenderer`   | `void`              | User-triggered SVG downloads                     |
 | [Image browser download](/reference/renderers/browser-downloads/) | `QRCodeDownloadImageRenderer` | `void`              | User-triggered PNG, WebP, GIF, or JPEG downloads |
 
 ## Node.js
 
-`@qrcodesdk/node` runs in Node.js-compatible runtimes.
+`@qrcodesdk/node` needs Node.js or a compatible runtime.
 
 | Output                                    | Renderer             | Returns  | Best for                                            |
 | ----------------------------------------- | -------------------- | -------- | --------------------------------------------------- |

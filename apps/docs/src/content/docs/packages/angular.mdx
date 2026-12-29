@@ -11,12 +11,10 @@ worksWith:
 
 related:
   - ../guides/customize.md
-  - ../reference/errors.md
   - ../guides/center-images.md
   - ../guides/download-or-save.md
-  - ../reference/renderers/svg.md
-  - ../reference/renderers/image.md
-  - ../reference/renderers/canvas.md
+  - ../reference/builder.mdx
+  - ../reference/errors.md
   - ../playground.mdx?package=angular
 ---
 
@@ -69,12 +67,8 @@ export class App {
 }
 ```
 
-- `ariaLabel` names the QR code for screen readers. The link gives everyone another way to reach the
-  destination.
-- Without `accessibility` options, the QR code is decorative and hidden from assistive technology.
-  Leave it unlabeled only when nearby content, such as this link, already explains it.
-- `QRCodePNG`, `QRCodeWebP`, `QRCodeGIF`, `QRCodeJPEG`, and `QRCodeCanvas` take the same `payload`
-  and `options` inputs. Image components also accept `accessibility.alt`.
+`ariaLabel` names the QR code for screen readers. Without it, they skip the code, so leave it out
+only when nearby content already explains it. The image components take `alt` instead.
 
 ## Version compatibility
 
@@ -84,26 +78,15 @@ export class App {
 
 ## Components
 
-Each output format has its own standalone component. Your bundle only includes the encoders of the
-components you import.
+Every component takes the same `payload` and `options` inputs. Your bundle only includes the formats you
+import.
 
 <PackageComponents selector={true} />
 
-Unlike the React, Solid, Svelte, and Vue components, the Angular components render no wrapper `<div>`. Set
-`display: block` on the host element, such as `<qrcode-svg>`, to size the QR code with CSS.
+To size a QR code with CSS, set `display: block` on its element, such as `<qrcode-svg>`.
 
-## Choose an image format
-
-- `QRCodePNG` uses the browser's native PNG encoder.
-- `QRCodeWebP` uses a lossless encoder bundled in the SDK. It also works in Safari and usually
-  produces the smallest file.
-- `QRCodeGIF` is limited to 256 colors and on-or-off transparency. Prefer PNG or WebP for
-  transparent backgrounds and photographic center images.
-- `QRCodeJPEG` is lossy and has no transparency. It blends transparent pixels onto a white matte by
-  default. Its `quality` option ranges from 1 to 100 and defaults to 92. Use it only when a
-  destination requires JPEG.
-
-See [Image element renderers](/reference/renderers/image/) for details.
+Use `QRCodeSVG` unless you need an image file. See
+[Choose a file format](/guides/download-or-save/#choose-a-file-format) for the differences.
 
 ## Live examples
 
@@ -133,42 +116,32 @@ See [Image element renderers](/reference/renderers/image/) for details.
 
 ## Center images
 
-For PNG, WebP, GIF, JPEG, and Canvas components:
-
-1. Load and decode a browser image.
-2. Store the options with `centerImage: canvasCenterImage(image)` in a signal.
-3. Render the component inside an `@if` block once the signal has a value.
-
-`QRCodeSVG` takes `svgCenterImage()` with an embedded data URL instead. See
-[Add a center image](/guides/center-images/#angular) for the complete component and template.
+Load the image, store the options with `canvasCenterImage(image)` in a signal, and render the
+component inside an `@if` block. `QRCodeSVG` takes `svgCenterImage()` with a data URL instead. See
+the [complete example](/guides/center-images/#angular).
 
 ## Download files
 
-Every component except `QRCodeCanvas` exposes `download(filename?)`. Get it through a template
-reference variable or `viewChild()`. The method appends the file extension when needed.
-
-See [Download or save](/guides/download-or-save/#download-from-angular) for a complete Angular
-example. For manual downloads, see
-[Export a canvas manually](/guides/download-or-save/#export-a-canvas-manually).
+Every component except `QRCodeCanvas` has a `download(filename?)` method. Get it through a template
+reference variable or `viewChild()`. See the
+[example](/guides/download-or-save/#download-from-angular).
 
 ## Server-side rendering
 
-- `QRCodeSVG` produces runtime-neutral SVG and renders on the server.
-- `QRCodePNG`, `QRCodeWebP`, `QRCodeGIF`, `QRCodeJPEG`, and `QRCodeCanvas` need browser DOM and
-  Canvas APIs. On the server, they render an empty host element and skip downloads. They fill the
-  host after hydration.
+`QRCodeSVG` renders on the server. The image and Canvas components need the DOM, so they render an empty
+host element on the server and fill it in the browser.
 
-## Shared options
+## Options
 
-The `options` input groups encoding settings under `matrix`. Renderer settings, such as `style`,
-`accessibility`, and `centerImage`, sit next to it:
+`matrix` holds the [encoding options](/reference/builder/#matrix-options). The options for the
+output, such as [`style`](/guides/customize/), sit next to it:
 
 ```ts
 import {type QRCodeSVGOptions, circle, finder, rounded} from '@qrcodesdk/angular';
 
 const options: QRCodeSVGOptions = {
   matrix: {errorCorrectionLevel: 'H'},
-  style: {moduleSize: 8, quietZone: 4, modules: rounded(), finder: finder({center: circle()})},
+  style: {moduleSize: 8, modules: rounded(), finder: finder({center: circle()})},
   accessibility: {ariaLabel: 'Scan to open qrcodesdk.dev'},
 };
 ```
@@ -184,152 +157,19 @@ Each component has its own options type:
 | `QRCodeJPEG`   | `QRCodeJPEGImageOptions` | `quality`, `transparency.matte` |
 | `QRCodeCanvas` | `QRCodeCanvasOptions`    | None                            |
 
-Learn more about each group:
-
-- [Builder and matrix](/reference/builder/) covers the fields inside `matrix`.
-- [Customize appearance](/guides/customize/) covers `style`.
-- [Renderer outputs](/reference/renderers/) covers output-specific options.
-
-Import [payload helpers](/reference/payloads/), such as `wifiPayload()`, from `@qrcodesdk/angular`.
-It also exports `qrcode()` and `QRCodeError`, to
-[validate payloads before rendering](/reference/errors/#validate-before-rendering).
-
-### Mixed-mode segmentation
-
-Mixed-mode segmentation is opt-in. Import `automaticSegmenter` from `@qrcodesdk/angular` and pass it
-as `matrix.segmenter`:
-
-```ts
-import {type QRCodeSVGOptions, automaticSegmenter} from '@qrcodesdk/angular';
-
-const options: QRCodeSVGOptions = {matrix: {mode: 'auto', segmenter: automaticSegmenter}};
-```
+`@qrcodesdk/angular` also exports the [payload helpers](/reference/payloads/), such as
+`wifiPayload()`, and `qrcode()`, to [validate
+payloads](/reference/errors/#validate-before-rendering).
 
 ### Keep options stable
 
-`options` is a signal input, and components compare it by value. Object literals in a template are
-fine.
+Components compare plain objects by value, so you can write options inline. Create center images,
+shapes, symbols, and other values from a function as class fields, not in the template or a
+`computed()`. Otherwise, the QR code renders again every time.
 
-- Plain objects and arrays inside `options` are compared by value, so a new but equal object does
-  not render the QR code again.
-- Other values are compared by identity: center images, symbols such as `microQR()` and `rMQR()`,
-  the Kanji table, shapes, and functions. A factory called inline returns a new value each time, so
-  the QR code renders again. Create these values once, as class fields rather than in a template expression or a `computed()`.
-- Changes to `style`, `accessibility`, or other renderer options draw the QR code again without
-  encoding it again. Only the payload and `matrix` options encode it.
-- Changing a property of the same object has no effect. Create a new object instead, for example
-  with `signal.set()`, `signal.update()`, or `computed()`.
+Set a new object to change an option. Changing a property of the same object has no effect.
 
 ## Errors
 
-Components throw `QRCodeError` for invalid payloads and options. They render in `effect()`, so
-Angular reports these errors to its `ErrorHandler`.
-
-Wrap downloads called from an event handler in your own `try`/`catch`. See
-[Check errors from framework packages](/reference/errors/#check-errors-from-framework-packages).
-
-## Public API
-
-```ts
-import {
-  type QRCodeAlignmentCenterShape,
-  type QRCodeAlignmentOptions,
-  type QRCodeAlignmentRingShape,
-  type QRCodeAlignmentStyle,
-  type QRCodeBuilder,
-  type QRCodeCalendarPayload,
-  QRCodeCanvas,
-  type QRCodeCanvasAccessibilityOptions,
-  type QRCodeCanvasCenterImage,
-  type QRCodeCanvasOptions,
-  type QRCodeCenterImageLayout,
-  type QRCodeCircleShapeOptions,
-  type QRCodeColor,
-  type QRCodeDataImageURL,
-  type QRCodeDownloadHandle,
-  type QRCodeEmailPayload,
-  type QRCodeEncodingMode,
-  QRCodeError,
-  type QRCodeErrorCode,
-  type QRCodeErrorCorrectionLevel,
-  type QRCodeFinderCenterShape,
-  type QRCodeFinderOptions,
-  type QRCodeFinderRingShape,
-  type QRCodeFinderStyle,
-  QRCodeGIF,
-  type QRCodeGIFImageOptions,
-  type QRCodeGS1DigitalLinkPayload,
-  type QRCodeGeoPayload,
-  type QRCodeImageAccessibilityOptions,
-  QRCodeJPEG,
-  type QRCodeJPEGImageOptions,
-  type QRCodeKanji,
-  type QRCodeMask,
-  type QRCodeMatrix,
-  type QRCodeMatrixOptions,
-  type QRCodeMicroMask,
-  type QRCodeMicroOptions,
-  type QRCodeMicroVersion,
-  type QRCodeMode,
-  type QRCodeModulePattern,
-  type QRCodeModuleShape,
-  QRCodePNG,
-  type QRCodePNGImageOptions,
-  type QRCodePayload,
-  type QRCodePhonePayload,
-  type QRCodeRMQRHeight,
-  type QRCodeRMQROptions,
-  type QRCodeRMQRVersion,
-  type QRCodeRoundedShapeOptions,
-  type QRCodeSMSPayload,
-  QRCodeSVG,
-  type QRCodeSVGAccessibilityOptions,
-  type QRCodeSVGCenterImage,
-  type QRCodeSVGCenterImageLayout,
-  type QRCodeSVGOptions,
-  type QRCodeSegment,
-  type QRCodeSegmenter,
-  type QRCodeSegmenterOptions,
-  type QRCodeShape,
-  type QRCodeShapePath,
-  type QRCodeShapePiece,
-  type QRCodeStandardMatrixOptions,
-  type QRCodeStructuredAppendOptions,
-  type QRCodeStructuredAppendPart,
-  type QRCodeSymbol,
-  type QRCodeSymbolMatrixOptions,
-  type QRCodeVCardAddress,
-  type QRCodeVCardEmail,
-  type QRCodeVCardName,
-  type QRCodeVCardPayload,
-  type QRCodeVCardPhone,
-  type QRCodeVersion,
-  type QRCodeVisualStyle,
-  QRCodeWebP,
-  type QRCodeWebPImageOptions,
-  type QRCodeWiFiEncryption,
-  type QRCodeWiFiPayload,
-  alignment,
-  automaticSegmenter,
-  calendarPayload,
-  canvasCenterImage,
-  circle,
-  customShape,
-  diagonal,
-  emailPayload,
-  finder,
-  geoPayload,
-  gs1DigitalLinkPayload,
-  kanji,
-  microQR,
-  phonePayload,
-  qrcode,
-  rMQR,
-  rounded,
-  smsPayload,
-  structuredAppend,
-  svgCenterImage,
-  vcardPayload,
-  wifiPayload,
-} from '@qrcodesdk/angular';
-```
+Components throw [`QRCodeError`](/reference/errors/) for invalid payloads and options. Angular
+passes these errors to its `ErrorHandler`. Wrap calls to `download()` in your own `try`/`catch`.

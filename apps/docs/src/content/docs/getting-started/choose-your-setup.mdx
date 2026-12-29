@@ -13,21 +13,20 @@ terminal text is enough. Every other package builds on it.
 
 ## Choose a package
 
-| Package                                              | Choose it for                                    | Outputs                                                                                      |
-| ---------------------------------------------------- | ------------------------------------------------ | -------------------------------------------------------------------------------------------- |
-| [`@qrcodesdk/core`](/packages/core/)                 | Runtime-neutral generation and raw matrix access | SVG `string`, terminal text `string`, `QRCodeMatrix`                                         |
-| [`@qrcodesdk/browser`](/packages/browser/)           | Direct DOM output and client-side downloads      | `HTMLCanvasElement`, PNG, WebP, GIF, or JPEG `HTMLImageElement`, SVG or image download       |
-| [`@qrcodesdk/node`](/packages/node/)                 | Server-side raster output                        | PNG, WebP, GIF, or JPEG `Buffer`                                                             |
-| [`@qrcodesdk/angular`](/packages/angular/)           | Standalone Angular components                    | `QRCodeSVG`, `QRCodePNG`, `QRCodeWebP`, `QRCodeGIF`, `QRCodeJPEG`, `QRCodeCanvas`, downloads |
-| [`@qrcodesdk/react`](/packages/react/)               | React and Next.js components                     | `QRCodeSVG`, `QRCodePNG`, `QRCodeWebP`, `QRCodeGIF`, `QRCodeJPEG`, `QRCodeCanvas`, downloads |
-| [`@qrcodesdk/react-native`](/packages/react-native/) | React Native and Expo components                 | `QRCodeSVG`, `QRCodePNG`, `QRCodeWebP`, `QRCodeGIF`, `QRCodeJPEG`                            |
-| [`@qrcodesdk/solid`](/packages/solid/)               | SolidJS components                               | `QRCodeSVG`, `QRCodePNG`, `QRCodeWebP`, `QRCodeGIF`, `QRCodeJPEG`, `QRCodeCanvas`, downloads |
-| [`@qrcodesdk/svelte`](/packages/svelte/)             | Svelte components                                | `QRCodeSVG`, `QRCodePNG`, `QRCodeWebP`, `QRCodeGIF`, `QRCodeJPEG`, `QRCodeCanvas`, downloads |
-| [`@qrcodesdk/vue`](/packages/vue/)                   | Vue components                                   | `QRCodeSVG`, `QRCodePNG`, `QRCodeWebP`, `QRCodeGIF`, `QRCodeJPEG`, `QRCodeCanvas`, downloads |
-| [`@qrcodesdk/cli`](/packages/cli/)                   | Terminal, shell, and CI workflows                | Terminal text, SVG, PNG, WebP, GIF, or JPEG file                                             |
+| Package                                              | Choose it for                                    | Outputs                                                     |
+| ---------------------------------------------------- | ------------------------------------------------ | ----------------------------------------------------------- |
+| [`@qrcodesdk/core`](/packages/core/)                 | Runtime-neutral generation and raw matrix access | SVG and terminal text strings, raw matrix                   |
+| [`@qrcodesdk/browser`](/packages/browser/)           | Direct DOM output and client-side downloads      | Canvas elements, PNG, WebP, GIF, and JPEG images, downloads |
+| [`@qrcodesdk/node`](/packages/node/)                 | Server-side raster output                        | PNG, WebP, GIF, and JPEG files                              |
+| [`@qrcodesdk/angular`](/packages/angular/)           | Standalone Angular components                    | SVG, PNG, WebP, GIF, JPEG, and Canvas components            |
+| [`@qrcodesdk/react`](/packages/react/)               | React and Next.js components                     | SVG, PNG, WebP, GIF, JPEG, and Canvas components            |
+| [`@qrcodesdk/react-native`](/packages/react-native/) | React Native and Expo components                 | SVG, PNG, WebP, GIF, and JPEG components                    |
+| [`@qrcodesdk/solid`](/packages/solid/)               | SolidJS components                               | SVG, PNG, WebP, GIF, JPEG, and Canvas components            |
+| [`@qrcodesdk/svelte`](/packages/svelte/)             | Svelte components                                | SVG, PNG, WebP, GIF, JPEG, and Canvas components            |
+| [`@qrcodesdk/vue`](/packages/vue/)                   | Vue components                                   | SVG, PNG, WebP, GIF, JPEG, and Canvas components            |
+| [`@qrcodesdk/cli`](/packages/cli/)                   | Terminal, shell, and CI workflows                | Terminal text, SVG, PNG, WebP, GIF, and JPEG files          |
 
-- Compare outputs and exact return types in [Renderer outputs](/reference/renderers/).
-- Compare QRCodeSDK with other libraries in [Compare with other libraries](/learn/comparison/).
+See [Renderer outputs](/reference/renderers/) for every output and its return type.
 
 ## Install
 
@@ -69,8 +68,7 @@ Keep the versions your app already uses.
 
 React and React DOM are peer dependencies. Keep the versions your app already uses.
 
-In Next.js Server Components, import shapes and payload helpers from the package's server-safe entry
-points. See [Next.js client boundary](/packages/react/#nextjs-client-boundary).
+For Server Components, see [Next.js](/packages/react/#nextjs).
 
   </TabItem>
   <TabItem label="React Native">
@@ -116,48 +114,25 @@ Yarn 2 and newer have no global install. Add the CLI to a project or run it with
 
 ## Add Core to a framework project
 
-The Angular, React, React Native, Solid, Svelte, and Vue packages depend on Core. They re-export:
+Framework packages re-export what you need next to a component: `qrcode()`, `QRCodeError`, shapes,
+center images, payload helpers, `automaticSegmenter`, `kanji`, `microQR()`, `rMQR()`, and
+`structuredAppend()`.
 
-- `qrcode()` and `QRCodeError`, to [validate payloads](/reference/errors/#validate-before-rendering)
-- shape and center-image factories
-- `automaticSegmenter` and the `kanji` table
-- `microQR()`, `rMQR()`, and `structuredAppend()`
-- the [payload helpers](/reference/payloads/), such as `wifiPayload()`
-- types
+Add Core only for renderers outside a component, such as an SVG string, or for `qrcode()` in a
+[Next.js Server Component](/packages/react/#nextjs). Install the version that your framework package
+uses:
 
-Add Core as a direct dependency only for what they leave out:
-
-- renderers outside a component, such as `QRCodeSVGRenderer` for an SVG string, and custom renderers
-- `qrcode()` in a [Next.js Server Component](/packages/react/#nextjs-client-boundary)
-
-QRCodeSDK packages pin each other to [exact versions](/project/release-policy/#package-versions) while
-they are `0.x`. Install the same Core version your framework package uses:
-
-1. Run `npm ls @qrcodesdk/core` or `pnpm why @qrcodesdk/core`. Note the version listed under your
-   framework package, such as `@qrcodesdk/react`.
-2. Install exactly that version with `npm install --save-exact @qrcodesdk/core@<version>` or
+1. Run `npm ls @qrcodesdk/core` or `pnpm why @qrcodesdk/core` to find that version.
+2. Install it with `npm install --save-exact @qrcodesdk/core@<version>` or
    `pnpm add --save-exact @qrcodesdk/core@<version>`.
-3. Run the first command again. It should list a single Core version.
 
-Repeat these steps whenever you upgrade the framework package.
-
-Matching versions keep a single copy of Core installed. With two copies:
-
-- shapes from one copy can draw incorrectly in the other,
-- renderers reject center images created by the other copy,
-- `instanceof QRCodeError` fails.
+Repeat this whenever you upgrade the framework package. With two versions of Core, center images are
+rejected and `instanceof QRCodeError` fails.
 
 ## Module format
 
-Every QRCodeSDK package is ES modules only. There is no CommonJS build.
-
-| Your code                          | How to load QRCodeSDK                                    |
-| ---------------------------------- | -------------------------------------------------------- |
-| ES modules, TypeScript, bundlers   | `import`                                                 |
-| CommonJS on Node.js 22.12 or newer | `require()` or dynamic `import()`                        |
-| CommonJS on older Node.js          | Dynamic `import()`; `require()` throws `ERR_REQUIRE_ESM` |
-
-A dynamic `import()` works in CommonJS on every supported Node.js version:
+QRCodeSDK packages are ES modules only. In CommonJS, use `require()` from Node.js 22.12, or a dynamic
+`import()` in every version:
 
 ```js
 // CommonJS module, such as index.cjs
@@ -169,12 +144,10 @@ async function main() {
 main();
 ```
 
-TypeScript with `module: 'commonjs'` rewrites `import()` to `require()`. Use `module: 'node16'` or
-`'nodenext'` to keep the dynamic import. See
-[Core runtime compatibility](/packages/core/#runtime-compatibility).
+TypeScript with `module: 'commonjs'` turns `import()` into `require()`. Use `module: 'node16'` or
+`'nodenext'` to keep it.
 
-## Next steps
+## Next step
 
-- Open your package's page from the [table above](#choose-a-package) for a minimal example.
-- Using Core? Continue with the [SVG string renderer](/reference/renderers/svg/).
-- Want a working example for every stack? See [Start with your stack](/#start-with-your-stack).
+Open the page of your package in the [table above](#choose-a-package), or see
+[an example for every stack](/#start-with-your-stack).

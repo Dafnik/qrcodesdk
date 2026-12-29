@@ -5,60 +5,32 @@ docType: reference
 
 related:
   - ../packages/core.mdx
-  - ../packages/node.mdx
-  - ../packages/cli.mdx
 ---
 
 ## Versioning
 
-QRCodeSDK packages follow semantic versioning. Every package is still `0.x`, and the API is in
-active development.
-
-- Any `0.x` release, even a patch, can break exports, option names, defaults, or output.
-- Read the package changelog before upgrading. Each package has its own changelog in the sidebar.
-- Pin exact versions if your application cannot absorb unannounced API changes.
-
-A package becomes stable at `1.0`, once its required QRCodeSDK dependencies reach a compatible stable
-major.
+QRCodeSDK packages follow semantic versioning. Every package is still `0.x`, so any release can
+break the API or change defaults and output. Read the changelog in the sidebar before you upgrade,
+and pin exact versions if you cannot absorb such changes.
 
 ### Package versions
 
 Packages are released independently, so their version numbers can differ. While they are `0.x`, they
-pin each other to exact versions:
+depend on exact versions of each other. If you install Core, Browser, or Node next to a framework
+package, use the version that the [framework package
+uses](/getting-started/choose-your-setup/#add-core-to-a-framework-project).
 
-| Package                                    | Depends on                                                                        |
-| ------------------------------------------ | --------------------------------------------------------------------------------- |
-| Framework packages and the CLI             | Exact `@qrcodesdk/core`, plus `@qrcodesdk/browser` or `@qrcodesdk/node` if needed |
-| `@qrcodesdk/browser` and `@qrcodesdk/node` | Exact `@qrcodesdk/core` as a peer dependency                                      |
-
-- Install `@qrcodesdk/browser` or `@qrcodesdk/node` next to the exact Core version it declares.
-- If you also install one of these packages directly, use the version your framework package or CLI
-  depends on. The package manager then installs a single copy.
-- A fix in Core or Browser reaches your framework package only with a new release of that package.
-
-### From 1.0 on
-
-Once a QRCodeSDK dependency reaches `1.0`, the packages that use it will move from an exact version
-to a compatible range, such as `^1.0.0`. This is not the case yet. It will mean:
-
-- Updating your lockfile brings compatible fixes from Core, Browser, and Node, without a new release
-  of your framework package or the CLI.
-- Packages that need different minimum versions, such as `^1.0.0` and `^1.1.0`, can share a single
-  copy. npm does this by default.
-- A lockfile keeps the installed versions until you update them.
+From `1.0` on, they will accept compatible ranges, such as `^1.0.0`.
 
 ## Runtime versions
 
-| Package              | Declared runtime requirement                                                                                                                              |
-| -------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `@qrcodesdk/core`    | Node.js 22.0.0 or newer (`engines.node: ">=22.0.0"`); other runtimes need native ESM, ES2020, and a global `TextEncoder`                                  |
-| `@qrcodesdk/browser` | Current evergreen browsers with DOM and Canvas 2D APIs                                                                                                    |
-| `@qrcodesdk/node`    | Node.js 22.0.0 or newer (`engines.node: ">=22.0.0"`)                                                                                                      |
-| `@qrcodesdk/cli`     | Node.js 22.12.0 or newer (`engines.node: ">=22.12.0"`)                                                                                                    |
-| Framework packages   | The [framework versions](#framework-versions) below. Image and Canvas components also need the browser requirements. `QRCodeSVG` can render on the server |
-
-See [Runtime compatibility](/packages/core/#runtime-compatibility) for Core's Node.js, Bun, and
-browser support policy.
+| Package              | Declared runtime requirement                                                                |
+| -------------------- | ------------------------------------------------------------------------------------------- |
+| `@qrcodesdk/core`    | Node.js 22.0.0 or newer; other runtimes need native ESM, ES2020, and a global `TextEncoder` |
+| `@qrcodesdk/browser` | Current evergreen browsers with DOM and Canvas 2D APIs                                      |
+| `@qrcodesdk/node`    | Node.js 22.0.0 or newer                                                                     |
+| `@qrcodesdk/cli`     | Node.js 22.12.0 or newer                                                                    |
+| Framework packages   | The [framework versions](#framework-versions) below                                         |
 
 ## Framework versions
 
@@ -71,25 +43,11 @@ browser support policy.
 | Svelte       | The current major                                                      | 5                      |
 | Vue          | The current major from a tested minimum minor                          | 3.3 and newer          |
 
-The React Native minimum is the first release that resolves package `exports` by default. See
-[React Native version compatibility](/packages/react-native/#version-compatibility).
-
 ## Generated artifacts
 
-The same payload and options always produce the same output within one installed QRCodeSDK version.
-Between releases, these can change as encoding, mask selection, markup, or rasterization changes:
+One installed version always produces the same output for the same payload and options. Matrix
+modules, SVG markup, and image bytes can change between releases. If you depend on them, pin exact
+versions and keep your own fixtures.
 
-- Matrix modules
-- SVG markup
-- PNG, WebP, GIF, and JPEG bytes
-
-If exact artifacts matter:
-
-1. Pin every QRCodeSDK package to an exact version.
-2. Keep your own matrix, SVG, or raster fixtures.
-3. Treat every upgrade as an explicit fixture update, even when the decoded payload and documented
-   options behave the same.
-
-Browser output adds one more variable. The browser draws Canvas and Image element output, so
-anti-aliasing of shaped modules and center images can differ between browsers and versions. The
-bundled WebP, GIF, and JPEG encoders produce identical bytes only from identical RGBA pixels.
+In browsers, images can also differ slightly between browsers, because each one draws curves in its
+own way.

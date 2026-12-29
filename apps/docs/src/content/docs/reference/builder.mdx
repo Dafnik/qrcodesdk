@@ -4,24 +4,18 @@ description: Reference for QRCodeSDK payload, modes, Kanji mode, ECI, matrix opt
 docType: reference
 
 related:
-  - ../packages/core.mdx
-  - ../guides/customize.md
-  - ./custom-renderers.md
   - ./payloads.md
   - ./errors.md
+  - ./custom-renderers.md
   - ../learn/how-qr-codes-work.mdx
 ---
 
-`qrcode()` from `@qrcodesdk/core` creates an immutable builder. Each options method returns a new
-builder and leaves the original unchanged.
-
-For how modes, versions, error correction, and masks shape the symbol, see
-[How QR codes work](/learn/how-qr-codes-work/).
+`qrcode()` creates an immutable builder. Every method returns a new builder and leaves the original
+unchanged. For how the options shape the symbol, see [How QR codes work](/learn/how-qr-codes-work/).
 
 ## Payload
 
-The builder accepts a `string` or a non-negative safe integer. Use a string for values with leading
-zeroes or values beyond JavaScript's safe-integer range.
+The payload is a `string` or a non-negative safe integer. Use a string for numbers with leading zeros:
 
 ```ts
 import {QRCodeBuilder, qrcode} from '@qrcodesdk/core';
@@ -32,50 +26,25 @@ qrcode().payload('payload supplied later');
 QRCodeBuilder.create('https://qrcodesdk.dev', {errorCorrectionLevel: 'H'});
 ```
 
-- `QRCodeBuilder.create(payload, options?)` equals `qrcode(payload)` plus matrix options in one call.
-  Without arguments, it equals `qrcode()`.
-- Typed [payload helpers](/reference/payloads/) turn email, phone, SMS, geographic, Wi-Fi, and GS1
-  Digital Link values into a payload string.
-
-:::note[Payloads that have not loaded yet]
-A payload that is neither a string nor a number, such as `undefined`, throws `INVALID_PAYLOAD` when
-the matrix is generated. See
-[Payloads from untyped sources](/reference/errors/#payloads-from-untyped-sources) for a check.
-:::
-
-### Unsupported QR features
-
-QRCodeSDK generates QR Code Model 2 symbols, Micro QR symbols with `microQR()`, and rectangular
-Micro QR (rMQR) symbols with `rMQR()`; see [Symbol type](#symbol-type). It supports numeric,
-alphanumeric, UTF-8 octet, and opt-in [Kanji](#kanji-mode) payloads, with optional mixed-mode
-segmentation. `structuredAppend()` splits one payload
-[across several standard symbols](/guides/structured-append/). QRCodeSDK does not support:
-
-- the FNC1-based GS1 QR Code, which contains GS1 element strings. For product data in a URL, use
-  [GS1 Digital Link](/reference/payloads/#gs1-digital-link);
-- raw binary segments. Octet segments always contain the UTF-8 bytes of a string.
-
-If your scanner or industry standard requires one of these, use a library that implements it.
+[Payload helpers](/reference/payloads/) create the text for contacts, Wi-Fi, and other data.
 
 ## Encoding modes
 
-| Mode              | Accepted payload                 | Use it for                                              |
-| ----------------- | -------------------------------- | ------------------------------------------------------- |
-| `numeric`         | Digits only                      | Numeric identifiers and digit-only payloads             |
-| `alphanumeric`    | QR alphanumeric character set    | Uppercase text such as `HELLO WORLD`                    |
-| `octet`           | UTF-8 bytes                      | URLs, JSON, emoji, lowercase, and general text          |
-| `kanji`           | Double-byte Shift JIS characters | Japanese text, with the [Kanji table](#kanji-mode)      |
-| `auto` or omitted | Any supported payload            | Single-mode detection; optional mixed-mode optimization |
+| Mode              | Accepted payload              | Use it for                                         |
+| ----------------- | ----------------------------- | -------------------------------------------------- |
+| `numeric`         | Digits only                   | Numeric identifiers and digit-only payloads        |
+| `alphanumeric`    | QR alphanumeric character set | Uppercase text such as `HELLO WORLD`               |
+| `octet`           | UTF-8 bytes                   | URLs, JSON, emoji, lowercase, and general text     |
+| `kanji`           | Japanese characters           | Japanese text, with the [Kanji table](#kanji-mode) |
+| `auto` or omitted | Any supported payload         | Automatic selection                                |
 
-- `auto` encodes the whole payload as one segment. It picks numeric for digits, alphanumeric for the
-  QR alphanumeric character set, Kanji for Kanji mode characters when the Kanji table is supplied,
-  and octet for everything else.
-- A concrete mode forces the whole payload into that mode.
+`auto` selects one mode for the whole payload. Another mode throws `INVALID_PAYLOAD` when it does
+not accept the whole payload.
 
-### Optional mixed-mode optimization
+### Mixed-mode optimization
 
-Import `automaticSegmenter` to split the payload into the shortest combination of numeric,
-alphanumeric, and octet segments, plus Kanji segments when the Kanji table is supplied:
+`automaticSegmenter` combines modes when that makes the QR code smaller. It is opt-in to keep your
+bundle small:
 
 ```ts
 import {qrcode} from '@qrcodesdk/core';
@@ -84,26 +53,14 @@ import {automaticSegmenter} from '@qrcodesdk/core/segmenter';
 const payload = 'ABCD12345678901234567890abcd';
 qrcode(payload).mode('auto').matrix(); // Single segment, version 3.
 qrcode(payload).mode('auto').segmenter(automaticSegmenter).matrix(); // Mixed segments, version 2.
-qrcode(payload).options({segmenter: automaticSegmenter}).matrix(); // Auto is the default.
 ```
 
-- The optimizer is opt-in. Applications that don't import it skip its bundle size and processing
-  cost.
-- Single-mode detection can produce a larger symbol. A payload that fits a pinned version with
-  optimization can exceed it without.
-- Explicit modes, such as `numeric` or `kanji`, ignore the segmenter.
-- `.mode('auto')` or `.mode()` returns to auto selection.
-- `.segmenter()` or `.options({segmenter: undefined})` clears the segmenter.
-
-Framework components take the same callback as `options.matrix.segmenter`. The Angular, React, Solid, Svelte,
-and Vue packages re-export `automaticSegmenter`, so import it from the framework package.
+Components take it as `options.matrix.segmenter`. Import it from your framework package.
 
 ### Kanji mode
 
-Kanji mode packs each double-byte Shift JIS character into 13 bits. UTF-8 needs 24 bits for most
-Japanese characters, so Japanese text fits a smaller symbol. Kanji mode needs the Shift JIS table
-from `@qrcodesdk/core/kanji`, which adds about 13 kB gzipped. Applications that don't import it
-don't load the table.
+Kanji mode needs 13 bits for a Japanese character instead of 24 in UTF-8, so Japanese text fits a
+smaller symbol. It needs a table that adds about 13 kB gzipped:
 
 ```ts
 import {qrcode} from '@qrcodesdk/core';
@@ -115,60 +72,40 @@ qrcode('漢字テスト').kanji(kanji).matrix(); // Auto mode picks Kanji for th
 qrcode('東京タワー 333m').segmenter(automaticSegmenter).kanji(kanji).matrix(); // Kanji and octet.
 ```
 
-- The table covers every character that Kanji mode can encode, as the WHATWG Shift_JIS decoder maps
-  them: kanji, hiragana, katakana, full-width Latin letters and digits, Greek, Cyrillic, box
-  drawing, and symbols. ASCII and half-width katakana are single-byte Shift JIS and use other modes.
-- Kanji mode accepts only characters that decode back unchanged. For example, it rejects `−`
-  (U+2212), which some Shift JIS encoders replace with `－` (U+FF0D).
-- Without the table, `mode: 'kanji'` and Kanji segments throw `QRCodeError` with code
-  `INVALID_OPTIONS`. Auto mode and `automaticSegmenter` then encode Japanese text as UTF-8 octets.
-- Kanji segments never get an ECI header. Scanners decode them as Shift JIS.
-- With `eci: true`, a symbol contains octet or Kanji segments, but not both. See
-  [ECI and UTF-8](#eci-and-utf-8).
-- `.kanji()` or `.options({kanji: undefined})` removes the table.
+- Half-width katakana, ASCII, and emoji do not fit Kanji mode. `automaticSegmenter` puts them in other
+  segments.
+- Without the table, Japanese text is encoded as UTF-8.
 
-Framework components take the table as `options.matrix.kanji`. The Angular, React, Solid, Svelte, and Vue
-packages re-export `kanji`.
+Components take the table as `options.matrix.kanji`. Import it from your framework package.
 
-:::caution[Scanners use their own Shift JIS tables]
-Kanji, kana, and full-width letters decode the same in every scanner. A few symbols, such as the
-wave dash and NEC special characters, map to different Unicode characters in some scanners. Use
-octet mode when exact symbols matter more than symbol size.
+:::caution[Some symbols depend on the scanner]
+Kanji, kana, and full-width letters are safe. A few symbols, such as the wave dash, decode to different
+characters in some scanners. Leave out the Kanji table when they matter.
 :::
 
 ### Custom segmenter
 
-A custom `QRCodeSegmenter` receives the original payload and `{version, eci, kanji}`. `kanji` is
-present only when the matrix options contain the Kanji table. It returns a non-empty array of
-`QRCodeSegment` values. The segments must follow these rules:
+A `QRCodeSegmenter` receives the payload and `{version, eci, kanji}`, and returns an array of segments:
 
-- Each segment has a concrete mode and an unencoded string payload.
-- The segment texts concatenate to the original payload.
-- No segment is empty, unless a single segment encodes an empty payload.
-- No boundary splits a surrogate pair.
-- With `eci: true`, the array does not combine octet and Kanji segments.
+- Each segment has a mode other than `auto` and a part of the payload as text.
+- The texts of all segments, joined in order, are the original payload.
+- No segment is empty, and none splits an emoji.
+- With `eci: true`, octet and Kanji segments cannot be combined.
 
-Core validates each segment, UTF-8 encodes octet segments, converts Kanji segments with the Kanji
-table, and packs numeric and alphanumeric segments in their QR modes. Kanji segments require the
-`kanji` matrix option.
-
-The callback should be deterministic. With automatic version selection, it runs once per searched
-character-count group, starting at versions 1, 10, and 27. With a pinned version, it runs once.
+It must return the same result for the same input, because it can run several times.
 
 ## Matrix options
 
-`QRCodeMatrixOptions` contains only options that affect the encoded matrix:
-
-| Option                 | Type                                                          | Default   | Constraint                                     |
-| ---------------------- | ------------------------------------------------------------- | --------- | ---------------------------------------------- |
-| `mode`                 | `'auto' \| 'numeric' \| 'alphanumeric' \| 'octet' \| 'kanji'` | `'auto'`  | Forced mode must accept the entire payload     |
-| `segmenter`            | `QRCodeSegmenter`                                             | omitted   | Used only in auto mode                         |
-| `kanji`                | `QRCodeKanji`                                                 | omitted   | Required by Kanji mode and Kanji segments      |
-| `eci`                  | `boolean`                                                     | `false`   | Only affects symbols containing octet segments |
-| `errorCorrectionLevel` | `'L' \| 'M' \| 'Q' \| 'H'`                                    | `'M'`     | Higher redundancy reduces payload capacity     |
-| `version`              | integer `1`–`40`                                              | automatic | Pinned version must fit the encoded payload    |
-| `mask`                 | integer `0`–`7`                                               | automatic | Pinned mask replaces penalty-based selection   |
-| `symbol`               | `QRCodeSymbol`, such as `microQR()`                           | omitted   | Generates another symbol type; see below       |
+| Option                 | Type                                                          | Default   | Details                                                 |
+| ---------------------- | ------------------------------------------------------------- | --------- | ------------------------------------------------------- |
+| `mode`                 | `'auto' \| 'numeric' \| 'alphanumeric' \| 'octet' \| 'kanji'` | `'auto'`  | See [Encoding modes](#encoding-modes)                   |
+| `segmenter`            | `QRCodeSegmenter`                                             | omitted   | See [Mixed-mode optimization](#mixed-mode-optimization) |
+| `kanji`                | `QRCodeKanji`                                                 | omitted   | See [Kanji mode](#kanji-mode)                           |
+| `eci`                  | `boolean`                                                     | `false`   | See [ECI and UTF-8](#eci-and-utf-8)                     |
+| `errorCorrectionLevel` | `'L' \| 'M' \| 'Q' \| 'H'`                                    | `'M'`     | See [Error correction](#error-correction)               |
+| `version`              | integer `1`–`40`                                              | automatic | See [Version and mask](#version-and-mask)               |
+| `mask`                 | integer `0`–`7`                                               | automatic | See [Version and mask](#version-and-mask)               |
+| `symbol`               | `QRCodeSymbol`, such as `microQR()`                           | omitted   | See [Symbol type](#symbol-type)                         |
 
 Set options one by one or together:
 
@@ -191,85 +128,48 @@ const equivalent = qrcode('Grüße ✅').options({
 });
 ```
 
-:::note[Matrix options are also checked at runtime]
-Invalid values from JavaScript or untyped configuration throw `QRCodeError` with code
-`INVALID_OPTIONS` when the matrix is generated. See the
-[errors reference](/reference/errors/#invalid_options).
-:::
-
 ### ECI and UTF-8
 
-Octet payload bytes are always UTF-8.
+Text is encoded as UTF-8. `eci: true` declares this in the QR code, so scanners do not have to guess. It
+costs 12 bits, and numeric and alphanumeric codes do not need it.
 
-- `eci: true` adds ECI assignment 26 once, right before the first octet segment. Scanners get an
-  explicit UTF-8 declaration. It costs 12 bits.
-- `eci: false` leaves scanners to guess the encoding of non-ASCII text.
-- Symbols without octet segments get no ECI header, so the setting changes nothing for them. In a
-  [structured append sequence](/guides/structured-append/), every code gets the header if any part of
-  the payload has octets.
-- Scanners misread Kanji segments in a symbol with an ECI header, both before and after it.
-  `automaticSegmenter` therefore uses octet or Kanji segments, whichever is shorter, but not both.
-  This can need a larger version than `eci: false`. A custom segmenter that returns both throws
-  `QRCodeError` with code `INVALID_PAYLOAD`.
+Scanners misread Kanji segments in a code with an ECI, so `automaticSegmenter` does not combine them
+with octet segments.
 
 ### Error correction
 
-The levels `L`, `M`, `Q`, and `H` add increasing amounts of redundant data. The default is `M`.
-
-Higher levels survive more damaged or covered modules. They also reduce capacity and may need a
-larger version. Use `H` with a center image, as [Add a center image](/guides/center-images/)
-explains. [How QR codes work](/learn/how-qr-codes-work/#error-correction) lists how much each level
-can restore.
+The levels `L`, `M`, `Q`, and `H` let scanners read codes with increasing amounts of
+[damaged or covered modules](/learn/how-qr-codes-work/#error-correction). Higher levels need a larger
+symbol. Use `H` with a [center image](/guides/center-images/).
 
 ### Version and mask
 
-Leave both automatic in most applications. Automatic selection returns the same result for the same
-payload and options within one QRCodeSDK release. Pin them only when you must:
+Leave both automatic in most applications. Pin `version` when the symbol needs a fixed size, and
+`mask` when another system expects a specific pattern.
 
-- Pin `version` when the symbol needs fixed dimensions.
-- Pin `mask` when a compatibility target or an external fixture needs a specific mask pattern.
-
-:::note[Pinning does not freeze output]
-Pinned options fix those encoding choices, not the implementation. Matrix modules, SVG markup, and
-raster bytes may still change between releases, as the
-[release policy](/project/release-policy/#generated-artifacts) describes. When exact artifacts
-matter, pin exact package versions and keep your own fixtures.
-:::
-
-If the payload does not fit a pinned version, generation throws `QRCodeError` with code
-`PAYLOAD_TOO_LARGE` and `details.version`. See the [errors reference](/reference/errors/#payload_too_large).
-Removing the pin helps only if a larger version fits. If automatic selection also fails, shorten or
-change the payload.
+Pinning does not freeze the output between releases. See the
+[release policy](/project/release-policy/#generated-artifacts).
 
 ### Symbol type
 
-`symbol` replaces the standard QR code with another symbol type. `microQR()` from
-`@qrcodesdk/core/micro` selects a [Micro QR code](/guides/micro-qr-codes/), and `rMQR()` from
-`@qrcodesdk/core/rmqr` selects a [rectangular Micro QR (rMQR) code](/guides/rmqr-codes/). The
-symbol owns its version and mask, so `version`, `mask`, `eci`, and `segmenter` are typed `never`
-next to it. Setting one, except `eci` to `false`, throws `INVALID_OPTIONS` at runtime:
+`symbol` selects another symbol type than the standard QR code:
+
+- `microQR()` from `@qrcodesdk/core/micro` generates [Micro QR codes](/guides/micro-qr-codes/).
+- `rMQR()` from `@qrcodesdk/core/rmqr` generates [rMQR codes](/guides/rmqr-codes/).
+- `structuredAppend()` from `@qrcodesdk/core/structured-append` splits a payload across
+  [several QR codes](/guides/structured-append/).
 
 ```ts
 import {qrcode} from '@qrcodesdk/core';
 import {microQR} from '@qrcodesdk/core/micro';
-import {rMQR} from '@qrcodesdk/core/rmqr';
 
 qrcode('12345')
   .symbol(microQR({version: 'M2'}))
   .matrix().width; // 13
-
-const {width, height} = qrcode('12345')
-  .symbol(rMQR({version: 'R7'}))
-  .matrix(); // 43 × 7
 ```
 
-`structuredAppend()` from `@qrcodesdk/core/structured-append` returns the parts of a
-[sequence of standard QR codes](/guides/structured-append/). Use the `payload` and the `matrix` options
-of a part together: `matrix` holds the symbol and the error correction level of the sequence.
-
-`QRCodeMatrixOptions` is the union of `QRCodeStandardMatrixOptions` and
-`QRCodeSymbolMatrixOptions`. Use `QRCodeStandardMatrixOptions` when you derive types, such as with
-`Omit`, from options that only describe standard QR codes.
+A symbol has its own version and mask, so `version`, `mask`, `eci`, and `segmenter` cannot be set
+next to it.
 
 ## Builder methods
 
@@ -285,34 +185,17 @@ of a part together: `matrix` holds the symbol and the error correction level of 
 | `.version(version?)`            | a configured builder      | Pins or clears the version                                     |
 | `.mask(mask?)`                  | a configured builder      | Pins or clears the mask                                        |
 | `.symbol(symbol?)`              | a configured builder      | Selects another symbol type or returns to a standard QR code   |
-| `.matrix()`                     | `QRCodeMatrix`            | Generates the matrix; TypeScript requires a payload            |
+| `.matrix()`                     | `QRCodeMatrix`            | Generates the matrix                                           |
 | `.renderer(renderer)`           | a builder with a renderer | Stores a renderer for a later call                             |
 | `.render(renderer?)`            | renderer output           | Generates the matrix and invokes a supplied or stored renderer |
 
-| Static method                             | Returns   | Effect                                               |
-| ----------------------------------------- | --------- | ---------------------------------------------------- |
-| `QRCodeBuilder.create()`                  | a builder | Creates a builder without a payload, like `qrcode()` |
-| `QRCodeBuilder.create(payload, options?)` | a builder | Creates a builder with a payload and matrix options  |
-
-### When the builder checks values
-
-- `qrcode()` and the option methods never throw.
-- TypeScript checks matrix option names, types, and literal values.
-- Matrix option values, payload format, and capacity are checked when the matrix is first requested.
-  See [Errors](/reference/errors/#factory-failures-and-render-failures).
-
-TypeScript also blocks `.matrix()` and `.render()` before a payload is set. It blocks `.render()`
-when no renderer is stored or passed.
-
-From JavaScript, `.matrix()` without a payload throws `INVALID_PAYLOAD`. See
-[Payloads from untyped sources](/reference/errors/#payloads-from-untyped-sources).
+Methods that set a value never throw. Invalid values throw a
+[`QRCodeError`](/reference/errors/#when-errors-are-thrown) when you call `.matrix()` or `.render()`.
 
 ### Annotate a builder
 
-Use `QRCodeBuilder` without type arguments to type a builder that has a payload. This general type
-accepts builders with or without a stored renderer. TypeScript therefore allows `.render()` without
-arguments, which throws `RENDERER_MISSING` at runtime if no renderer was stored. Pass a renderer
-explicitly through this type:
+`QRCodeBuilder` is the type of a builder with a payload. It does not tell whether a renderer is
+stored, so pass one to `.render()`:
 
 ```ts
 import {QRCodeBuilder, QRCodeSVGRenderer, qrcode} from '@qrcodesdk/core';
@@ -324,26 +207,18 @@ function toSVG(builder: QRCodeBuilder): string {
 toSVG(qrcode('https://qrcodesdk.dev'));
 ```
 
-## Matrix output and renderers
+## Matrix output
 
-`.matrix()` returns a read-only `QRCodeMatrix` with flat, row-major module data:
+`.matrix()` returns a `QRCodeMatrix`:
 
-| Property  | Value                                                                |
-| --------- | -------------------------------------------------------------------- |
-| `width`   | Number of modules per row                                            |
-| `height`  | Number of rows; equal to `width` except for rMQR codes               |
-| `modules` | Array of `1` for dark and `0` for light modules                      |
-| `roles`   | Array with the role of every module, such as data, finder, or timing |
+| Property  | Value                                                                            |
+| --------- | -------------------------------------------------------------------------------- |
+| `width`   | Number of modules per row                                                        |
+| `height`  | Number of rows; equal to `width` except for rMQR codes                           |
+| `modules` | Array of `1` for dark and `0` for light modules                                  |
+| `roles`   | Array with the [role](/reference/custom-renderers/#module-roles) of every module |
 
-The module at column `x` and row `y` is at index `y * width + x` in both arrays. See
-[Module roles](/reference/custom-renderers/#module-roles) for every role.
-
-Treat the matrix as read-only and call `slice()` on an array for a mutable copy. TypeScript enforces
-this, but the matrix is not frozen at runtime. Later custom renders would see a change, and a change
-to `roles` would reach every matrix of the same version.
-
-Keep matrices and builders out of deep reactive state, whose proxies make rendering much slower. Use
-`shallowRef` or `markRaw` in Vue, `$state.raw` in Svelte, and a signal in Solid.
+The module at column `x` and row `y` is at index `y * width + x` in both arrays:
 
 ```ts
 import {type QRCodeMatrix, qrcode} from '@qrcodesdk/core';
@@ -352,17 +227,16 @@ const matrix: QRCodeMatrix = qrcode('custom output').matrix();
 const isDark = (x: number, y: number) => matrix.modules[y * matrix.width + x] === 1;
 ```
 
-A `QRCodeRenderer<TOutput>` receives that matrix and returns `TOutput`:
+- Do not change the arrays, because later renders and other matrices can use them too. Call `slice()`
+  for a copy.
+- Keep matrices and builders out of deep reactive state, which makes rendering much slower. Use
+  `shallowRef` in Vue, `$state.raw` in Svelte, and a signal in Solid.
 
-```ts
-import {type QRCodeRenderer, qrcode} from '@qrcodesdk/core';
+To turn a matrix into your own output, write a [custom renderer](/reference/custom-renderers/).
 
-const jsonRenderer: QRCodeRenderer<string> = ({width, height, modules}) =>
-  JSON.stringify({width, height, modules: Array.from(modules)});
+## Unsupported features
 
-const direct = qrcode('renderer output').render(jsonRenderer);
-const stored = qrcode('renderer output').renderer(jsonRenderer).render();
-```
-
-Built-in renderers use the same signature. A custom renderer defines its own geometry, styling,
-validation, and return type. See [Custom renderers](/reference/custom-renderers/).
+- The FNC1-based GS1 QR Code. For product data in a URL, use
+  [GS1 Digital Link](/reference/payloads/#gs1-digital-link).
+- Raw binary data. Payloads are always text.
+- Mixed-mode optimization, ECI, and structured append for Micro QR and rMQR codes.

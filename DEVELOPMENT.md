@@ -213,8 +213,8 @@ pnpm turbo run report:speed --filter=@repo/perf -- --against=main
 
 ### Public API and internal exports
 
-- Supported consumer entry points are documented in the **Public API** section of each package page,
-  for example [`packages/core.mdx`](apps/docs/src/content/docs/packages/core.mdx#public-api). The
+- Supported consumer entry points are documented on each package page, for example
+  [`packages/core.mdx`](apps/docs/src/content/docs/packages/core.mdx#entry-points). The
   `exports` field of each package's `package.json` lists every published subpath.
 - Exports that exist only for other `@qrcodesdk` packages live in `@qrcodesdk/core/internal`,
   `@qrcodesdk/core/internal/gif`, `@qrcodesdk/core/internal/jpeg`, `@qrcodesdk/core/internal/raster`,
