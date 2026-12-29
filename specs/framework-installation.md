@@ -42,7 +42,7 @@ components.
 
 `finder()`, `alignment()`, center-image factories, and other values that cannot be serialized across
 that boundary belong in a client component, so the server-safe entries leave them out. The
-[Next.js guide](../apps/docs/src/content/docs/packages/react.mdx#nextjs-client-boundary) shows both
+[Next.js guide](../apps/docs/src/content/docs/packages/react.mdx#nextjs) shows both
 sides.
 
 ## Acceptance criteria

@@ -67,12 +67,8 @@ export function App() {
 }
 ```
 
-- `ariaLabel` names the QR code for screen readers. The link gives everyone another way to reach the
-  destination.
-- Without `accessibility` options, the QR code is decorative and hidden from assistive technology.
-  Leave it unlabeled only when nearby content, such as this link, already explains it.
-- `QRCodePNG`, `QRCodeWebP`, `QRCodeGIF`, `QRCodeJPEG`, and `QRCodeCanvas` take the same `payload`
-  and `options` props. Image components also accept `accessibility.alt`.
+`ariaLabel` names the QR code for screen readers. Without it, they skip the code, so leave it out
+only when nearby content already explains it. The image components take `alt` instead.
 
 ## Version compatibility
 
@@ -81,13 +77,12 @@ export function App() {
 | 1.9     | `vite-plugin-solid`    | `solid-js`        |
 | 2.x     | `@solidjs/vite-plugin` | `@solidjs/web`    |
 
-Both versions use the same `@qrcodesdk/solid` import. The package ships JSX for the app's Solid
-compiler to build. Solid 2 apps also need `@solidjs/web` installed.
+Solid 2 apps also need `@solidjs/web` installed.
 
 ## Components
 
-Each output format has its own component. Your bundle only includes the encoders of the components
-you import.
+Every component takes the same `payload` and `options` props. Your bundle only includes the formats you
+import.
 
 | Component      | Output               | Download support |
 | -------------- | -------------------- | ---------------- |
@@ -107,18 +102,8 @@ you import.
 | `class`, `style`, other `<div>` attributes | `JSX.IntrinsicElements['div']`           | Applied to the wrapper `<div>` that contains the output element.                            |
 | `ref`                                      | `(handle: QRCodeDownloadHandle) => void` | Receives a download handle for SVG and image components after mounting.                     |
 
-## Choose an image format
-
-- `QRCodePNG` uses the browser's native PNG encoder.
-- `QRCodeWebP` uses a lossless encoder bundled in the SDK. It also works in Safari and usually
-  produces the smallest file.
-- `QRCodeGIF` is limited to 256 colors and on-or-off transparency. Prefer PNG or WebP for
-  transparent backgrounds and photographic center images.
-- `QRCodeJPEG` is lossy and has no transparency. It blends transparent pixels onto a white matte by
-  default. Its `quality` option ranges from 1 to 100 and defaults to 92. Use it only when a
-  destination requires JPEG.
-
-See [Image element renderers](https://qrcodesdk.dev/reference/renderers/image/) for details.
+Use `QRCodeSVG` unless you need an image file. See
+[Choose a file format](https://qrcodesdk.dev/guides/download-or-save/#choose-a-file-format) for the differences.
 
 ## Live examples
 
@@ -257,43 +242,36 @@ export default function QRCodeDownloadPNGExample() {
 
 ## Center images
 
-Load and decode a browser image, store it in a signal, and pass `canvasCenterImage(image)` as
-`options.centerImage` for Canvas and image components. Pass `svgCenterImage(dataUrl)` to
-`QRCodeSVG` for an embedded image. See [Add a center image](https://qrcodesdk.dev/guides/center-images/#solid) for a complete example.
+Load the image, and store it in a signal. Pass `canvasCenterImage(image)` as `options.centerImage`.
+`QRCodeSVG` takes `svgCenterImage()` with a data URL instead. See the [complete
+example](https://qrcodesdk.dev/guides/center-images/#solid).
 
 ## Download files
 
-Pass a variable or callback to `ref` to receive the handle for an SVG or image component. It
-arrives when the component renders in the browser, before `onMount` (Solid 1.9) or `onSettled`
-(Solid 2) runs in a parent.
-Call `download(filename?)` to save the current QR code. The method appends the file extension
-when needed. See [Download from Solid](https://qrcodesdk.dev/guides/download-or-save/#download-from-solid) for an example.
-For Canvas, see
-[Export a canvas manually](https://qrcodesdk.dev/guides/download-or-save/#export-a-canvas-manually).
+Every component except `QRCodeCanvas` passes a handle with `download(filename?)` to its `ref`. See the
+[example](https://qrcodesdk.dev/guides/download-or-save/#download-from-solid).
 
 ## Server-side rendering
 
-- `QRCodeSVG` produces runtime-neutral SVG and renders on the server.
-- `QRCodePNG`, `QRCodeWebP`, `QRCodeGIF`, `QRCodeJPEG`, and `QRCodeCanvas` need browser DOM and
-  Canvas APIs. On the server, they render an empty wrapper and skip downloads. They fill the wrapper
-  after hydration or when mounted in a browser-only app.
+`QRCodeSVG` renders on the server. The image and Canvas components need the DOM, so they render an empty
+wrapper on the server and fill it in the browser.
 
-## Shared options
+## Options
 
-The `options` prop groups encoding settings under `matrix`. Pass renderer settings such as
-`style`, `accessibility`, and `centerImage` as top-level options, as in this example.
+`matrix` holds the [encoding options](https://qrcodesdk.dev/reference/builder/#matrix-options). The options for the
+output, such as [`style`](https://qrcodesdk.dev/guides/customize/), sit next to it:
 
 ```ts
 import {type QRCodeSVGOptions, circle, finder, rounded} from '@qrcodesdk/solid';
 
 const options: QRCodeSVGOptions = {
   matrix: {errorCorrectionLevel: 'H'},
-  style: {moduleSize: 8, quietZone: 4, modules: rounded(), finder: finder({center: circle()})},
+  style: {moduleSize: 8, modules: rounded(), finder: finder({center: circle()})},
   accessibility: {ariaLabel: 'Scan to open qrcodesdk.dev'},
 };
 ```
 
-Use the options type for the component you render.
+Each component has its own options type:
 
 | Component      | Options type             | Extra options                   |
 | -------------- | ------------------------ | ------------------------------- |
@@ -304,166 +282,29 @@ Use the options type for the component you render.
 | `QRCodeJPEG`   | `QRCodeJPEGImageOptions` | `quality`, `transparency.matte` |
 | `QRCodeCanvas` | `QRCodeCanvasOptions`    | None                            |
 
-- [Builder and matrix](https://qrcodesdk.dev/reference/builder/) covers the fields inside `matrix`.
-- [Customize appearance](https://qrcodesdk.dev/guides/customize/) covers `style`.
-- [Renderer outputs](https://qrcodesdk.dev/reference/renderers/) covers output-specific options.
-
-Import [payload helpers](https://qrcodesdk.dev/reference/payloads/), such as `wifiPayload()`, from `@qrcodesdk/solid`.
-It also exports `qrcode()` and `QRCodeError`, to
-[validate payloads before rendering](https://qrcodesdk.dev/reference/errors/#validate-before-rendering).
-
-### Mixed-mode segmentation
-
-Mixed-mode segmentation is opt-in. Import `automaticSegmenter` from `@qrcodesdk/solid` and set it as
-`matrix.segmenter` when you configure the renderer.
-
-```ts
-import {type QRCodeSVGOptions, automaticSegmenter} from '@qrcodesdk/solid';
-
-const options: QRCodeSVGOptions = {matrix: {mode: 'auto', segmenter: automaticSegmenter}};
-```
+`@qrcodesdk/solid` also exports the [payload helpers](https://qrcodesdk.dev/reference/payloads/), such as
+`wifiPayload()`, and `qrcode()`, to [validate
+payloads](https://qrcodesdk.dev/reference/errors/#validate-before-rendering).
 
 ### Keep options stable
 
-Use signals or reactive props to update the payload and options. Components compare plain
-options by value. Changes to `style`, `accessibility`, or other renderer options draw the
-QR code again using the same matrix. Changes to the payload or `matrix` options encode
-a new matrix.
-
-Create factory values such as center images, symbols, and custom shapes once or in a memo.
-Components compare those values by identity.
+Components compare plain objects by value, so you can write options inline. Create center images,
+shapes, symbols, and other values from a function once or in a memo. Otherwise, the QR code renders
+again every time.
 
 ## Errors
 
-Components throw `QRCodeError` for invalid payloads and options.
+Components throw [`QRCodeError`](https://qrcodesdk.dev/reference/errors/) for invalid payloads and options. Catch them with
+`ErrorBoundary` in Solid 1.9 or `Errored` in Solid 2. For server-side rendering,
+[validate payloads](https://qrcodesdk.dev/reference/errors/#validate-before-rendering) from users first.
 
-The SVG component reports errors while rendering. Canvas and image components report invalid
-renderer options during component setup and payload problems in a browser effect. Use `ErrorBoundary` in Solid 1.9 or `Errored` in Solid 2 to display
-a fallback. Validate user-controlled payloads before server rendering, and catch download errors
-in the event handler that calls `download()`.
-
-See [Check errors from framework packages](https://qrcodesdk.dev/reference/errors/#check-errors-from-framework-packages).
-
-## Public API
-
-```ts
-import {
-  type QRCodeAlignmentCenterShape,
-  type QRCodeAlignmentOptions,
-  type QRCodeAlignmentRingShape,
-  type QRCodeAlignmentStyle,
-  type QRCodeBaseProps,
-  type QRCodeBuilder,
-  type QRCodeCalendarPayload,
-  QRCodeCanvas,
-  type QRCodeCanvasAccessibilityOptions,
-  type QRCodeCanvasCenterImage,
-  type QRCodeCanvasOptions,
-  type QRCodeCanvasProps,
-  type QRCodeCenterImageLayout,
-  type QRCodeCircleShapeOptions,
-  type QRCodeColor,
-  type QRCodeDataImageURL,
-  type QRCodeDownloadHandle,
-  type QRCodeEmailPayload,
-  type QRCodeEncodingMode,
-  QRCodeError,
-  type QRCodeErrorCode,
-  type QRCodeErrorCorrectionLevel,
-  type QRCodeFinderCenterShape,
-  type QRCodeFinderOptions,
-  type QRCodeFinderRingShape,
-  type QRCodeFinderStyle,
-  QRCodeGIF,
-  type QRCodeGIFImageOptions,
-  type QRCodeGIFProps,
-  type QRCodeGS1DigitalLinkPayload,
-  type QRCodeGeoPayload,
-  type QRCodeImageAccessibilityOptions,
-  QRCodeJPEG,
-  type QRCodeJPEGImageOptions,
-  type QRCodeJPEGProps,
-  type QRCodeKanji,
-  type QRCodeMask,
-  type QRCodeMatrix,
-  type QRCodeMatrixOptions,
-  type QRCodeMicroMask,
-  type QRCodeMicroOptions,
-  type QRCodeMicroVersion,
-  type QRCodeMode,
-  type QRCodeModulePattern,
-  type QRCodeModuleShape,
-  QRCodePNG,
-  type QRCodePNGImageOptions,
-  type QRCodePNGProps,
-  type QRCodePayload,
-  type QRCodePhonePayload,
-  type QRCodeRMQRHeight,
-  type QRCodeRMQROptions,
-  type QRCodeRMQRVersion,
-  type QRCodeRoundedShapeOptions,
-  type QRCodeSMSPayload,
-  QRCodeSVG,
-  type QRCodeSVGAccessibilityOptions,
-  type QRCodeSVGCenterImage,
-  type QRCodeSVGCenterImageLayout,
-  type QRCodeSVGOptions,
-  type QRCodeSVGProps,
-  type QRCodeSegment,
-  type QRCodeSegmenter,
-  type QRCodeSegmenterOptions,
-  type QRCodeShape,
-  type QRCodeShapePath,
-  type QRCodeShapePiece,
-  type QRCodeStandardMatrixOptions,
-  type QRCodeStructuredAppendOptions,
-  type QRCodeStructuredAppendPart,
-  type QRCodeSymbol,
-  type QRCodeSymbolMatrixOptions,
-  type QRCodeVCardAddress,
-  type QRCodeVCardEmail,
-  type QRCodeVCardName,
-  type QRCodeVCardPayload,
-  type QRCodeVCardPhone,
-  type QRCodeVersion,
-  type QRCodeVisualStyle,
-  QRCodeWebP,
-  type QRCodeWebPImageOptions,
-  type QRCodeWebPProps,
-  type QRCodeWiFiEncryption,
-  type QRCodeWiFiPayload,
-  alignment,
-  automaticSegmenter,
-  calendarPayload,
-  canvasCenterImage,
-  circle,
-  customShape,
-  diagonal,
-  emailPayload,
-  finder,
-  geoPayload,
-  gs1DigitalLinkPayload,
-  kanji,
-  microQR,
-  phonePayload,
-  qrcode,
-  rMQR,
-  rounded,
-  smsPayload,
-  structuredAppend,
-  svgCenterImage,
-  vcardPayload,
-  wifiPayload,
-} from '@qrcodesdk/solid';
-```
+Wrap calls to `download()` in your own `try`/`catch`.
 
 ## Documentation
 
 - [@qrcodesdk/solid](https://qrcodesdk.dev/packages/solid/)
 - [Customize appearance](https://qrcodesdk.dev/guides/customize/)
-- [Errors](https://qrcodesdk.dev/reference/errors/)
 - [Add a center image](https://qrcodesdk.dev/guides/center-images/)
 - [Download or save a QR code as SVG, PNG, WebP, GIF, or JPEG](https://qrcodesdk.dev/guides/download-or-save/)
-- [SVG string renderer](https://qrcodesdk.dev/reference/renderers/svg/)
-- [Image element renderers](https://qrcodesdk.dev/reference/renderers/image/)
-- [Canvas element renderer](https://qrcodesdk.dev/reference/renderers/canvas/)
+- [Builder and matrix](https://qrcodesdk.dev/reference/builder/)
+- [Errors](https://qrcodesdk.dev/reference/errors/)

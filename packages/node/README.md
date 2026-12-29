@@ -8,8 +8,7 @@
 
 **[Documentation](https://qrcodesdk.dev) | [Live Demo](https://qrcodesdk.dev/playground)**
 
-Node.js renderers for QRCodeSDK. Use them with `@qrcodesdk/core` to get a PNG, WebP, GIF, or JPEG
-`Buffer` for files, HTTP responses, downloads, or email attachments.
+`@qrcodesdk/node` renders QR codes as PNG, WebP, GIF, or JPEG files in Node.js.
 
 ## Install
 
@@ -44,7 +43,7 @@ yarn add @qrcodesdk/core @qrcodesdk/node
 
 </details>
 
-## Minimal example
+## Quick start
 
 ```ts
 import {qrcode} from '@qrcodesdk/core';
@@ -53,87 +52,28 @@ import {QRCodePNGRenderer} from '@qrcodesdk/node';
 const png = qrcode('https://qrcodesdk.dev').render(QRCodePNGRenderer());
 ```
 
-The result is a Node.js `Buffer` with a square PNG image. RGB and RGBA colors are kept, including
-transparent backgrounds.
+The result is a Node.js `Buffer`. [Save it to a file](https://qrcodesdk.dev/guides/download-or-save/#save-from-nodejs) or
+[return it from a server](https://qrcodesdk.dev/guides/server-output/).
 
 ## Choose a format
 
-| Format | Renderer             | `Content-Type` | Choose it when                                                    |
-| ------ | -------------------- | -------------- | ----------------------------------------------------------------- |
-| PNG    | `QRCodePNGRenderer`  | `image/png`    | The destination needs the most widely supported raster format     |
-| WebP   | `QRCodeWebPRenderer` | `image/webp`   | The destination accepts WebP and file size matters                |
-| GIF    | `QRCodeGIFRenderer`  | `image/gif`    | The destination only accepts GIF                                  |
-| JPEG   | `QRCodeJPEGRenderer` | `image/jpeg`   | The destination only accepts JPEG, or the center image is a photo |
+| Format | Renderer                                                                | `Content-Type` | Choose it when                                                    |
+| ------ | ----------------------------------------------------------------------- | -------------- | ----------------------------------------------------------------- |
+| PNG    | [`QRCodePNGRenderer`](https://qrcodesdk.dev/reference/renderers/png/)   | `image/png`    | The destination needs the most widely supported raster format     |
+| WebP   | [`QRCodeWebPRenderer`](https://qrcodesdk.dev/reference/renderers/webp/) | `image/webp`   | The destination accepts WebP and file size matters                |
+| GIF    | [`QRCodeGIFRenderer`](https://qrcodesdk.dev/reference/renderers/gif/)   | `image/gif`    | The destination only accepts GIF                                  |
+| JPEG   | [`QRCodeJPEGRenderer`](https://qrcodesdk.dev/reference/renderers/jpeg/) | `image/jpeg`   | The destination only accepts JPEG, or the center image is a photo |
 
-All four renderers draw the same pixels from the same `style` and `centerImage` options.
-
-```ts
-import {qrcode} from '@qrcodesdk/core';
-import {QRCodeGIFRenderer, QRCodeJPEGRenderer, QRCodeWebPRenderer} from '@qrcodesdk/node';
-
-const builder = qrcode('https://qrcodesdk.dev');
-const webp = builder.render(QRCodeWebPRenderer());
-const gif = builder.render(QRCodeGIFRenderer());
-const jpeg = builder.render(QRCodeJPEGRenderer({quality: 90}));
-```
-
-Format differences:
-
-- **WebP** is lossless and usually much smaller than PNG.
-- **GIF** is a single frame with at most 256 colors. Pixels with alpha below
-  `transparency.threshold` become transparent; all others become opaque.
-- **JPEG** is lossy and has no transparency. Transparent pixels blend onto `transparency.matte`,
-  white by default.
-
-File sizes for a default QR code for `https://qrcodesdk.dev`:
-
-| Format                                                                                        | Size        |
-| --------------------------------------------------------------------------------------------- | ----------- |
-| WebP                                                                                          | \~310 bytes |
-| PNG                                                                                           | \~1.1 KB    |
-| JPEG                                                                                          | \~9.7 KB    |
-| JPEG with a [module size of 8](https://qrcodesdk.dev/reference/renderers/jpeg/#smaller-files) | \~870 bytes |
-
-## Work with raster output
-
-- Options and constraints: [PNG](https://qrcodesdk.dev/reference/renderers/png/), [WebP](https://qrcodesdk.dev/reference/renderers/webp/),
-  [GIF](https://qrcodesdk.dev/reference/renderers/gif/), and [JPEG](https://qrcodesdk.dev/reference/renderers/jpeg/) Buffer renderers.
-- Center images: create one from PNG bytes with `rasterCenterImage()`. It works with all four
-  renderers. See [Add a center image](https://qrcodesdk.dev/guides/center-images/).
-- Write a Buffer to disk: [Download or save](https://qrcodesdk.dev/guides/download-or-save/).
-- Return it from an HTTP handler: [Serve a QR code](https://qrcodesdk.dev/guides/server-output/).
+All four renderers take the same `style` and `centerImage` options.
 
 ## Runtime requirements
 
-- Node.js 22.0.0 or newer; tested on 22, 24, and 26.
-- Bun (current stable release), through its Node.js compatibility layer.
-- Not for browsers: use [`@qrcodesdk/browser`](https://qrcodesdk.dev/packages/browser/) there. Edge workers are untested.
-- TypeScript: the public API uses Node's global `Buffer` type. Add `@types/node` to your development
-  dependencies and enable Node types in your TypeScript options.
-
-## Public API
-
-```ts
-import {
-  QRCodeGIFRenderer,
-  type QRCodeGIFRendererOptions,
-  QRCodeJPEGRenderer,
-  type QRCodeJPEGRendererOptions,
-  QRCodePNGRenderer,
-  type QRCodePNGRendererOptions,
-  type QRCodeRasterCenterImage,
-  type QRCodeRasterRendererOptions,
-  QRCodeWebPRenderer,
-  type QRCodeWebPRendererOptions,
-  rasterCenterImage,
-} from '@qrcodesdk/node';
-```
+- Node.js 22.0.0 or newer, or the current stable release of Bun.
+- In TypeScript, add `@types/node`, because the API uses the `Buffer` type.
 
 ## Documentation
 
 - [@qrcodesdk/node](https://qrcodesdk.dev/packages/node/)
-- [Choose your setup](https://qrcodesdk.dev/getting-started/choose-your-setup/)
-- [Customize appearance](https://qrcodesdk.dev/guides/customize/)
 - [PNG Buffer renderer](https://qrcodesdk.dev/reference/renderers/png/)
 - [WebP Buffer renderer](https://qrcodesdk.dev/reference/renderers/webp/)
 - [GIF Buffer renderer](https://qrcodesdk.dev/reference/renderers/gif/)

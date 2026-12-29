@@ -7,11 +7,7 @@ related:
   - ./customize.md
   - ../reference/renderers/svg.md
   - ../reference/renderers/canvas.md
-  - ../reference/renderers/image.md
   - ../reference/renderers/png.mdx
-  - ../reference/renderers/webp.md
-  - ../reference/renderers/gif.md
-  - ../reference/errors.md
   - ./troubleshooting.md
 ---
 
@@ -19,24 +15,12 @@ A center image covers some of the encoded modules. To keep the code readable:
 
 - Use high error correction: `.errorCorrectionLevel('H')` or `errorCorrectionLevel: 'H'`.
 - Start with a small image, around `size: 0.2` to `0.3`.
-- Test the result with real scanners.
-
-## Before you start
-
-- Install the package for your output. See [Choose your setup](/getting-started/choose-your-setup/).
-- Load the image yourself. QRCodeSDK does not fetch URLs or read files.
-  - Core SVG output takes an embedded `data:image/...` URL.
-  - Node.js output takes PNG bytes as a `Uint8Array` or `Buffer`.
-  - Browser output takes a same-origin or CORS-enabled image.
-  - React Native SVG output takes a raster image in a bundled asset, `{uri}` source, or embedded
-    raster data URL.
-- Prefer a simple logo with a transparent or solid background. Photos and fine detail are hard to
-  recognize at this size.
+- Test the result with real scanners, at the smallest size you will show or print.
 
 ## Configure the center image
 
-Create the center image with the factory for your output. This core SVG example embeds a small SVG
-logo as a data URL:
+Create the center image with the [factory for your output](#prepare-the-source). This example embeds a
+small SVG logo as a data URL:
 
 ```ts
 import {type QRCodeDataImageURL, QRCodeSVGRenderer, qrcode, svgCenterImage} from '@qrcodesdk/core';
@@ -54,7 +38,7 @@ const svg = qrcode('https://qrcodesdk.dev')
   );
 ```
 
-All factories share these layout options:
+All factories take these layout options:
 
 | Option            | Default | Accepted value                                 | Meaning                                                                 |
 | ----------------- | ------: | ---------------------------------------------- | ----------------------------------------------------------------------- |
@@ -62,45 +46,27 @@ All factories share these layout options:
 | `padding`         |     `1` | non-negative finite number                     | Cleared space around the image, in modules                              |
 | `clearBackground` |  `true` | `boolean`                                      | Removes every module the image or its padding touches                   |
 
-Factories validate these values when you call them. Invalid values throw `INVALID_OPTIONS`.
+The image fits inside a centered square without cropping. For SVG output, also pass the source width
+divided by its height as `aspectRatio` if the image is not square. The cleared area then follows the
+image instead of the square.
 
-The image fits inside a centered square without cropping. The square sets the maximum width and
-height. For [rMQR codes](/guides/rmqr-codes/), the limit comes from the symbol height.
+:::note[Pass the original value]
+Create the center image with the factory from the same package as the renderer or component, and pass on
+the value it returns. Renderers [reject](/guides/troubleshooting/#the-center-image-is-rejected) copies
+made with object spread, JSON, or `structuredClone()`.
+:::
 
-Canvas and raster renderers read the source dimensions and clear around the fitted image. For SVG
-output, including React Native, pass the source width divided by its height as `aspectRatio`. For
-example, use `svgCenterImage(logo, {aspectRatio: 2.5, padding: 0})` for a 5:2 logo. SVG uses the
-square for clearing when you omit `aspectRatio`.
+## Prepare the source
 
-### How clearing works
+QRCodeSDK does not fetch URLs or read files, so load the image yourself:
 
-- Clearing removes whole modules. The cleared area can be slightly larger than the fitted image plus
-  padding.
-- Finder and alignment patterns styled with `finder()` or `alignment()` are cleared as a unit. A
-  pattern is only left out when every one of its modules is covered. A partly covered pattern is
-  drawn in full, with the image on top.
-- Alignment patterns without an `alignment()` style are ordinary modules. Covered modules are
-  removed one by one.
-- With `clearBackground: false`, the image is drawn on top of the modules and patterns.
-
-### Pass the original value
-
-Center-image values are opaque. Each one only works with the renderer from the same package as its
-factory.
-
-- Pass the value you got from the factory. Object spread, JSON, and `structuredClone()` copies don't
-  work.
-- Custom objects with rendering callbacks are not supported.
-- A renderer rejects a value it doesn't recognize with `INVALID_OPTIONS`. See
-  [The center image is rejected](/guides/troubleshooting/#the-center-image-is-rejected).
-
-## Choose and prepare a source
-
-| Output                                            | Factory                                         | Source type                 | Preparation                                                          |
-| ------------------------------------------------- | ----------------------------------------------- | --------------------------- | -------------------------------------------------------------------- |
-| Core SVG                                          | `svgCenterImage()` from `@qrcodesdk/core`       | `QRCodeDataImageURL`        | Convert bytes or a Blob to an embedded `data:image/...` URL          |
-| Browser Canvas or PNG, WebP, GIF, and JPEG Images | `canvasCenterImage()` from `@qrcodesdk/browser` | loaded `CanvasImageSource`  | Decode an Image element, canvas, video frame, or `ImageBitmap` first |
-| Node.js PNG, WebP, GIF, and JPEG Buffers          | `rasterCenterImage()` from `@qrcodesdk/node`    | PNG bytes in a `Uint8Array` | Read or download valid PNG bytes before rendering                    |
+| Output                                | Factory                                              | Source                                                       |
+| ------------------------------------- | ---------------------------------------------------- | ------------------------------------------------------------ |
+| SVG                                   | `svgCenterImage()` from `@qrcodesdk/core`            | An embedded `data:image/...` URL                             |
+| Browser Canvas and Image elements     | `canvasCenterImage()` from `@qrcodesdk/browser`      | A loaded image, canvas, video frame, or `ImageBitmap`        |
+| Node.js PNG, WebP, GIF, and JPEG      | `rasterCenterImage()` from `@qrcodesdk/node`         | The bytes of a PNG file                                      |
+| React Native SVG                      | `svgCenterImage()` from `@qrcodesdk/react-native`    | A bundled asset, `{uri}` object, or embedded raster data URL |
+| React Native PNG, WebP, GIF, and JPEG | `rasterCenterImage()` from `@qrcodesdk/react-native` | The bytes of a PNG file                                      |
 
 ### Embedded data URL for SVG
 
@@ -119,13 +85,14 @@ const svg = qrcode('https://qrcodesdk.dev')
   .render(QRCodeSVGRenderer({centerImage: svgCenterImage(source, {size: 0.3})}));
 ```
 
-- In a browser, use `FileReader.readAsDataURL()` on a `Blob` or uploaded `File`.
-- `svgCenterImage()` throws `INVALID_IMAGE_SOURCE` right away if the source is not an embedded
-  `data:image/...` URL.
+In a browser, use `FileReader.readAsDataURL()` on a `Blob` or uploaded `File`.
+
+`svgCenterImage()` does not check the image inside the data URL. Validate uploaded images before you
+embed them.
 
 ### Loaded browser image source
 
-Browser renderers are synchronous, so decode the image first:
+Decode the image before you render:
 
 ```ts
 import {QRCodeCanvasRenderer, canvasCenterImage} from '@qrcodesdk/browser';
@@ -140,15 +107,9 @@ const canvas = qrcode('https://qrcodesdk.dev')
   .render(QRCodeCanvasRenderer({centerImage: canvasCenterImage(source, {size: 0.3})}));
 ```
 
-What can go wrong:
-
-- **The image fails to load.** `image.decode()` rejects. Show the failure and offer a retry, as in
+- If the image fails to load, `image.decode()` rejects. See
   [The center image fails to load](/guides/troubleshooting/#the-center-image-fails-to-load).
-- **The image is not ready.** Unloaded or zero-sized sources throw `INVALID_IMAGE_SOURCE` when you
-  render.
-- **The image is cross-origin.** Rendering an Image element, exporting a Canvas, or creating a data
-  URL needs an origin-clean Canvas. Use a same-origin image, or a CORS-enabled image loaded with the
-  matching `crossOrigin` setting. Otherwise Image element rendering throws `RENDER_FAILED`. See
+- An image from another origin must be loaded with CORS. See
   [The canvas is tainted](/guides/troubleshooting/#the-canvas-is-tainted).
 
 ### PNG bytes for Node.js raster output
@@ -166,42 +127,17 @@ const png = builder.render(QRCodePNGRenderer({centerImage}));
 const webp = builder.render(QRCodeWebPRenderer({centerImage}));
 ```
 
-`rasterCenterImage()` accepts PNG bytes and decodes them once. Reuse the result across renders and
-across the PNG, WebP, GIF, and JPEG renderers.
+One center image works for many renders and for every format. Use a source that is at least as large as
+the image box in pixels, so it stays sharp.
 
-The image is scaled smoothly to the size of the image box, also in the React Native image
-components:
+## Use it in framework components
 
-- **Larger sources** are averaged down, so fine lines and edges stay clean. Use a source that is at
-  least as large as the image box in pixels.
-- **Smaller sources** are smoothed when they are enlarged, as browsers do. To keep the hard edges of
-  pixel art, enlarge the PNG to the image box yourself.
-- **Sources with exactly the size** of the image box keep their pixels.
+Load and decode the image in your application state, and pass the options once it is ready. The PNG,
+WebP, GIF, JPEG, and Canvas components take `canvasCenterImage()`, and the SVG components take
+`svgCenterImage()`.
 
-The output format affects the image:
-
-- **PNG and WebP** keep soft transparent edges. Prefer them for logos.
-- **GIF** reduces the image to at most 256 colors and binary transparency.
-- **JPEG** suits photographic center images, because its lossy compression keeps photos small. The
-  default quality is 92.
-
-In JPEG output, transparent image pixels show the QR background, because the image is drawn on that
-background before encoding. With the default opaque white background they stay white, whatever
-`transparency.matte` is. The matte, white by default, only fills transparency that remains after
-that, such as a transparent background color.
-
-## Use prepared sources in framework components
-
-Framework components don't load images for you. Load and decode the image in your application
-state, then pass the options once it is ready.
-
-- PNG, WebP, GIF, JPEG, and Canvas components take `canvasCenterImage()`.
-- SVG components take `svgCenterImage()`.
-- Import the factory from the same framework package as the component, so the component recognizes
-  the value.
-
-The examples render after a button press. They skip error handling to stay short. In production,
-catch a failed `image.decode()`, keep showing the QR code without the image, and tell the user.
+These examples leave out error handling. In production, catch a failed `image.decode()` and keep showing
+the QR code without the image.
 
 ### Angular
 
@@ -273,13 +209,7 @@ export function QRCodeWithLogo() {
 
 ### React Native
 
-`@qrcodesdk/react-native` cannot load browser images. Its components take their own factories:
-
-- `QRCodeSVG` takes `svgCenterImage()` with a raster image supported by the native image loader.
-  Pass a bundled asset such as `require('./logo.png')`, a `{uri}` object, or an embedded raster data
-  URL. An embedded SVG data URL throws `INVALID_IMAGE_SOURCE`.
-- The PNG, WebP, GIF, and JPEG components take `rasterCenterImage()` with PNG bytes, like Node.js
-  output.
+`QRCodeSVG` loads a bundled asset itself:
 
 ```tsx
 import {QRCodeSVG, type QRCodeSVGOptions, svgCenterImage} from '@qrcodesdk/react-native';
@@ -388,34 +318,3 @@ async function loadLogo(url: string) {
   <button v-else type="button" @click="loadLogo('/logo.png')">Load logo</button>
 </template>
 ```
-
-## Verify the result
-
-Test the QR code at the smallest size it will be shown. Test again after any screenshot, image
-optimization, printing, or compression. Use several scanner apps and representative devices.
-
-If scanning is unreliable, try these:
-
-- Make the image smaller.
-- Restore the padding and the four-module quiet zone.
-- Increase the module size.
-- Simplify curved styling.
-- Shorten the payload.
-
-## Caveats
-
-- `rasterCenterImage()` accepts only PNG bytes, up to 16 MiB and 16,777,216 pixels.
-- `svgCenterImage()` checks the data URL format, not the embedded image. Validate uploaded images
-  before embedding them.
-- GIF and JPEG change how the image looks. See
-  [PNG bytes for Node.js raster output](#png-bytes-for-nodejs-raster-output).
-- Next.js cannot pass center-image values from a Server Component to a Client Component.
-
-For exact source constraints, see the [SVG](/reference/renderers/svg/),
-[Canvas](/reference/renderers/canvas/), [Image element](/reference/renderers/image/), or
-[PNG Buffer](/reference/renderers/png/#center-image) reference.
-
-## Next step
-
-Offer the result as a file with [Download or save](/guides/download-or-save/), or return it from a
-server with [Serve a QR code](/guides/server-output/).

@@ -10,13 +10,12 @@ related:
   - ../packages/cli.mdx
 ---
 
-Find your symptom, apply the fix, and check the result.
-
-Most failures throw a `QRCodeError` with a `code`. Some problems, such as a QR code that does not
-scan, produce output without any error.
+Most failures throw a `QRCodeError` with a `code`. The [errors reference](/reference/errors/) explains
+every code.
 
 | Symptom                                | Go to                                                                 |
 | -------------------------------------- | --------------------------------------------------------------------- |
+| The QR code doesn't scan               | [The QR code does not scan](#the-qr-code-does-not-scan)               |
 | `PAYLOAD_TOO_LARGE`                    | [The payload does not fit](#the-payload-does-not-fit)                 |
 | `INVALID_PAYLOAD`                      | [The payload is rejected](#the-payload-is-rejected)                   |
 | `INVALID_PAYLOAD` while data loads     | [The payload is missing](#the-payload-is-missing)                     |
@@ -30,59 +29,34 @@ scan, produce output without any error.
 | Terminal output doesn't scan           | [A terminal QR code does not scan](#a-terminal-qr-code-does-not-scan) |
 | `ERR_REQUIRE_ESM`                      | [`ERR_REQUIRE_ESM` in CommonJS](#err_require_esm-in-commonjs)         |
 | `qrc` prints `Error:`                  | [CLI commands fail](#cli-commands-fail)                               |
-| Styled code doesn't scan               | [The QR code does not scan](#the-qr-code-does-not-scan)               |
 
-## Before you start
+## The QR code does not scan
 
-- Check which QRCodeSDK packages and versions you have installed: `npm ls @qrcodesdk/core` or
-  `pnpm why @qrcodesdk/core`.
-- Read `error.code` from the thrown error. The [errors reference](/reference/errors/) lists every
-  code, when it is thrown, and its `details`.
+A code can be valid and still be hard to scan. Try these:
 
-## Find the error code
+- Restore the quiet zone, the light border around the code.
+- Increase contrast and module size.
+- Remove the center image or make it smaller.
+- Use simpler shapes.
+- Shorten the payload, so the code has fewer and larger modules.
 
-Log the code, not the message or the whole error:
-
-```ts
-// Or import it from your framework package.
-import {QRCodeError} from '@qrcodesdk/core';
-
-try {
-  // Render the QR code.
-} catch (error) {
-  if (error instanceof QRCodeError) console.error('QR code error:', error.code);
-  throw error;
-}
-```
-
-`details` can contain user input. For example, `INVALID_PAYLOAD` puts the rejected payload in
-`details.payload`. Only log a `details` key after you check that it holds nothing sensitive.
-
-Angular, React, Solid, Svelte, and Vue components report errors through the framework. See
-[Check errors from framework packages](/reference/errors/#check-errors-from-framework-packages).
+See [Scan reliability](/guides/customize/#scan-reliability).
 
 ## The payload does not fit
 
-**Error:** `PAYLOAD_TOO_LARGE`, with the message `QR code payload is too large`
-
-**Cause:** The payload is larger than every version from 1 to 40 can hold, or larger than the
-version you pinned. Version 40 holds at most 2,953 bytes at error correction level `L`, and 1,273
-bytes at level `H`.
+**Cause:** The payload does not fit the largest version, or the version you pinned. The largest version
+holds 2,953 bytes at error correction level `L`, and 1,273 bytes at level `H`.
 
 **Fix:** Try these in order:
 
 1. Remove a pinned `version`, so the builder can choose a larger one.
 2. Shorten the payload. For URLs, drop tracking parameters or use a shorter path.
 3. Lower the error correction level, unless a center image covers modules.
-4. Enable [mixed-mode segmentation](/reference/builder/#optional-mixed-mode-optimization) for text
+4. Enable [mixed-mode segmentation](/reference/builder/#mixed-mode-optimization) for text
    that mixes digits, uppercase letters, and other characters.
-
-Even when a large payload fits, its modules are small and harder to scan. Prefer short payloads.
+5. [Split the payload](/guides/structured-append/) if you control the scanning application.
 
 ## The payload is rejected
-
-**Error:** `INVALID_PAYLOAD`, with the message `QR code payload is invalid`, often followed by the
-reason after a colon
 
 | Cause                                                                                          | Fix                                                                                                            |
 | ---------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
@@ -94,27 +68,14 @@ reason after a colon
 | `mode: 'kanji'` gets ASCII, half-width katakana, emoji, or another character outside Shift JIS | Use auto mode with `automaticSegmenter` and `kanji`, which puts those characters in other segments             |
 | A payload helper such as `wifiPayload()` rejects a field                                       | Fix the field named in `details.field`. Text fields, including email and SMS `body`, can't contain line breaks |
 
-Payload helpers throw when you call them, not when you render.
-
 ## The payload is missing
-
-**Error:** `INVALID_PAYLOAD`, with the message
-`QR code payload is invalid: expected a string or a number`
 
 **Cause:** The builder or component received `undefined`, `null`, or another value that is neither a
 string nor a number. Usually the data has not loaded yet, or a JSON field is missing.
 
-**Fix:**
-
-1. Render the QR code only once the payload exists. For data that loads asynchronously, show a
-   placeholder until the request completes.
-2. Check values from JavaScript, JSON, or other untyped sources with the
-   [`isQRCodePayload()` guard](/reference/errors/#payloads-from-untyped-sources). A truthiness check
-   such as `if (payload)` would also drop `0` and the empty string.
-
-In a framework component, wrap the QR code in a conditional that uses the guard. Import
-`isQRCodePayload()` into the component file. In Angular, also assign it to a class field so the
-template can call it.
+**Fix:** Show a placeholder until the payload exists. Check it with the
+[`isQRCodePayload()` guard](/reference/errors/#payloads-from-untyped-sources), which you copy into your
+project. In Angular, also assign it to a class field so the template can call it.
 
 ```tsx
 // React
@@ -156,39 +117,21 @@ return isQRCodePayload(url) ? <QRCodeSVG payload={url} /> : <p>Loading</p>;
 
 ## An option is rejected
 
-**Error:** `INVALID_OPTIONS`, with a message such as
-`QR code mask must be an integer from 0 to 7, received 9`
+**Cause:** An option has a value that isn't accepted. TypeScript catches most of these, but values from
+forms, query strings, or JSON only fail at runtime.
 
-**Cause:** An option has a value that isn't accepted. TypeScript rejects most of these values, but
-values from JavaScript, JSON, or a type assertion only fail at runtime.
-
-**Fix:** Correct the option named in `details.field`, or remove it to use its default. The matrix
-options of a standard QR code accept these values:
-
-| Option                 | Valid values                                                     |
-| ---------------------- | ---------------------------------------------------------------- |
-| `mode`                 | `'auto'`, `'numeric'`, `'alphanumeric'`, `'octet'`, or `'kanji'` |
-| `eci`                  | Boolean                                                          |
-| `errorCorrectionLevel` | `'L'`, `'M'`, `'Q'`, or `'H'`                                    |
-| `version`              | Integer from 1 to 40                                             |
-| `mask`                 | Integer from 0 to 7                                              |
-
-Convert values from forms and query strings first: `'false'` is not a boolean, and `'4'` is not an
-integer. For every other option, see the
-[errors reference](/reference/errors/#invalid_options).
+**Fix:** The error message names the option and the values it accepts. Convert strings first:
+`'false'` is not a boolean, and `'4'` is not an integer.
 
 ## The center image is rejected
 
-**Error:** `INVALID_OPTIONS` with `centerImage` in `details.field`
-
-**Cause:** Usually, the center image comes from a different copy of the package than the renderer.
-Each renderer only recognizes values from its own copy of `svgCenterImage()`, `canvasCenterImage()`,
-or `rasterCenterImage()`. It rejects everything else, such as a plain URL.
+**Cause:** The center image comes from another package, or another copy of the package, than the
+renderer.
 
 **Fix:**
 
-1. Import the factory from the same package as the renderer or component. Framework users import
-   `svgCenterImage` and `canvasCenterImage` from their framework package.
+1. Import the factory from the same package as the renderer or component. With a framework, that is
+   the framework package.
 2. List installed copies with `npm ls @qrcodesdk/core @qrcodesdk/browser` or
    `pnpm why @qrcodesdk/core`. If more than one version appears, install your direct
    `@qrcodesdk/core` or `@qrcodesdk/browser` dependency at the version your framework package uses.
@@ -196,18 +139,10 @@ or `rasterCenterImage()`. It rejects everything else, such as a plain URL.
 3. Pass the original value. Object spread, `JSON.parse(JSON.stringify())`, and `structuredClone()`
    create a new value that renderers don't recognize.
 
-Two copies also break `instanceof QRCodeError`, because each copy defines its own class.
-
 ## The canvas is tainted
 
-**Error:** `RENDER_FAILED` from a PNG, WebP, GIF, or JPEG Image element renderer, with a
-`SecurityError` as `cause`. With the Canvas renderer, your later `toBlob()`, `toDataURL()`, or
-`getImageData()` call throws instead.
-
-The message is `QR code image rendering requires an origin-clean canvas. Use same-origin or
-CORS-enabled center images.`
-
-**Cause:** A cross-origin center image tainted the Canvas.
+**Cause:** A center image from another origin tainted the Canvas, so the browser does not let the
+page read its pixels.
 
 **Fix:** Serve the image from your own origin, or serve it with an `Access-Control-Allow-Origin`
 header and request it with CORS. Set `crossOrigin` before `src`:
@@ -221,22 +156,16 @@ await image.decode();
 
 ## An Image element fails to render
 
-**Error:** `RENDER_FAILED` from a PNG, WebP, GIF, or JPEG Image element renderer, with the message
-`QR code image rendering failed`. `cause` holds the browser's error.
+**Cause:** The browser could not draw or encode the image, for example because it is too large.
 
-**Cause:** The browser could not draw or encode the image for a reason other than a tainted Canvas.
-For example, it ran out of memory or cannot encode an image of that size.
-
-**Fix:** Log `error.cause` to see the browser's error. Reduce `moduleSize` or the payload length for
-large output. The [errors reference](/reference/errors/#render_failed) lists the size limits of each
-browser encoder.
+**Fix:** Log `error.cause` to see the browser's error. For large output, reduce `moduleSize`. The
+[image reference](/reference/renderers/image/#constraints) lists the size limits.
 
 ## The center image fails to load
 
 **Symptom:** `image.decode()` rejects because the image cannot be fetched or decoded.
 
-**Fix:** Render the QR code without the image, tell the user, and offer a retry. The status element
-announces changes to screen readers:
+**Fix:** Render the QR code without the image, tell the user, and offer a retry:
 
 ```html
 <div id="qrcode"></div>
@@ -283,12 +212,6 @@ retry?.addEventListener('click', () => void renderWithLogo());
 void renderWithLogo();
 ```
 
-The same pattern works in framework components:
-
-- Keep a loading, ready, or failed state.
-- Render the QR code without `centerImage` until the image is ready.
-- Show the status next to the QR code.
-
 ## A download does nothing
 
 **Cause:** `download()` and the browser download renderers click a temporary link with a `download`
@@ -309,10 +232,10 @@ attribute. Browsers and embedding apps can block or ignore that click.
 
 ## Terminal text is too large
 
-**Cause:** `QRCodeTextRenderer` uses the same defaults as the graphical renderers: `moduleSize: 5`
-and `quietZone: 4`. A version 1 code then prints `(21 + 2 × 4) × 5 = 145` columns.
+**Cause:** `QRCodeTextRenderer` uses the same default size as the image renderers, five cells per
+module.
 
-**Fix:** Use one character cell per module and a smaller quiet zone, as the CLI does:
+**Fix:** Use one cell per module and a smaller quiet zone:
 
 ```ts
 import {QRCodeTextRenderer, qrcode} from '@qrcodesdk/core';
@@ -321,9 +244,6 @@ const text = qrcode('https://qrcodesdk.dev').render(
   QRCodeTextRenderer({style: {moduleSize: 1, quietZone: 2}}),
 );
 ```
-
-A version 1 code is then 25 columns wide and 13 lines high in the compact layout. If it still wraps,
-shorten the payload or widen the terminal.
 
 ## A terminal QR code does not scan
 
@@ -341,60 +261,25 @@ many scanners reject.
 - **Either way:** keep the quiet zone. With `quietZone: 0`, the terminal background touches the
   code.
 
-See the [terminal text renderer reference](/reference/renderers/text/#return-value) for the output
-of each layout and ANSI mode.
-
 ## `ERR_REQUIRE_ESM` in CommonJS
 
-**Cause:** QRCodeSDK packages are ES modules only. Before Node.js 22.12, `require()` of an ES module
-throws `ERR_REQUIRE_ESM`.
+**Cause:** QRCodeSDK packages are ES modules only, and Node.js before 22.12 cannot `require()` them.
 
-**Fix:** Pick one:
-
-1. Upgrade to Node.js 22.12 or newer, where `require()` loads ES modules.
-2. Load the package with `await import('@qrcodesdk/core')` inside an `async` function.
-3. Convert the file to an ES module, for example by renaming it to `.mjs` or setting
-   `"type": "module"` in `package.json`.
-
-With `module: 'commonjs'`, TypeScript compiles `import()` to `require()`. Set `module` to `node16`
-or `nodenext` to keep the dynamic import. See
+**Fix:** Upgrade Node.js, or load the package with a dynamic `import()`. See
 [Module format](/getting-started/choose-your-setup/#module-format).
 
 ## CLI commands fail
 
-On any failure, `qrc` prints `Error: <message>` to standard error and exits with status `1`.
+| Message or symptom                                  | Fix                                                                          |
+| --------------------------------------------------- | ---------------------------------------------------------------------------- |
+| `Unknown option` for a payload that starts with `-` | End the command with `-- "-42"` after all options, or pass `--payload "-42"` |
+| `Expected at most one payload argument`             | Quote a payload that contains spaces, and move every option in front of `--` |
+| `Missing QR payload` in a pipeline or CI job        | Pass the payload as an argument; `qrc` does not read standard input          |
+| `ENOENT` when writing a file                        | Create the parent directory first, for example with `mkdir -p`               |
+| A tiny PNG, WebP, GIF, or JPEG file                 | Pass `--module-size 8 --quiet-zone 4`; the CLI defaults to `1` and `2`       |
 
-| Message or symptom                                   | Fix                                                                                |
-| ---------------------------------------------------- | ---------------------------------------------------------------------------------- |
-| `Unknown option` for a payload that starts with `-`  | End the command with `-- "-42"` after all options, or pass `--payload "-42"`       |
-| `Expected at most one payload argument`              | Quote a payload that contains spaces, and move every option in front of `--`       |
-| `Missing QR payload` in a pipeline or CI job         | Pass the payload as an argument; `qrc` does not read standard input                |
-| `The QR payload is empty`                            | Check that the shell variable or command that supplies the payload is set          |
-| `ENOENT` when writing a file                         | Create the parent directory first, for example with `mkdir -p`                     |
-| `Unable to infer output format from --output`        | Use a `.svg`, `.png`, `.webp`, `.gif`, `.jpg`, or `.jpeg` path, or pass `--format` |
-| `--<flag> is only supported with <formats> output`   | Remove the flag, or write a format that accepts it                                 |
-| `--layout cannot be combined with --ansi background` | Remove `--layout`; background mode has a fixed layout                              |
-| A tiny PNG, WebP, GIF, or JPEG file                  | Pass `--module-size 8 --quiet-zone 4`; the CLI defaults to `1` and `2`             |
-| `QR code payload is too large`                       | See [The payload does not fit](#the-payload-does-not-fit)                          |
+## Report a problem
 
-See the [CLI automation contract](/packages/cli/#interactive-and-automated-use) for exit statuses and
-file behavior.
-
-## The QR code does not scan
-
-Valid options can still produce a code that scanners can't read. Try these:
-
-- Restore the four-module quiet zone.
-- Increase contrast and module size.
-- Make the center image smaller.
-- Simplify shapes.
-
-See [Scan reliability](/guides/customize/#scan-reliability).
-
-## Next step
-
-If none of these fixes apply, search the [GitHub issues](https://github.com/Dafnik/qrcodesdk/issues).
-Open a new issue with the error code, package versions, and a minimal reproduction.
-
-Use a made-up payload that shows the same error. `details` can contain your original payload, so
-remove passwords, tokens, and personal data before you post it.
+Search the [GitHub issues](https://github.com/Dafnik/qrcodesdk/issues), or open a new one with the error
+code, package versions, and a minimal reproduction. `error.details` can contain your payload, so remove
+passwords and personal data before you post it.

@@ -16,6 +16,25 @@
   --landing-marker: var(--landing-ink);
 }
 
+/*
+ * The sidebar only serves as the mobile menu here, so the layout stays as wide as without one. Both
+ * attributes are needed to win against Starlight's own `[data-has-sidebar]` rules.
+ */
+:root[data-has-hero][data-has-sidebar] {
+  --sl-content-width: 67.5rem;
+}
+
+@media (min-width: 50rem) {
+  :root[data-has-hero][data-has-sidebar] {
+    --sl-content-inline-start: 0rem;
+    --__sidebar-pad: 0rem;
+  }
+
+  :root[data-has-hero] nav.sidebar {
+    display: none;
+  }
+}
+
 /* Hero */
 
 .landing-hero {

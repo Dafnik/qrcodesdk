@@ -8,24 +8,16 @@ related:
   - ./webp.md
   - ./gif.md
   - ./jpeg.md
+  - ../../guides/customize.md
   - ../../guides/center-images.md
   - ../../guides/download-or-save.md
   - ../../guides/server-output.md
 ---
 
-## When to use
+`QRCodePNGRenderer` returns a PNG file as a Node.js `Buffer`. PNG is the most widely supported
+format and the safest choice for email. [WebP](/reference/renderers/webp/) files are smaller.
 
-Use `QRCodePNGRenderer` when Node.js-compatible code needs PNG bytes: for a file, HTTP response,
-attachment, object store, or another binary API.
-
-PNG is the most widely supported raster format. It is also the safer choice for email, where SVG
-support varies between clients.
-
-- For smaller files, use the [WebP Buffer renderer](/reference/renderers/webp/).
-- For destinations that only accept GIF or JPEG, use the [GIF](/reference/renderers/gif/) or
-  [JPEG](/reference/renderers/jpeg/) Buffer renderer.
-
-## Minimal example
+## Example
 
 ```ts
 import {qrcode} from '@qrcodesdk/core';
@@ -34,37 +26,11 @@ import {QRCodePNGRenderer} from '@qrcodesdk/node';
 const png = qrcode('https://qrcodesdk.dev').render(QRCodePNGRenderer());
 ```
 
-## Styled example
-
-```ts
-import {qrcode} from '@qrcodesdk/core';
-import {diagonal, finder} from '@qrcodesdk/core/style';
-import {QRCodePNGRenderer} from '@qrcodesdk/node';
-
-const png = qrcode('https://qrcodesdk.dev').render(
-  QRCodePNGRenderer({
-    style: {
-      moduleSize: 8,
-      modules: diagonal(),
-      finder: finder({ring: diagonal(), color: '#7c3aed'}),
-    },
-  }),
-);
-```
-
-See [Customize appearance](/guides/customize/) for every color, shape, and finder option.
-
 ## Return value
 
-The renderer synchronously returns a Node.js `Buffer` with a complete PNG file:
-
-- Width: `style.moduleSize × (matrix.width + 2 × style.quietZone)` pixels.
-- Height: `style.moduleSize × (matrix.height + 2 × style.quietZone)` pixels.
-- Shaped edges are anti-aliased.
-- RGBA colors keep their alpha.
-
-Output above 8192 × 8192 pixels (67,108,864 pixels) throws `QRCodeError` with code
-`INVALID_OPTIONS` before any pixels are allocated.
+A Node.js `Buffer` with a complete PNG file. The image is
+`style.moduleSize × (matrix.width + 2 × style.quietZone)` pixels wide. The height follows from
+`matrix.height` in the same way.
 
 ## Options
 
@@ -74,17 +40,12 @@ Output above 8192 × 8192 pixels (67,108,864 pixels) throws `QRCodeError` with c
 | `compression.level` | integer `0`–`9`           | `9`             | Sets the PNG DEFLATE compression level           |
 | `centerImage`       | `QRCodeRasterCenterImage` | `undefined`     | Draws a center image from `rasterCenterImage()`  |
 
-- `QRCodePNGRendererOptions` accepts only these keys.
-- `style` and `centerImage` form `QRCodeRasterRendererOptions`, which all four Node.js renderers
-  share.
-- Compression changes encoding effort and file size, never the QR modules. `0` disables DEFLATE
-  compression. `9` requests the highest level.
+A lower compression level encodes faster and gives a larger file.
 
 ## Center image
 
-Create the `centerImage` value with `rasterCenterImage(source, layout?)` from `@qrcodesdk/node`. It
-validates and decodes the PNG bytes once. Reuse one center image for many renders, in PNG, WebP,
-GIF, and JPEG.
+`rasterCenterImage()` decodes the PNG bytes once. One center image works for many renders in every
+format.
 
 ```ts
 import {readFile} from 'node:fs/promises';
@@ -98,35 +59,11 @@ const png = qrcode('https://qrcodesdk.dev')
   .render(QRCodePNGRenderer({centerImage}));
 ```
 
-| Parameter                | Type         | Default  | Effect                                                    |
-| ------------------------ | ------------ | -------- | --------------------------------------------------------- |
-| `source`                 | `Uint8Array` | required | PNG bytes, such as a Node.js `Buffer`                     |
-| `layout.size`            | `number`     | `0.3`    | Square image box as a fraction of the shorter matrix side |
-| `layout.padding`         | `number`     | `1`      | Cleared border around the image, in modules               |
-| `layout.clearBackground` | `boolean`    | `true`   | Removes every module the image or its padding touches     |
-
-The image keeps its aspect ratio, is scaled smoothly, and is composited with alpha. It fits inside the
-configured square without cropping. The cutout follows the fitted image and its padding.
+See [Add a center image](/guides/center-images/) for the layout options.
 
 ## Constraints
 
-- **Compression level.** `compression.level` must be a safe integer from `0` through `9`.
-- **Center image source.** The source must be a `Uint8Array`, such as a Node.js `Buffer`, with valid
-  PNG bytes. Other formats, paths, and URLs are not decoded.
-- **Center image layout.** `size` must be finite, greater than `0`, and at most `1`. `padding` must
-  be finite and non-negative. `rasterCenterImage()` validates both when it is called.
-- **Center image limits.** The PNG may be at most 16 MiB and 16,777,216 pixels.
-- **Center image errors.** `rasterCenterImage()` throws `INVALID_IMAGE_SOURCE` for an invalid source
-  and `INVALID_OPTIONS` for an invalid layout.
-- **Option checks.** TypeScript rejects unknown keys and checks that `centerImage` comes from
-  `rasterCenterImage()`. The renderer does not repeat these checks at runtime.
-- **Option copies.** `QRCodePNGRenderer()` copies option values when it is called.
-  `rasterCenterImage()` decodes the image when it is called, so later changes to the source bytes
-  have no effect.
-
-## Related guides
-
-- [Customize appearance](/guides/customize/) for shared styling and scan reliability.
-- [Add a center image](/guides/center-images/) for reading and sizing a PNG center image.
-- [Download or save](/guides/download-or-save/) for writing the `Buffer` to disk.
-- [Serve a QR code](/guides/server-output/) for `image/png` HTTP responses.
+- The output can have at most 67,108,864 pixels, such as 8192 × 8192. Larger output throws
+  `INVALID_OPTIONS`.
+- The center image must be a PNG file of at most 16 MiB and 16,777,216 pixels. Other files throw
+  `INVALID_IMAGE_SOURCE`.

@@ -10,15 +10,10 @@ related:
   - ./image.md
 ---
 
-## When to use
+The download renderers save a QR code as a file. Call them from a user action, such as a button click,
+because browsers can block other downloads.
 
-Use a download renderer inside a browser user action. The SDK creates and clicks a temporary
-download link for you.
-
-- `QRCodeDownloadSVGRenderer` downloads a scalable SVG file.
-- `QRCodeDownloadImageRenderer` downloads a PNG, WebP, GIF, or JPEG file.
-
-## Minimal example
+## Example
 
 ```ts
 import {QRCodeDownloadSVGRenderer} from '@qrcodesdk/browser';
@@ -47,11 +42,6 @@ qrcode('https://qrcodesdk.dev').render(
 );
 ```
 
-## Return value
-
-Both wrappers return `void`. They start a browser download and do not return the SVG string or
-Image element.
-
 ## Options
 
 | Wrapper                       | `renderer` (required)                                                  | `filename` default | Added extension                    |
@@ -59,32 +49,5 @@ Image element.
 | `QRCodeDownloadSVGRenderer`   | `QRCodeRenderer<string>`, such as `QRCodeSVGRenderer()`                | `'qrcode'`         | `.svg`                             |
 | `QRCodeDownloadImageRenderer` | `QRCodeRenderer<HTMLImageElement>`, such as `QRCodePNGImageRenderer()` | `'qrcode'`         | `.png`, `.webp`, `.gif`, or `.jpg` |
 
-The Image wrapper accepts the PNG, WebP, GIF, and JPEG Image element renderers. It picks the
-extension from the MIME type of the image's data URL. For any other type, it keeps the filename
-unchanged.
-
-### Filenames
-
-- Surrounding whitespace is trimmed.
-- Empty or whitespace-only names become `qrcode`.
-- The extension is appended unless the name already ends with it, compared case-insensitively.
-- A JPEG filename that already ends with `.jpeg` keeps that extension.
-
-## Constraints
-
-- **User action.** Both wrappers need browser DOM download behavior. Call them where the browser
-  allows a programmatic link click.
-- **SVG Blob.** The SVG wrapper creates an `image/svg+xml;charset=utf-8` Blob. It revokes the object
-  URL 40 seconds after the download starts, so browsers that download asynchronously can finish.
-- **No re-encoding.** The Image wrapper downloads the Image element's existing `src` as is.
-- **No checks of the wrapped renderer.** The wrappers do not validate its options, output, or
-  runtime requirements.
-- **Option copies.** Both factories copy their options when they are called. Later changes to the
-  original object do not affect the download.
-
-## Related guides
-
-- [Download or save](/guides/download-or-save/) for choosing a format and for framework component,
-  Canvas, and Node.js workflows.
-- [SVG string renderer](/reference/renderers/svg/) and
-  [Image element renderers](/reference/renderers/image/) for the wrapped options.
+Both renderers return `void`. The image renderer picks the extension from the format of the image. A
+filename that already has the extension is not changed.

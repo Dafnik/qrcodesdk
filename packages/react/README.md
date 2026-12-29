@@ -67,12 +67,8 @@ export function App() {
 }
 ```
 
-- `ariaLabel` names the QR code for screen readers. The link gives everyone another way to reach the
-  destination.
-- Without `accessibility` options, the QR code is decorative and hidden from assistive technology.
-  Leave it unlabeled only when nearby content, such as this link, already explains it.
-- `QRCodePNG`, `QRCodeWebP`, `QRCodeGIF`, `QRCodeJPEG`, and `QRCodeCanvas` take the same `payload`
-  and `options` props. Image components also accept `accessibility.alt`.
+`ariaLabel` names the QR code for screen readers. Without it, they skip the code, so leave it out
+only when nearby content already explains it. The image components take `alt` instead.
 
 ## Version compatibility
 
@@ -82,8 +78,8 @@ export function App() {
 
 ## Components
 
-Each output format has its own component. Your bundle only includes the encoders of the components
-you import.
+Every component takes the same `payload` and `options` props. Your bundle only includes the formats you
+import.
 
 | Component      | Output               | Download support |
 | -------------- | -------------------- | ---------------- |
@@ -103,18 +99,8 @@ you import.
 | `className`, `style`, other `<div>` props | `ComponentPropsWithoutRef<'div'>` | Passed to the wrapper `<div>` that contains the output element. `children` and `dangerouslySetInnerHTML` are not accepted. |
 | `ref`                                     | `Ref<QRCodeDownloadHandle>`       | Receives `download(filename?)`, not the wrapper element. `QRCodeCanvas` does not accept a `ref`.                           |
 
-## Choose an image format
-
-- `QRCodePNG` uses the browser's native PNG encoder.
-- `QRCodeWebP` uses a lossless encoder bundled in the SDK. It also works in Safari and usually
-  produces the smallest file.
-- `QRCodeGIF` is limited to 256 colors and on-or-off transparency. Prefer PNG or WebP for
-  transparent backgrounds and photographic center images.
-- `QRCodeJPEG` is lossy and has no transparency. It blends transparent pixels onto a white matte by
-  default. Its `quality` option ranges from 1 to 100 and defaults to 92. Use it only when a
-  destination requires JPEG.
-
-See [Image element renderers](https://qrcodesdk.dev/reference/renderers/image/) for details.
+Use `QRCodeSVG` unless you need an image file. See
+[Choose a file format](https://qrcodesdk.dev/guides/download-or-save/#choose-a-file-format) for the differences.
 
 ## Live examples
 
@@ -281,49 +267,24 @@ export default function QRCodeDownloadPNGExample() {
 
 ## Center images
 
-For PNG, WebP, GIF, JPEG, and Canvas components:
-
-1. Load and decode a browser image.
-2. Store the options with `centerImage: canvasCenterImage(image)` in state.
-
-`QRCodeSVG` takes `svgCenterImage()` with an embedded data URL instead. See
-[Add a center image](https://qrcodesdk.dev/guides/center-images/#react) for the complete React example.
+Load the image, and store the options with `canvasCenterImage(image)` in state. `QRCodeSVG` takes
+`svgCenterImage()` with a data URL instead. See the [complete example](https://qrcodesdk.dev/guides/center-images/#react).
 
 ## Download files
 
-Every component except `QRCodeCanvas` exposes `download(filename?)`. Get it through a React `ref`.
-The method appends the file extension when needed.
-
-See [Download or save](https://qrcodesdk.dev/guides/download-or-save/#download-from-react) for a complete React example.
-For manual downloads, see [Export a canvas manually](https://qrcodesdk.dev/guides/download-or-save/#export-a-canvas-manually).
+Every component except `QRCodeCanvas` has a `download(filename?)` method on its `ref`. See the
+[example](https://qrcodesdk.dev/guides/download-or-save/#download-from-react).
 
 ## Server-side rendering
 
-- `QRCodeSVG` produces runtime-neutral SVG and renders on the server.
-- `QRCodePNG`, `QRCodeWebP`, `QRCodeGIF`, `QRCodeJPEG`, and `QRCodeCanvas` need browser DOM and
-  Canvas APIs. On the server, they render an empty wrapper and skip downloads. They fill the wrapper
-  after hydration.
+`QRCodeSVG` renders on the server. The image and Canvas components need the DOM, so they render an empty
+wrapper on the server and fill it in the browser.
 
-### Next.js client boundary
+### Next.js
 
-The package entry declares `'use client'`, so Server Components can import its components directly.
-Props that cross this boundary must be serializable.
-
-On the server, every export of a `'use client'` module is a client reference that cannot be called.
-In a Server Component, import the values that can cross the boundary from these entry points instead:
-
-- `@qrcodesdk/react/style` for the shapes `rounded()`, `circle()`, `diagonal()`, and `customShape()`;
-- `@qrcodesdk/react/payload` for the [payload helpers](https://qrcodesdk.dev/reference/payloads/), such as `wifiPayload()`.
-
-To call `qrcode()` in a Server Component, such as to validate a payload,
-[add Core](https://qrcodesdk.dev/getting-started/choose-your-setup/#add-core-to-a-framework-project) and import it from there.
-
-Create these values inside a client component:
-
-- `finder()` and `alignment()` results, which are functions;
-- center images from `svgCenterImage()` and `canvasCenterImage()`;
-- `matrix.segmenter`, including `automaticSegmenter`, which is a function.
-- `matrix.kanji`, the Kanji table, which loses its identity when it is serialized.
+You can use the components directly in a Server Component. Import shapes from
+`@qrcodesdk/react/style` and payload helpers from `@qrcodesdk/react/payload`, because functions from
+`@qrcodesdk/react` cannot be called there:
 
 ```tsx
 import {QRCodeSVG} from '@qrcodesdk/react';
@@ -343,7 +304,8 @@ export default function Page() {
 }
 ```
 
-Client components can import every factory from `@qrcodesdk/react`:
+Create other values in a client component: `finder()` and `alignment()` styles, center images,
+symbols such as `microQR()`, `automaticSegmenter`, and `kanji`.
 
 ```tsx
 'use client';
@@ -357,17 +319,17 @@ export function StyledQRCode() {
 }
 ```
 
-## Shared options
+## Options
 
-The `options` prop groups encoding settings under `matrix`. Renderer settings, such as `style`,
-`accessibility`, and `centerImage`, sit next to it:
+`matrix` holds the [encoding options](https://qrcodesdk.dev/reference/builder/#matrix-options). The options for the
+output, such as [`style`](https://qrcodesdk.dev/guides/customize/), sit next to it:
 
 ```ts
 import {type QRCodeSVGOptions, circle, finder, rounded} from '@qrcodesdk/react';
 
 const options: QRCodeSVGOptions = {
   matrix: {errorCorrectionLevel: 'H'},
-  style: {moduleSize: 8, quietZone: 4, modules: rounded(), finder: finder({center: circle()})},
+  style: {moduleSize: 8, modules: rounded(), finder: finder({center: circle()})},
   accessibility: {ariaLabel: 'Scan to open qrcodesdk.dev'},
 };
 ```
@@ -383,227 +345,31 @@ Each component has its own options type:
 | `QRCodeJPEG`   | `QRCodeJPEGImageOptions` | `quality`, `transparency.matte` |
 | `QRCodeCanvas` | `QRCodeCanvasOptions`    | None                            |
 
-Learn more about each group:
-
-- [Builder and matrix](https://qrcodesdk.dev/reference/builder/) covers the fields inside `matrix`.
-- [Customize appearance](https://qrcodesdk.dev/guides/customize/) covers `style`.
-- [Renderer outputs](https://qrcodesdk.dev/reference/renderers/) covers output-specific options.
-
-Import [payload helpers](https://qrcodesdk.dev/reference/payloads/), such as `wifiPayload()`, from `@qrcodesdk/react`.
-It also exports `qrcode()` and `QRCodeError`, to
-[validate payloads before rendering](https://qrcodesdk.dev/reference/errors/#validate-before-rendering).
-
-### Mixed-mode segmentation
-
-Mixed-mode segmentation is opt-in. Import `automaticSegmenter` from `@qrcodesdk/react` and pass it as
-`matrix.segmenter`. The segmenter is a function, so in Next.js, create these options in a client
-component:
-
-```tsx
-'use client';
-
-import {QRCodeSVG, type QRCodeSVGOptions, automaticSegmenter} from '@qrcodesdk/react';
-
-const options: QRCodeSVGOptions = {matrix: {mode: 'auto', segmenter: automaticSegmenter}};
-
-export function OptimizedQRCode({payload}: {payload: string}) {
-  return <QRCodeSVG payload={payload} options={options} />;
-}
-```
+`@qrcodesdk/react` also exports the [payload helpers](https://qrcodesdk.dev/reference/payloads/), such as
+`wifiPayload()`, and `qrcode()`, to [validate
+payloads](https://qrcodesdk.dev/reference/errors/#validate-before-rendering).
 
 ### Keep options stable
 
-Components compare `options` by value, so an object literal written inline in JSX is fine.
+Components compare plain objects by value, so you can write options inline. Create center images,
+shapes, symbols, and other values from a function outside the component or with `useMemo`.
+Otherwise, the QR code renders again every time.
 
-- Plain objects and arrays inside `options` are compared by value, so a new but equal object does
-  not render the QR code again.
-- Other values are compared by identity: center images, symbols such as `microQR()` and `rMQR()`,
-  the Kanji table, shapes, and functions. A factory called inline returns a new value each time, so
-  the QR code renders again. Create these values once, outside the component or with `useMemo`.
-- Changes to `style`, `accessibility`, or other renderer options draw the QR code again without
-  encoding it again. Only the payload and `matrix` options encode it.
-- Changing a property of the same object takes effect only when the component renders again. Pass a
-  new object instead.
+Pass a new object to change an option, instead of changing a property of the same object.
 
 ## Errors
 
-Components throw `QRCodeError` for invalid payloads and options.
+Components throw [`QRCodeError`](https://qrcodesdk.dev/reference/errors/) for invalid payloads and options. Place an
+error boundary above the component to catch them. Error boundaries do not work during server-side
+rendering, so [validate payloads](https://qrcodesdk.dev/reference/errors/#validate-before-rendering) from users first.
 
-| Component                   | Where it throws                                     |
-| --------------------------- | --------------------------------------------------- |
-| `QRCodeSVG`                 | During rendering                                    |
-| Image and Canvas components | Options during rendering, payloads in a `useEffect` |
-
-To handle them:
-
-- In the browser, place an error boundary above the component. It catches both cases.
-- Error boundaries do not catch errors during server-side rendering. Validate user-controlled
-  payloads before rendering.
-- Wrap downloads called from an event handler in your own `try`/`catch`.
-
-See [Check errors from framework packages](https://qrcodesdk.dev/reference/errors/#check-errors-from-framework-packages).
-
-## Public API
-
-```ts
-import {
-  type QRCodeAlignmentCenterShape,
-  type QRCodeAlignmentOptions,
-  type QRCodeAlignmentRingShape,
-  type QRCodeAlignmentStyle,
-  type QRCodeBaseProps,
-  type QRCodeBuilder,
-  type QRCodeCalendarPayload,
-  QRCodeCanvas,
-  type QRCodeCanvasAccessibilityOptions,
-  type QRCodeCanvasCenterImage,
-  type QRCodeCanvasOptions,
-  type QRCodeCanvasProps,
-  type QRCodeCenterImageLayout,
-  type QRCodeCircleShapeOptions,
-  type QRCodeColor,
-  type QRCodeDataImageURL,
-  type QRCodeDownloadHandle,
-  type QRCodeEmailPayload,
-  type QRCodeEncodingMode,
-  QRCodeError,
-  type QRCodeErrorCode,
-  type QRCodeErrorCorrectionLevel,
-  type QRCodeFinderCenterShape,
-  type QRCodeFinderOptions,
-  type QRCodeFinderRingShape,
-  type QRCodeFinderStyle,
-  QRCodeGIF,
-  type QRCodeGIFImageOptions,
-  type QRCodeGIFProps,
-  type QRCodeGS1DigitalLinkPayload,
-  type QRCodeGeoPayload,
-  type QRCodeImageAccessibilityOptions,
-  QRCodeJPEG,
-  type QRCodeJPEGImageOptions,
-  type QRCodeJPEGProps,
-  type QRCodeKanji,
-  type QRCodeMask,
-  type QRCodeMatrix,
-  type QRCodeMatrixOptions,
-  type QRCodeMicroMask,
-  type QRCodeMicroOptions,
-  type QRCodeMicroVersion,
-  type QRCodeMode,
-  type QRCodeModulePattern,
-  type QRCodeModuleShape,
-  QRCodePNG,
-  type QRCodePNGImageOptions,
-  type QRCodePNGProps,
-  type QRCodePayload,
-  type QRCodePhonePayload,
-  type QRCodeRMQRHeight,
-  type QRCodeRMQROptions,
-  type QRCodeRMQRVersion,
-  type QRCodeRoundedShapeOptions,
-  type QRCodeSMSPayload,
-  QRCodeSVG,
-  type QRCodeSVGAccessibilityOptions,
-  type QRCodeSVGCenterImage,
-  type QRCodeSVGCenterImageLayout,
-  type QRCodeSVGOptions,
-  type QRCodeSVGProps,
-  type QRCodeSegment,
-  type QRCodeSegmenter,
-  type QRCodeSegmenterOptions,
-  type QRCodeShape,
-  type QRCodeShapePath,
-  type QRCodeShapePiece,
-  type QRCodeStandardMatrixOptions,
-  type QRCodeStructuredAppendOptions,
-  type QRCodeStructuredAppendPart,
-  type QRCodeSymbol,
-  type QRCodeSymbolMatrixOptions,
-  type QRCodeVCardAddress,
-  type QRCodeVCardEmail,
-  type QRCodeVCardName,
-  type QRCodeVCardPayload,
-  type QRCodeVCardPhone,
-  type QRCodeVersion,
-  type QRCodeVisualStyle,
-  QRCodeWebP,
-  type QRCodeWebPImageOptions,
-  type QRCodeWebPProps,
-  type QRCodeWiFiEncryption,
-  type QRCodeWiFiPayload,
-  alignment,
-  automaticSegmenter,
-  calendarPayload,
-  canvasCenterImage,
-  circle,
-  customShape,
-  diagonal,
-  emailPayload,
-  finder,
-  geoPayload,
-  gs1DigitalLinkPayload,
-  kanji,
-  microQR,
-  phonePayload,
-  qrcode,
-  rMQR,
-  rounded,
-  smsPayload,
-  structuredAppend,
-  svgCenterImage,
-  vcardPayload,
-  wifiPayload,
-} from '@qrcodesdk/react';
-```
-
-Server Components can also call the exports of these entry points:
-
-```ts
-import {
-  type QRCodeCalendarPayload,
-  type QRCodeEmailPayload,
-  type QRCodeGS1DigitalLinkPayload,
-  type QRCodeGeoPayload,
-  type QRCodePhonePayload,
-  type QRCodeSMSPayload,
-  type QRCodeVCardAddress,
-  type QRCodeVCardEmail,
-  type QRCodeVCardName,
-  type QRCodeVCardPayload,
-  type QRCodeVCardPhone,
-  type QRCodeWiFiEncryption,
-  type QRCodeWiFiPayload,
-  calendarPayload,
-  emailPayload,
-  geoPayload,
-  gs1DigitalLinkPayload,
-  phonePayload,
-  smsPayload,
-  vcardPayload,
-  wifiPayload,
-} from '@qrcodesdk/react/payload';
-import {
-  type QRCodeCircleShapeOptions,
-  type QRCodeModulePattern,
-  type QRCodeModuleShape,
-  type QRCodeRoundedShapeOptions,
-  type QRCodeShape,
-  type QRCodeShapePath,
-  type QRCodeShapePiece,
-  circle,
-  customShape,
-  diagonal,
-  rounded,
-} from '@qrcodesdk/react/style';
-```
+Wrap calls to `download()` in your own `try`/`catch`.
 
 ## Documentation
 
 - [@qrcodesdk/react](https://qrcodesdk.dev/packages/react/)
 - [Customize appearance](https://qrcodesdk.dev/guides/customize/)
-- [Errors](https://qrcodesdk.dev/reference/errors/)
 - [Add a center image](https://qrcodesdk.dev/guides/center-images/)
 - [Download or save a QR code as SVG, PNG, WebP, GIF, or JPEG](https://qrcodesdk.dev/guides/download-or-save/)
-- [SVG string renderer](https://qrcodesdk.dev/reference/renderers/svg/)
-- [Image element renderers](https://qrcodesdk.dev/reference/renderers/image/)
-- [Canvas element renderer](https://qrcodesdk.dev/reference/renderers/canvas/)
+- [Builder and matrix](https://qrcodesdk.dev/reference/builder/)
+- [Errors](https://qrcodesdk.dev/reference/errors/)

@@ -7,6 +7,12 @@ export const onRequest = defineRouteMiddleware(async (context) => {
   const {starlightRoute} = context.locals;
   const {entry} = starlightRoute;
 
+  // Splash pages have no sidebar, and without one Starlight renders no mobile menu. landing.css hides
+  // the sidebar on wide screens.
+  if (entry.data.template === 'splash') {
+    starlightRoute.hasSidebar = true;
+  }
+
   if (!entry.data.related?.length) {
     return;
   }

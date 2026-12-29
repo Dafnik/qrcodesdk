@@ -21,13 +21,9 @@ A QR code is a square grid of dark and light modules:
 - The remaining modules carry the payload, error correction data, and format information.
 
 Change the payload and options below, then select a region or a single module to see its role.
-Both standard and Micro QR codes are supported. [rMQR codes](/guides/rmqr-codes/) are not
-explained here.
+You can also select a Micro QR code.
 
-Turn on **Show encoding trace** to see how the encoder filled the symbol: the segments and their
-bit costs, the terminator and padding, the error correction blocks, the codewords in placement
-order, and the score of every mask. With the trace on, a module's details also name its codeword and
-the part of the bit stream it carries. The trace is part of this page, not a QRCodeSDK API.
+Turn on **Show encoding trace** to see how the encoder filled the symbol and scored every mask.
 
 <QRCodeExplain />
 
@@ -43,8 +39,7 @@ Each square in the grid is a module. The version sets the grid size:
 
 A larger version holds more data. At the same printed size, its modules are smaller.
 
-Scanners also need a light border around the code, the quiet zone. The QR code standard asks for
-four modules. QRCodeSDK renderers default to `quietZone: 4`.
+Scanners also need a light border around the code, the **quiet zone**. It is four modules wide.
 
 ## Function patterns
 
@@ -60,13 +55,6 @@ Function patterns sit in the same place in every symbol of a version, whatever t
 - **Format information** stores the error correction level and the mask, twice, next to the
   finders.
 - **Version information** stores the version number in two more areas, from version 7.
-
-In QRCodeSDK:
-
-- [`QRCodeMatrix.roles`](/reference/custom-renderers/#module-roles) tells you the role of every
-  module.
-- [`finder()` and `alignment()`](/guides/customize/#finder-patterns) restyle the finder and
-  alignment patterns without changing their modules.
 
 ## Encoding the payload
 
@@ -87,13 +75,10 @@ In octet mode, one character can take several bytes. `é` takes 2 UTF-8 bytes, `
 emoji take 4. So one character costs 8 to 32 bits.
 
 Numeric and alphanumeric modes pack text more densely, so the same payload can fit a smaller
-version. Kanji mode does the same for Japanese text, which takes 24 bits per character in UTF-8. It
-needs the opt-in [Kanji table](/reference/builder/#kanji-mode). By default, QRCodeSDK picks one mode for the whole payload. Two options change the bit
-stream:
+version. Kanji mode does the same for Japanese text, which takes 24 bits per character in UTF-8.
 
-- The optional [mixed-mode segmenter](/reference/builder/#optional-mixed-mode-optimization) combines
-  modes when that makes the bit stream shorter.
-- An optional ECI header declares UTF-8, so scanners do not guess the text encoding.
+QRCodeSDK picks one mode for the whole payload by default. It can also
+[combine modes](/reference/builder/#mixed-mode-optimization) when that makes the code smaller.
 
 After the segments, a terminator and padding fill the remaining data capacity:
 
@@ -121,8 +106,6 @@ Character count indicators widen at versions 10 and 27, so the same segments cos
 larger versions. In octet mode, the count is the number of UTF-8 bytes, so `é✅😀` counts 9 bytes,
 although the string has 4 UTF-16 code units.
 
-If you request a `version`, the builder uses it even when a smaller version would hold the payload.
-
 ## Error correction
 
 The data is split into 8-bit codewords. Reed-Solomon error correction codewords are added. They let
@@ -137,14 +120,8 @@ a scanner restore codewords that are damaged, dirty, or covered:
 
 Higher levels leave less room for data, so the same payload may need a larger version.
 
-Larger versions split the codewords into several **blocks** of almost equal length, and each block
-gets its own error correction codewords. Blocks of one more data codeword come last. Version 5 at
-level `Q`, for example, has two blocks of 15 and two blocks of 16 data codewords, each with 18 error
+Larger versions split the codewords into several **blocks**, and each block gets its own error
 correction codewords.
-
-- QRCodeSDK defaults to `M`.
-- Use `H` when a [center image](/guides/center-images/) covers modules.
-- The builder picks the smallest version that fits the payload at the chosen level.
 
 ## Placement and masking
 
@@ -164,37 +141,11 @@ patterns. To avoid them, the encoder masks the data:
 2. It scores each candidate with four penalty rules and keeps the lowest score.
 3. It records the chosen mask in the format information.
 
-When two masks score the same, the encoder keeps the lower mask number. A scanner reads the mask and
-removes it before decoding. QRCodeSDK picks the mask automatically. Pin `mask` only for fixtures or
-compatibility tests.
-
-The mask changes which modules are dark, not how many codewords fit, so it never changes the size of
-the symbol.
+A scanner reads the mask and removes it before decoding.
 
 ## Micro QR codes
 
-[Micro QR codes](/guides/micro-qr-codes/) follow the same steps with a few differences:
-
-- One finder pattern, timing patterns along the top row and left column, and one copy of the format
-  information. The format information stores a symbol number for the version and error correction
-  level, and the mask.
-- One segment, one error correction block, and no interleaving.
-- Mode indicators are 0 to 3 bits long; M1 has none because it only supports numeric mode. The
-  terminator is 3, 5, 7, or 9 zero bits for M1 to M4.
-- M1 and M3 end their data with a 4-bit codeword. Its zero low nibble counts for error correction
-  but is not placed in the matrix.
-- M1 only detects errors and has no error correction level.
-- There are four masks. The encoder counts the dark modules along the right column and the bottom
-  row, excluding the timing patterns. The score is 16 × the smaller count plus the larger count, and
-  the highest score wins.
-
-## Learn more
-
-- [Builder and matrix](/reference/builder/) documents modes, ECI, error correction, versions, and
-  masks as options.
-- [Custom renderers](/reference/custom-renderers/) shows how to draw a matrix with its module roles.
-- [Customize appearance](/guides/customize/) explains which styling keeps a code scannable.
-- [Compare with other libraries](/learn/comparison/) puts these features next to other JavaScript
-  QR code libraries.
+[Micro QR codes](/guides/micro-qr-codes/) follow the same steps, but have only one finder pattern,
+one block, and four masks. The smallest version, M1, detects errors but cannot correct them.
 
 </div>
