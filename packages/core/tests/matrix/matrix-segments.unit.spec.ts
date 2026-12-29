@@ -104,7 +104,7 @@ describe('mixed-mode segmentation', () => {
     expect(optimizeSegments('東京タワー', 1, false, true)).toEqual([
       {mode: MODE_KANJI, payload: kanjiModeValues('東京タワー')},
     ]);
-    expect(optimizeSegments('東京タワー 333m 🗼', 1, true, true)).toEqual([
+    expect(optimizeSegments('東京タワー 333m 🗼', 1, false, true)).toEqual([
       {mode: MODE_KANJI, payload: kanjiModeValues('東京タワー')},
       {mode: MODE_OCTET, payload: encodeUTF8(' 333m 🗼')},
     ]);
@@ -112,6 +112,26 @@ describe('mixed-mode segmentation', () => {
       {mode: MODE_ALPHANUMERIC, payload: 'ABC'},
       {mode: MODE_KANJI, payload: kanjiModeValues('東京')},
       {mode: MODE_NUMERIC, payload: '12345678'},
+    ]);
+  });
+
+  test('never combines octet and Kanji segments with ECI', () => {
+    expect(optimizeSegments('東京タワー 333m 🗼', 1, true, true)).toEqual([
+      {mode: MODE_OCTET, payload: encodeUTF8('東京タワー 333m 🗼')},
+    ]);
+    expect(optimizeSegments('ü12345678東京', 1, true, true)).toEqual([
+      {mode: MODE_OCTET, payload: encodeUTF8('ü')},
+      {mode: MODE_NUMERIC, payload: '12345678'},
+      {mode: MODE_OCTET, payload: encodeUTF8('東京')},
+    ]);
+    expect(optimizeSegments('ABC東京12345678', 1, true, true)).toEqual([
+      {mode: MODE_ALPHANUMERIC, payload: 'ABC'},
+      {mode: MODE_KANJI, payload: kanjiModeValues('東京')},
+      {mode: MODE_NUMERIC, payload: '12345678'},
+    ]);
+    // One octet segment is shorter than alternating Kanji and alphanumeric segments.
+    expect(optimizeSegments('東A京B東C', 1, true, true)).toEqual([
+      {mode: MODE_OCTET, payload: encodeUTF8('東A京B東C')},
     ]);
   });
 
@@ -158,9 +178,10 @@ function bruteForceMinimumBitLength(
   const characters = Array.from(input);
   const cache = new Map<string, number>();
 
-  const visit = (start: number, hasUTF8ECI: boolean): number => {
+  // With ECI, a segmentation has either octet or Kanji segments.
+  const visit = (start: number, hasUTF8ECI: boolean, hasKanji: boolean): number => {
     if (start === characters.length) return 0;
-    const key = `${start}:${Number(hasUTF8ECI)}`;
+    const key = `${start}:${hasUTF8ECI}:${hasKanji}`;
     const cached = cache.get(key);
     if (cached !== undefined) return cached;
 
@@ -168,7 +189,8 @@ function bruteForceMinimumBitLength(
     for (let end = start + 1; end <= characters.length; end++) {
       const text = characters.slice(start, end).join('');
       for (const mode of MODES) {
-        if (mode === MODE_KANJI && !kanjiLookup) continue;
+        if (mode === MODE_KANJI && (!kanjiLookup || (eci && hasUTF8ECI))) continue;
+        if (mode === MODE_OCTET && eci && hasKanji) continue;
         const encoded = validatePayload(mode, text, kanjiLookup);
         if (encoded === undefined) continue;
         const segment = {mode, payload: encoded} satisfies QRCodeEncodedSegment;
@@ -176,7 +198,11 @@ function bruteForceMinimumBitLength(
         const segmentBitLength =
           getSegmentsBitLength(version, [segment], eci) -
           (eci && mode === MODE_OCTET && !introducesUTF8ECI ? ECI_UTF8_BIT_LENGTH : 0);
-        best = Math.min(best, segmentBitLength + visit(end, hasUTF8ECI || mode === MODE_OCTET));
+        best = Math.min(
+          best,
+          segmentBitLength +
+            visit(end, hasUTF8ECI || mode === MODE_OCTET, hasKanji || mode === MODE_KANJI),
+        );
       }
     }
 
@@ -184,7 +210,7 @@ function bruteForceMinimumBitLength(
     return best;
   };
 
-  return visit(0, false);
+  return visit(0, false, false);
 }
 
 function* stringsOfLength(alphabet: readonly string[], length: number): Generator<string> {
