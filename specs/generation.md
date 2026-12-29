@@ -17,6 +17,10 @@ major scanners implement.
 - **Kanji.** Needs the opt-in Shift JIS table. It accepts only characters that decode back unchanged.
 - **Text.** Everything else is encoded as UTF-8. The UTF-8 marker (ECI) is off by default. See
   [ADR 0045](../docs/adr/0045-keep-the-utf-8-marker-opt-in.md).
+- **ECI and Kanji.** A symbol with the ECI has no Kanji segments. The ECI applies until the end of the
+  symbol (ISO/IEC 18004:2015 section 7.4.2.4), so scanners read the Shift JIS bytes after it as UTF-8,
+  and those before it as ISO/IEC 8859-1. The automatic segmenter uses octet or Kanji segments,
+  whichever is shorter, and a custom segmenter that returns both is rejected.
 - **Error correction.** Defaults to `M`. The SDK never raises it on its own, not even for a center
   image.
 

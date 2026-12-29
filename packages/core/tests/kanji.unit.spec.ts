@@ -131,6 +131,35 @@ describe('Kanji mode encoding', () => {
 });
 
 describe('Kanji mode errors', () => {
+  test('rejects octet and Kanji segments together with ECI', () => {
+    const segments = {
+      kanji: {mode: 'kanji', payload: '点茗'},
+      octet: {mode: 'octet', payload: 'ü'},
+      numeric: {mode: 'numeric', payload: '123'},
+    } as const;
+    const build = (...names: (keyof typeof segments)[]) => {
+      const parts = names.map((name) => segments[name]);
+      return qrcode(parts.map(({payload}) => payload).join(''))
+        .segmenter(() => parts)
+        .kanji(kanji)
+        .mask(0);
+    };
+
+    for (const [builder, rejected] of [
+      [build('octet', 'kanji'), segments.kanji],
+      [build('kanji', 'octet'), segments.octet],
+      [build('octet', 'numeric', 'kanji'), segments.kanji],
+    ] as const) {
+      expect(() => builder.eci(true).matrix()).toThrow(
+        expect.objectContaining({code: 'INVALID_PAYLOAD', details: rejected}),
+      );
+      expect(builder.matrix().width).toBe(21);
+    }
+
+    const withoutOctets = build('kanji', 'numeric');
+    expect(withoutOctets.eci(true).matrix()).toEqual(withoutOctets.matrix());
+  });
+
   test('requires the Kanji table', () => {
     expectError(() => qrcode('漢字').mode('kanji').matrix(), 'INVALID_OPTIONS');
     expectError(

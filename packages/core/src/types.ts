@@ -78,7 +78,10 @@ export type QRCodeSegment = {
 export type QRCodeSegmenterOptions = {
   readonly version: QRCodeVersion;
   readonly eci: boolean;
-  /** The Kanji table from the matrix options. Kanji segments are only valid when it is present. */
+  /**
+   * The Kanji table from the matrix options. Kanji segments are only valid when it is present. With
+   * `eci`, they cannot be combined with octet segments.
+   */
   readonly kanji?: QRCodeKanji;
 };
 

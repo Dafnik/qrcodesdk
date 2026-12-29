@@ -81,6 +81,7 @@ when a mode was involved:
 | A concrete `mode` does not accept the payload                                                                 | `payload` and the requested `mode`              |
 | A segmenter returns no array or an empty array                                                                | `payload`, the original payload                 |
 | A segment is empty (one segment may encode an empty payload), has an unknown mode, or splits a surrogate pair | `payload` with the segment text, and its `mode` |
+| A segmenter returns both octet and Kanji segments with `eci: true`                                            | `payload` with the segment text, and its `mode` |
 | A segment's text does not fit its mode                                                                        | `payload` with the segment text, and its `mode` |
 | The segment texts do not join to the original payload                                                         | `payload`, the original payload                 |
 | A `structuredAppend()` symbol gets another payload                                                            | `payload`                                       |

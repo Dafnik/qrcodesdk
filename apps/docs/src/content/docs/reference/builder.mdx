@@ -122,6 +122,8 @@ qrcode('東京タワー 333m').segmenter(automaticSegmenter).kanji(kanji).matrix
 - Without the table, `mode: 'kanji'` and Kanji segments throw `QRCodeError` with code
   `INVALID_OPTIONS`. Auto mode and `automaticSegmenter` then encode Japanese text as UTF-8 octets.
 - Kanji segments never get an ECI header. Scanners decode them as Shift JIS.
+- With `eci: true`, a symbol contains octet or Kanji segments, but not both. See
+  [ECI and UTF-8](#eci-and-utf-8).
 - `.kanji()` or `.options({kanji: undefined})` removes the table.
 
 Framework components take the table as `options.matrix.kanji`. The Angular, React, Solid, Svelte, and Vue
@@ -143,6 +145,7 @@ present only when the matrix options contain the Kanji table. It returns a non-e
 - The segment texts concatenate to the original payload.
 - No segment is empty, unless a single segment encodes an empty payload.
 - No boundary splits a surrogate pair.
+- With `eci: true`, the array does not combine octet and Kanji segments.
 
 Core validates each segment, UTF-8 encodes octet segments, converts Kanji segments with the Kanji
 table, and packs numeric and alphanumeric segments in their QR modes. Kanji segments require the
@@ -203,6 +206,10 @@ Octet payload bytes are always UTF-8.
 - Symbols without octet segments get no ECI header, so the setting changes nothing for them. In a
   [structured append sequence](/guides/structured-append/), every code gets the header if any part of
   the payload has octets.
+- Scanners misread Kanji segments in a symbol with an ECI header, both before and after it.
+  `automaticSegmenter` therefore uses octet or Kanji segments, whichever is shorter, but not both.
+  This can need a larger version than `eci: false`. A custom segmenter that returns both throws
+  `QRCodeError` with code `INVALID_PAYLOAD`.
 
 ### Error correction
 
