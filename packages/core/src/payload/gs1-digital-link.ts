@@ -58,8 +58,8 @@ function gtinValue(value: string): string {
 
 function qualifier(field: string, identifier: string, value: string | undefined): string {
   if (value === undefined) return '';
-  // GS1 AI encodable character set 82. `%-?` includes the digits.
-  if (typeof value !== 'string' || !/^[!"%-?A-Z_a-z]{1,20}$/.test(value)) {
+  // GS1 AI encodable character set 82.
+  if (typeof value !== 'string' || !/^[\w!"%&'()*+,./:;<=>?-]{1,20}$/.test(value)) {
     throwInvalidPayload(field, value, 'expected 1 to 20 characters from GS1 character set 82');
   }
   // URL parsers remove these path segments, even when they are percent-encoded.
