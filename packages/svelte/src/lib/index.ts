@@ -86,6 +86,11 @@ export type {
 } from '@qrcodesdk/core/micro';
 export {rMQR} from '@qrcodesdk/core/rmqr';
 export type {QRCodeRMQRHeight, QRCodeRMQROptions, QRCodeRMQRVersion} from '@qrcodesdk/core/rmqr';
+export {structuredAppend} from '@qrcodesdk/core/structured-append';
+export type {
+  QRCodeStructuredAppendOptions,
+  QRCodeStructuredAppendPart,
+} from '@qrcodesdk/core/structured-append';
 export type {
   QRCodeAlignmentCenterShape,
   QRCodeAlignmentOptions,

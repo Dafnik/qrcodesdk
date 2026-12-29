@@ -10,12 +10,14 @@ export function createQRCodeCodewords({
   errorCorrectionLevel,
   version,
   eci,
+  header,
 }: QRCodeResolvedMatrixOptions): QRCodeCodewords {
   const dataCodewords = encode(
     version,
     segments,
     getNumberOfAvailableBitsForData(version, errorCorrectionLevel) >> 3,
     eci,
+    header,
   );
   return augmentECCs(
     dataCodewords,

@@ -107,8 +107,8 @@ receive reports on their next run. No speed baseline or speed report is updated 
 ## Speed report
 
 `src/speed/workloads/` holds the workload groups. They cover matrix generation per version, each
-encoder stage, every mode and the segmenter, Micro QR and rMQR, the payload helpers, styler setup
-and drawing, the SVG and text renderers, the Node.js raster renderers and encoders, Canvas and the
+encoder stage, every mode and the segmenter, Micro QR and rMQR, structured append, the payload
+helpers, styler setup and drawing, the SVG and text renderers, the Node.js raster renderers and encoders, Canvas and the
 image renderers in the browser, and the docs explanation with its encoding trace.
 
 - Vite bundles each group, so the measured code is what an app runs. Node.js bundles are not

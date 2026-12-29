@@ -550,6 +550,7 @@ describe('package exports', () => {
       'automaticSegmenter',
       'microQR',
       'rMQR',
+      'structuredAppend',
       'calendarPayload',
       'gs1DigitalLinkPayload',
       'vcardPayload',

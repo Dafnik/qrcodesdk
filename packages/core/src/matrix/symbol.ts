@@ -5,11 +5,7 @@ import type {QRCodeMatrixGenerator} from './types';
 export function resolveSymbolGenerator(symbol: unknown): QRCodeMatrixGenerator | undefined {
   if (symbol === undefined) return undefined;
   if (typeof symbol !== 'function') {
-    throwInvalid(
-      'symbol',
-      'a symbol from microQR() in @qrcodesdk/core/micro or rMQR() in @qrcodesdk/core/rmqr',
-      symbol,
-    );
+    throwInvalid('symbol', 'a symbol such as microQR() from @qrcodesdk/core/micro', symbol);
   }
   return symbol as QRCodeMatrixGenerator;
 }

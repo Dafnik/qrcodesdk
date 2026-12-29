@@ -55,8 +55,9 @@ import {QRCodeError, type QRCodeErrorCode, QR_CODE_ERROR_CODES} from '@qrcodesdk
 
 The payload cannot be encoded as configured.
 
-**Thrown by:** `.matrix()` and `.render()` when they generate the matrix, and
-[payload helpers](/reference/payloads/) such as `wifiPayload()` when you call them.
+**Thrown by:** `.matrix()` and `.render()` when they generate the matrix;
+[`structuredAppend()`](/guides/structured-append/) and [payload helpers](/reference/payloads/) such
+as `wifiPayload()` when you call them.
 
 **Common causes:**
 
@@ -65,6 +66,7 @@ The payload cannot be encoded as configured.
 - The text contains an unpaired UTF-16 surrogate, such as half of an emoji that was cut off.
 - A concrete `mode` does not accept the payload, such as `mode: 'numeric'` with letters.
 - A custom segmenter returns invalid segments. See the table below.
+- A `structuredAppend()` symbol gets another payload than its own part.
 - A payload helper rejects one of its fields. Helper errors include `details.field`, `details.value`,
   and `details.reason`. Nested fields use paths such as `addresses[0].postalCode`.
 
@@ -81,6 +83,7 @@ when a mode was involved:
 | A segment is empty (one segment may encode an empty payload), has an unknown mode, or splits a surrogate pair | `payload` with the segment text, and its `mode` |
 | A segment's text does not fit its mode                                                                        | `payload` with the segment text, and its `mode` |
 | The segment texts do not join to the original payload                                                         | `payload`, the original payload                 |
+| A `structuredAppend()` symbol gets another payload                                                            | `payload`                                       |
 
 Read `details.mode` as optional. A segment with a missing or unknown mode reports that value, which
 can be `undefined`.
@@ -121,10 +124,11 @@ export function isQRCodePayload(value: unknown): value is string | number {
 The encoded payload does not fit any version at the chosen error correction level, or does not fit
 the pinned `version`.
 
-**Thrown by:** `.matrix()` and `.render()` when they generate the matrix.
+**Thrown by:** `.matrix()` and `.render()` when they generate the matrix, and `structuredAppend()` when
+you call it.
 
 Text longer than 7,089 characters, the most that any QR code holds, is rejected before it is
-segmented or encoded.
+segmented or encoded. `structuredAppend()` accepts more, because it splits the text.
 
 **Details:** `details.version` when a version is pinned; otherwise usually `{}`.
 
@@ -134,6 +138,7 @@ segmented or encoded.
 - Lower the error correction level.
 - Enable mixed-mode segmentation.
 - Shorten the payload.
+- [Split the payload across several codes](/guides/structured-append/).
 
 See [Version and mask](/reference/builder/#version-and-mask).
 
@@ -141,9 +146,9 @@ See [Version and mask](/reference/builder/#version-and-mask).
 
 An option has a value that is not accepted.
 
-**Thrown by:** renderer, shape, pattern, center-image, `microQR()`, and `rMQR()` factories when you
-call them. `.matrix()` and `.render()` throw it for matrix options when they generate the matrix, and
-`.render()` for `dimensions`.
+**Thrown by:** renderer, shape, pattern, center-image, `microQR()`, `rMQR()`, and
+`structuredAppend()` factories when you call them. `.matrix()` and `.render()` throw it for matrix
+options when they generate the matrix, and `.render()` for `dimensions`.
 
 The builder checks matrix options at runtime, so invalid values from JavaScript, JSON, or a type
 assertion throw too. `undefined` leaves an option unset, and so does `null` for
@@ -152,41 +157,44 @@ assertion throw too. `undefined` leaves an option unset, and so does `null` for
 **Details:** `details.field` names the option and `details.value` holds the rejected value. Built-in
 factories and renderers report these fields:
 
-| `details.field`                                       | Thrown by                                                         | Accepted values                                                                                        |
-| ----------------------------------------------------- | ----------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
-| `style.moduleSize`                                    | Every built-in renderer factory                                   | A positive safe integer                                                                                |
-| `style.quietZone`                                     | Every built-in renderer factory                                   | A non-negative safe integer                                                                            |
-| `style.foreground`, `style.background`                | SVG, Canvas, Image element, and Node.js raster renderer factories | `#RRGGBB` or `#RRGGBBAA`                                                                               |
-| `ansi.foreground`, `ansi.background`                  | `QRCodeTextRenderer()`                                            | `#RRGGBB` or `#RRGGBBAA`                                                                               |
-| `accessibility.ariaLabel`, `accessibility.title`      | `QRCodeSVGRenderer()`                                             | Characters that XML allows; no control characters other than tab, line feed, and carriage return       |
-| `quality`                                             | `QRCodeJPEGRenderer()`, `QRCodeJPEGImageRenderer()`               | An integer from 1 to 100                                                                               |
-| `transparency.matte`                                  | `QRCodeJPEGRenderer()`, `QRCodeJPEGImageRenderer()`               | An opaque `#RRGGBB` or `#RRGGBBFF` color                                                               |
-| `transparency.threshold`                              | `QRCodeGIFRenderer()`, `QRCodeGIFImageRenderer()`                 | An integer from 0 to 256                                                                               |
-| `compression.level`                                   | `QRCodePNGRenderer()` from `@qrcodesdk/node`                      | An integer from 0 to 9                                                                                 |
-| `centerImage`                                         | SVG, Canvas, Image element, and Node.js raster renderer factories | The value returned by the center-image factory of the same package copy                                |
-| `centerImage.size`                                    | `svgCenterImage()`, `canvasCenterImage()`, `rasterCenterImage()`  | A finite number greater than 0 and at most 1                                                           |
-| `centerImage.padding`                                 | `svgCenterImage()`, `canvasCenterImage()`, `rasterCenterImage()`  | A finite number of at least 0                                                                          |
-| `centerImage.aspectRatio`                             | `svgCenterImage()`                                                | A positive finite number                                                                               |
-| `circle.size`                                         | `circle()`                                                        | A number from 0.001 to 1                                                                               |
-| `rounded.radius`                                      | `rounded()`                                                       | A number from 0 to 1                                                                                   |
-| `diagonal.radius`                                     | `diagonal()`                                                      | A number from 0 to 1                                                                                   |
-| `customShape.<piece>`, such as `customShape.module`   | `customShape()`                                                   | Closed relative path data with `m`, `l`, `h`, `v`, `c`, `a`, and `z` that stays within the piece's box |
-| `finder.color`, `alignment.color`                     | `finder()`, `alignment()`                                         | `#RRGGBB` or `#RRGGBBAA`                                                                               |
-| `mode`                                                | `.matrix()` or `.render()`                                        | `'auto'`, `'numeric'`, `'alphanumeric'`, `'octet'`, or `'kanji'`                                       |
-| `eci`                                                 | `.matrix()` or `.render()`                                        | A boolean                                                                                              |
-| `errorCorrectionLevel`                                | `.matrix()` or `.render()`                                        | `'L'`, `'M'`, `'Q'`, or `'H'`                                                                          |
-| `version`                                             | `.matrix()` or `.render()`                                        | An integer from 1 to 40                                                                                |
-| `mask`                                                | `.matrix()` or `.render()`                                        | An integer from 0 to 7                                                                                 |
-| `symbol`                                              | `.matrix()` or `.render()`                                        | A symbol from `microQR()` or `rMQR()`                                                                  |
-| `segmenter`                                           | `.matrix()` or `.render()`                                        | A function                                                                                             |
-| `kanji`                                               | `.matrix()`, `.render()`, or `automaticSegmenter`                 | The `kanji` export of `@qrcodesdk/core/kanji`. Required by the `kanji` mode and Kanji segments         |
-| `microQR.version`, `microQR.mask`, `microQR.fallback` | `microQR()`                                                       | `'M1'` to `'M4'`, an integer from 0 to 3, and a boolean                                                |
-| `version`, `mask`, `eci`, `segmenter`                 | `.matrix()` or `.render()` with a `microQR()` symbol              | Unset. `eci` can also be `false`                                                                       |
-| `errorCorrectionLevel`                                | `.matrix()` or `.render()` with a `microQR()` symbol              | `L` or `M`, or `Q` for M4. A pinned M1 accepts `L` or `M`. With `fallback: true`, any level            |
-| `rMQR.version`                                        | `rMQR()`                                                          | A version from `'R7x43'` to `'R17x139'`, or a height from `'R7'` to `'R17'`                            |
-| `version`, `mask`, `eci`, `segmenter`                 | `.matrix()` or `.render()` with an `rMQR()` symbol                | Unset. `eci` can also be `false`                                                                       |
-| `errorCorrectionLevel`                                | `.matrix()` or `.render()` with an `rMQR()` symbol                | `M` or `H`                                                                                             |
-| `dimensions`                                          | `.render()` with any built-in renderer                            | See below                                                                                              |
+| `details.field`                                                                | Thrown by                                                                    | Accepted values                                                                                        |
+| ------------------------------------------------------------------------------ | ---------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| `style.moduleSize`                                                             | Every built-in renderer factory                                              | A positive safe integer                                                                                |
+| `style.quietZone`                                                              | Every built-in renderer factory                                              | A non-negative safe integer                                                                            |
+| `style.foreground`, `style.background`                                         | SVG, Canvas, Image element, and Node.js raster renderer factories            | `#RRGGBB` or `#RRGGBBAA`                                                                               |
+| `ansi.foreground`, `ansi.background`                                           | `QRCodeTextRenderer()`                                                       | `#RRGGBB` or `#RRGGBBAA`                                                                               |
+| `accessibility.ariaLabel`, `accessibility.title`                               | `QRCodeSVGRenderer()`                                                        | Characters that XML allows; no control characters other than tab, line feed, and carriage return       |
+| `quality`                                                                      | `QRCodeJPEGRenderer()`, `QRCodeJPEGImageRenderer()`                          | An integer from 1 to 100                                                                               |
+| `transparency.matte`                                                           | `QRCodeJPEGRenderer()`, `QRCodeJPEGImageRenderer()`                          | An opaque `#RRGGBB` or `#RRGGBBFF` color                                                               |
+| `transparency.threshold`                                                       | `QRCodeGIFRenderer()`, `QRCodeGIFImageRenderer()`                            | An integer from 0 to 256                                                                               |
+| `compression.level`                                                            | `QRCodePNGRenderer()` from `@qrcodesdk/node`                                 | An integer from 0 to 9                                                                                 |
+| `centerImage`                                                                  | SVG, Canvas, Image element, and Node.js raster renderer factories            | The value returned by the center-image factory of the same package copy                                |
+| `centerImage.size`                                                             | `svgCenterImage()`, `canvasCenterImage()`, `rasterCenterImage()`             | A finite number greater than 0 and at most 1                                                           |
+| `centerImage.padding`                                                          | `svgCenterImage()`, `canvasCenterImage()`, `rasterCenterImage()`             | A finite number of at least 0                                                                          |
+| `centerImage.aspectRatio`                                                      | `svgCenterImage()`                                                           | A positive finite number                                                                               |
+| `circle.size`                                                                  | `circle()`                                                                   | A number from 0.001 to 1                                                                               |
+| `rounded.radius`                                                               | `rounded()`                                                                  | A number from 0 to 1                                                                                   |
+| `diagonal.radius`                                                              | `diagonal()`                                                                 | A number from 0 to 1                                                                                   |
+| `customShape.<piece>`, such as `customShape.module`                            | `customShape()`                                                              | Closed relative path data with `m`, `l`, `h`, `v`, `c`, `a`, and `z` that stays within the piece's box |
+| `finder.color`, `alignment.color`                                              | `finder()`, `alignment()`                                                    | `#RRGGBB` or `#RRGGBBAA`                                                                               |
+| `mode`                                                                         | `.matrix()` or `.render()`                                                   | `'auto'`, `'numeric'`, `'alphanumeric'`, `'octet'`, or `'kanji'`                                       |
+| `eci`                                                                          | `.matrix()` or `.render()`                                                   | A boolean                                                                                              |
+| `errorCorrectionLevel`                                                         | `.matrix()` or `.render()`                                                   | `'L'`, `'M'`, `'Q'`, or `'H'`                                                                          |
+| `version`                                                                      | `.matrix()` or `.render()`                                                   | An integer from 1 to 40                                                                                |
+| `mask`                                                                         | `.matrix()` or `.render()`                                                   | An integer from 0 to 7                                                                                 |
+| `symbol`                                                                       | `.matrix()` or `.render()`                                                   | A symbol from `microQR()`, `rMQR()`, or `structuredAppend()`                                           |
+| `segmenter`                                                                    | `.matrix()` or `.render()`                                                   | A function                                                                                             |
+| `kanji`                                                                        | `.matrix()`, `.render()`, or `automaticSegmenter`                            | The `kanji` export of `@qrcodesdk/core/kanji`. Required by the `kanji` mode and Kanji segments         |
+| `microQR.version`, `microQR.mask`, `microQR.fallback`                          | `microQR()`                                                                  | `'M1'` to `'M4'`, an integer from 0 to 3, and a boolean                                                |
+| `version`, `mask`, `eci`, `segmenter`                                          | `.matrix()` or `.render()` with a `microQR()` symbol                         | Unset. `eci` can also be `false`                                                                       |
+| `errorCorrectionLevel`                                                         | `.matrix()` or `.render()` with a `microQR()` symbol                         | `L` or `M`, or `Q` for M4. A pinned M1 accepts `L` or `M`. With `fallback: true`, any level            |
+| `rMQR.version`                                                                 | `rMQR()`                                                                     | A version from `'R7x43'` to `'R17x139'`, or a height from `'R7'` to `'R17'`                            |
+| `version`, `mask`, `eci`, `segmenter`                                          | `.matrix()` or `.render()` with an `rMQR()` symbol                           | Unset. `eci` can also be `false`                                                                       |
+| `errorCorrectionLevel`                                                         | `.matrix()` or `.render()` with an `rMQR()` symbol                           | `M` or `H`                                                                                             |
+| `symbol`                                                                       | `structuredAppend()`                                                         | Unset                                                                                                  |
+| `structuredAppend.symbols`                                                     | `structuredAppend()`                                                         | An integer from 2 to 16 without `version`, or unset with `version`                                     |
+| `version`, `mask`, `eci`, `segmenter`, `kanji`, `mode`, `errorCorrectionLevel` | `structuredAppend()`, or `.matrix()` and `.render()` with one of its symbols | In `structuredAppend()`, the values listed above. With a symbol, unset or the value of the sequence    |
+| `dimensions`                                                                   | `.render()` with any built-in renderer                                       | See below                                                                                              |
 
 `dimensions` is the output width or height: `moduleSize × (matrix width + 2 × quietZone)`, and the
 same with the matrix height.

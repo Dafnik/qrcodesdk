@@ -6,7 +6,7 @@ size for every user to help the few who bypass the types.
 
 ## Exception: input of the builder and the payload helpers
 
-The builder checks its payload and matrix options, including the options of `microQR()` and `rMQR()`,
+The builder checks its payload and matrix options, including the options of `microQR()`, `rMQR()`, and `structuredAppend()`,
 and the payload helpers check their fields, although the types cover them. Without these checks, a
 wrong value often gives a wrong QR code instead of an error:
 
