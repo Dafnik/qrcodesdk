@@ -12,7 +12,11 @@ import {type QRCodeKanjiLookup, resolveKanjiLookup, throwMissingKanji} from './k
 import {isEncodingMode} from './mode';
 import {assertPayload} from './payload';
 import {encodeSingleSegment, getSegmentsBitLength} from './segments';
-import type {QRCodeErrorCorrectionLevelValue, QRCodeResolvedMatrixOptions} from './types';
+import type {
+  QRCodeEncodedSegment,
+  QRCodeErrorCorrectionLevelValue,
+  QRCodeResolvedMatrixOptions,
+} from './types';
 
 export function resolveQRCodeMatrixOptions(
   payload: QRCodePayload,
@@ -90,7 +94,9 @@ export function createSegments(
   if (!Array.isArray(segments) || segments.length === 0) throw invalidPayload({payload});
   const value = String(payload);
   let text = '';
-  const encoded = segments.map((segment: unknown) => {
+  const encoded: QRCodeEncodedSegment[] = [];
+  // `for...of` visits holes, which `map` would skip.
+  for (const segment of segments as unknown[]) {
     const {mode, payload: segmentText} = (segment ?? {}) as Partial<QRCodeSegment>;
     if (
       typeof segmentText !== 'string' ||
@@ -104,8 +110,8 @@ export function createSegments(
     }
     if (mode === 'kanji' && !kanjiLookup) throwMissingKanji();
     text += segmentText;
-    return encodeSingleSegment(segmentText, mode, kanjiLookup);
-  });
+    encoded.push(encodeSingleSegment(segmentText, mode, kanjiLookup));
+  }
   if (text !== value) throw invalidPayload({payload});
   return encoded;
 }

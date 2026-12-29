@@ -1,6 +1,6 @@
 import {describe, expect, test, vi} from 'vite-plus/test';
 
-import {type QRCodeSegmenter, qrcode} from '../../src';
+import {type QRCodeSegment, type QRCodeSegmenter, qrcode} from '../../src';
 import {resolveQRCodeMatrixOptions} from '../../src/matrix/resolve-matrix-options';
 import {automaticSegmenter} from '../../src/segmenter';
 
@@ -110,6 +110,19 @@ describe('optional segmentation', () => {
       );
     },
   );
+
+  test('rejects a segmenter result with a hole', () => {
+    const hole: QRCodeSegment[] = [];
+    hole.length = 1;
+    const segment: QRCodeSegment[] = [{mode: 'octet', payload: 'AB'}];
+    for (const segments of [hole, hole.concat(segment), segment.concat(hole)]) {
+      expect(() =>
+        qrcode('AB')
+          .segmenter(() => segments)
+          .matrix(),
+      ).toThrow(expect.objectContaining({code: 'INVALID_PAYLOAD'}));
+    }
+  });
 
   test('rejects segments that split a surrogate pair', () => {
     const payload = 'A🚀B';
