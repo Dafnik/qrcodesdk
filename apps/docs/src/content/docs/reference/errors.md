@@ -55,8 +55,9 @@ import {QRCodeError, type QRCodeErrorCode, QR_CODE_ERROR_CODES} from '@qrcodesdk
 
 The payload cannot be encoded as configured.
 
-**Thrown by:** `.matrix()` and `.render()` when they generate the matrix, and
-[payload helpers](/reference/payloads/) such as `wifiPayload()` when you call them.
+**Thrown by:** `.matrix()` and `.render()` when they generate the matrix;
+[`structuredAppend()`](/guides/structured-append/) and [payload helpers](/reference/payloads/) such
+as `wifiPayload()` when you call them.
 
 **Common causes:**
 
@@ -146,8 +147,8 @@ See [Version and mask](/reference/builder/#version-and-mask).
 An option has a value that is not accepted.
 
 **Thrown by:** renderer, shape, pattern, center-image, `microQR()`, `rMQR()`, and
-`structuredAppend()` factories when you call them. `.matrix()` and `.render()` throw it for matrix options when they generate the matrix, and
-`.render()` for `dimensions`.
+`structuredAppend()` factories when you call them. `.matrix()` and `.render()` throw it for matrix
+options when they generate the matrix, and `.render()` for `dimensions`.
 
 The builder checks matrix options at runtime, so invalid values from JavaScript, JSON, or a type
 assertion throw too. `undefined` leaves an option unset, and so does `null` for
@@ -190,6 +191,7 @@ factories and renderers report these fields:
 | `rMQR.version`                                                                 | `rMQR()`                                                                     | A version from `'R7x43'` to `'R17x139'`, or a height from `'R7'` to `'R17'`                            |
 | `version`, `mask`, `eci`, `segmenter`                                          | `.matrix()` or `.render()` with an `rMQR()` symbol                           | Unset. `eci` can also be `false`                                                                       |
 | `errorCorrectionLevel`                                                         | `.matrix()` or `.render()` with an `rMQR()` symbol                           | `M` or `H`                                                                                             |
+| `symbol`                                                                       | `structuredAppend()`                                                         | Unset                                                                                                  |
 | `structuredAppend.symbols`                                                     | `structuredAppend()`                                                         | An integer from 2 to 16 without `version`, or unset with `version`                                     |
 | `version`, `mask`, `eci`, `segmenter`, `kanji`, `mode`, `errorCorrectionLevel` | `structuredAppend()`, or `.matrix()` and `.render()` with one of its symbols | In `structuredAppend()`, the values listed above. With a symbol, unset or the value of the sequence    |
 | `dimensions`                                                                   | `.render()` with any built-in renderer                                       | See below                                                                                              |

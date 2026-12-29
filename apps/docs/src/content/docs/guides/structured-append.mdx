@@ -15,8 +15,7 @@ stores its position, the number of codes, and a parity byte that is the same in 
 Use it when one code would be too large to print or scan, or when the payload does not fit one code.
 
 :::caution[The scanning application has to join the parts]
-Do not rely on phone cameras for this. We found no documentation from Apple or Google that says
-their camera apps or scanning libraries join structured append codes.
+Do not rely on phone cameras to join the codes. Test every scanner you want to support.
 
 ZXing-C++ returns every code separately, with its position, the number of codes, and the parity. Use
 structured append only when you control the scanning application. Otherwise, publish the content and
@@ -132,12 +131,15 @@ export function addScan(scan: Scan): string | undefined {
   }
   scanned.set(scan.sequenceIndex, scan.text);
   if (scanned.size < scan.sequenceSize) return undefined;
-  return Array.from({length: scan.sequenceSize}, (_, index) => scanned.get(index)).join('');
+  const text = Array.from({length: scan.sequenceSize}, (_, index) => scanned.get(index)).join('');
+  scanned.clear();
+  return text;
 }
 ```
 
-The parity is only one byte, so two different payloads can share it. When it matters, put your own
-identifier or checksum in the payload.
+The parity is only one byte, so two different payloads can share it, and this example would then mix
+their codes. If people can scan several sequences, start each one with a user action, and put your
+own checksum in the payload to detect a mix.
 
 ## Not supported
 

@@ -285,6 +285,7 @@ describe('structuredAppend() validation', () => {
     [{symbols: 4, version: 10}, 'structuredAppend.symbols'],
     [{version: 0}, 'version'],
     [{version: 41}, 'version'],
+    [{symbols: 2, symbol: microQR()}, 'symbol'],
     [{symbols: 2, mask: 8}, 'mask'],
     [{symbols: 2, eci: 1}, 'eci'],
     [{symbols: 2, errorCorrectionLevel: 'X'}, 'errorCorrectionLevel'],

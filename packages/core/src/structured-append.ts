@@ -83,6 +83,8 @@ export function structuredAppend(
       symbols,
     );
   }
+  // Otherwise a Micro QR or rMQR symbol would silently give standard QR codes.
+  if (options.symbol !== undefined) throwInvalid('symbol', 'unset', options.symbol);
   const usesSegmenter = segmenter !== undefined && mode === 'auto';
   // An empty payload checks the options without calling the segmenter.
   const {errorCorrectionLevel, eci, mask} = resolveQRCodeMatrixOptions('', {

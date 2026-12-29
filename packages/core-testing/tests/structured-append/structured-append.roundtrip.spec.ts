@@ -57,7 +57,7 @@ const MODES = {
 } as const;
 const textOf = (alphabet: string, length: number) => {
   const characters = [...alphabet];
-  return Array.from({length}, (_, index) => characters[(index * 7) % characters.length]).join('');
+  return Array.from({length}, (_, index) => characters[(index * 11) % characters.length]).join('');
 };
 
 describe('structured append roundtrips', () => {
