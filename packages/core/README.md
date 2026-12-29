@@ -204,6 +204,7 @@ import {
 import {
   type QRCodeCalendarPayload,
   type QRCodeEmailPayload,
+  type QRCodeGS1DigitalLinkPayload,
   type QRCodeGeoPayload,
   type QRCodePhonePayload,
   type QRCodeSMSPayload,
@@ -217,6 +218,7 @@ import {
   calendarPayload,
   emailPayload,
   geoPayload,
+  gs1DigitalLinkPayload,
   phonePayload,
   smsPayload,
   vcardPayload,

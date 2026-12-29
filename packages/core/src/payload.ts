@@ -1,6 +1,7 @@
 export {type QRCodeCalendarPayload, calendarPayload} from './payload/calendar';
 export {type QRCodeEmailPayload, emailPayload} from './payload/email';
 export {type QRCodeGeoPayload, geoPayload} from './payload/geo';
+export {type QRCodeGS1DigitalLinkPayload, gs1DigitalLinkPayload} from './payload/gs1-digital-link';
 export {type QRCodePhonePayload, phonePayload} from './payload/phone';
 export {type QRCodeSMSPayload, smsPayload} from './payload/sms';
 export {

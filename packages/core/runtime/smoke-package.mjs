@@ -84,6 +84,7 @@ for (const exportName of [
   'vcardPayload',
   'emailPayload',
   'geoPayload',
+  'gs1DigitalLinkPayload',
   'phonePayload',
   'smsPayload',
   'wifiPayload',
@@ -192,3 +193,15 @@ assert(calendar.includes('DTSTART:20261201T090000Z\r\n'), 'Expected UTC calendar
 assert(core.qrcode(contact).matrix().width > 0, 'Expected the contact to encode');
 assert(core.qrcode(calendar).matrix().width > 0, 'Expected the event to encode');
 logSuccess('installed contact and calendar serializers produce encodable strings');
+
+const product = payload.gs1DigitalLinkPayload({
+  gtin: '9506000134352',
+  batch: 'ABC123',
+  expiry: '2027-12-31',
+});
+assert(
+  product === 'https://id.gs1.org/01/09506000134352/10/ABC123?17=271231',
+  'Expected a GS1 Digital Link URI',
+);
+assert(core.qrcode(product).matrix().width > 0, 'Expected the GS1 Digital Link to encode');
+logSuccess('installed GS1 Digital Link serializer produces an encodable URL');

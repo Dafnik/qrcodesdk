@@ -10,6 +10,16 @@ in `@qrcodesdk/core/payload`, not builder methods, so the builder does not grow 
 Add a helper only for an open format with a stable specification, or a documented convention that
 major scanners implement.
 
+`gs1DigitalLinkPayload()` writes a GS1 Digital Link: a web URL in an ordinary QR code. This is not the
+GS1 QR Code, which marks GS1 element strings with FNC1 and is
+[out of scope](./product.md#scope). The helper covers trade items (GTIN) only and:
+
+- writes the uncompressed form, which GS1 requires in QR codes;
+- rejects what the GS1 standards do not allow, including a wrong check digit;
+- rejects `.` and `..` as values, because URL parsers drop them from a path;
+- does not check the century of a date. GS1 readers derive it from the year of the scan, and the
+  output of Core must not depend on the clock.
+
 ## Encoding
 
 - **Mode.** `auto` encodes the whole payload in the one mode that fits best. Splitting it into mixed

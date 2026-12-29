@@ -34,8 +34,8 @@ QRCodeBuilder.create('https://qrcodesdk.dev', {errorCorrectionLevel: 'H'});
 
 - `QRCodeBuilder.create(payload, options?)` equals `qrcode(payload)` plus matrix options in one call.
   Without arguments, it equals `qrcode()`.
-- Typed [payload helpers](/reference/payloads/) turn email, phone, SMS, geographic, and Wi-Fi values
-  into a payload string.
+- Typed [payload helpers](/reference/payloads/) turn email, phone, SMS, geographic, Wi-Fi, and GS1
+  Digital Link values into a payload string.
 
 :::note[Payloads that have not loaded yet]
 A payload that is neither a string nor a number, such as `undefined`, throws `INVALID_PAYLOAD` when
@@ -51,7 +51,8 @@ alphanumeric, UTF-8 octet, and opt-in [Kanji](#kanji-mode) payloads, with option
 segmentation. It targets payloads in a single symbol and does not support:
 
 - structured append, which splits one payload across several symbols;
-- GS1 data;
+- the FNC1-based GS1 QR Code, which contains GS1 element strings. For product data in a URL, use
+  [GS1 Digital Link](/reference/payloads/#gs1-digital-link);
 - raw binary segments. Octet segments always contain the UTF-8 bytes of a string.
 
 If your scanner or industry standard requires one of these, use a library that implements it.

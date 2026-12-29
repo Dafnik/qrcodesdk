@@ -551,6 +551,7 @@ describe('package exports', () => {
       'microQR',
       'rMQR',
       'calendarPayload',
+      'gs1DigitalLinkPayload',
       'vcardPayload',
     ] as const) {
       expect(typeof api[name]).toBe('function');

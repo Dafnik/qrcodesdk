@@ -20,7 +20,8 @@ or text that follows a recognized payload format.
 
 **Common application payload**:
 Text or a safe integer intended for one QR code symbol, including URLs and supported payload-format
-output. Raw binary segments, structured append, and GS1 data are outside this category.
+output. Raw binary segments, structured append, and GS1 element strings are outside this
+category.
 
 **Kanji mode**:
 The QR encoding mode that packs double-byte Shift JIS characters into 13 bits each. It is opt-in:
@@ -38,6 +39,12 @@ _Avoid_: Any commonly seen QR content
 A typed serializer that turns fields from a supported payload format into a payload. It does not
 generate or configure the QR code symbol.
 _Avoid_: Builder preset, QR code helper
+
+**GS1 Digital Link**:
+A web URL that contains GS1 product data, such as a GTIN, batch, and expiration date, and goes into an
+ordinary QR code. GS1 also calls the result a "QR Code powered by GS1". The GS1 QR Code is a different
+format, which QRCodeSDK does not support: it marks GS1 element strings with the FNC1 character.
+_Avoid_: GS1 QR code, GS1 data
 
 **Renderer**:
 A function that converts a valid QR code matrix produced by QRCodeSDK into an output value. A custom

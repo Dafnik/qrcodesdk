@@ -22,6 +22,7 @@ import * as payload from '../src/payload';
 import type {
   QRCodeCalendarPayload,
   QRCodeEmailPayload,
+  QRCodeGS1DigitalLinkPayload,
   QRCodeGeoPayload,
   QRCodePhonePayload,
   QRCodeSMSPayload,
@@ -140,6 +141,7 @@ describe('public API', () => {
         'vcardPayload',
         'emailPayload',
         'geoPayload',
+        'gs1DigitalLinkPayload',
         'phonePayload',
         'smsPayload',
         'wifiPayload',
@@ -157,6 +159,8 @@ describe('public API', () => {
     expectTypeOf<QRCodePhonePayload>().toHaveProperty('number');
     expectTypeOf<QRCodeSMSPayload>().toHaveProperty('recipients');
     expectTypeOf<QRCodeGeoPayload>().toHaveProperty('latitude');
+    expectTypeOf<QRCodeGS1DigitalLinkPayload>().toHaveProperty('gtin');
+    expectTypeOf(payload.gs1DigitalLinkPayload).returns.toEqualTypeOf<string>();
     expectTypeOf<QRCodeWiFiEncryption>().toEqualTypeOf<'WPA' | 'WEP' | 'nopass'>();
     expectTypeOf<QRCodeWiFiPayload>().toHaveProperty('ssid');
   });

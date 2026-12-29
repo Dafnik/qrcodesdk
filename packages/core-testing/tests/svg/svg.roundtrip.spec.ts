@@ -1,7 +1,7 @@
 import {describe, expect, test} from 'vite-plus/test';
 
 import {QRCodeSVGRenderer, qrcode, svgCenterImage} from '@qrcodesdk/core';
-import {calendarPayload, vcardPayload} from '@qrcodesdk/core/payload';
+import {calendarPayload, gs1DigitalLinkPayload, vcardPayload} from '@qrcodesdk/core/payload';
 import {automaticSegmenter} from '@qrcodesdk/core/segmenter';
 
 import {fixtureImageDataURL, fixtureMatrixOptions} from '../../src';
@@ -114,6 +114,23 @@ describe('SVG QR roundtrips', () => {
       ),
     ).resolves.toBe(fixture.payload);
   });
+});
+
+test('decodes a GS1 Digital Link', async () => {
+  const payload = gs1DigitalLinkPayload({
+    gtin: '09506000134352',
+    variant: '2A',
+    batch: 'A/1%"(b)*',
+    serial: "x'!&+=?_-.",
+    bestBefore: '2027-11-30',
+    expiry: '2027-12-31',
+    domain: 'https://example.com/products',
+  });
+  await expect(
+    decodeSvgQRCode(
+      qrcode(payload).render(QRCodeSVGRenderer({style: {moduleSize: 4, quietZone: 4}})),
+    ),
+  ).resolves.toBe(payload);
 });
 
 describe('contact and calendar transport fidelity', () => {
