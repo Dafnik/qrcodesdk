@@ -2,7 +2,7 @@ import {throwInvalidPayload} from './error';
 
 /** Validates a `YYYY-MM-DD` date and returns it as `YYYYMMDD`. */
 export function dateValue(field: string, value: string, original: string = value): string {
-  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
+  const match = typeof value === 'string' && /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
   if (!match) throwInvalidPayload(field, original, 'expected YYYY-MM-DD');
   const year = Number(match[1]);
   const month = Number(match[2]);

@@ -15,7 +15,8 @@ GS1 QR Code, which marks GS1 element strings with FNC1 and is
 [out of scope](./product.md#scope). The helper covers trade items (GTIN) only and:
 
 - writes the uncompressed form, which GS1 requires in QR codes;
-- rejects what the GS1 standards do not allow, including a wrong check digit;
+- rejects a wrong check digit and characters or lengths that GS1 does not allow. It cannot check
+  how a GTIN may be used, such as a variant only on products sold at retail;
 - rejects `.` and `..` as values, because URL parsers drop them from a path;
 - does not check the century of a date. GS1 readers derive it from the year of the scan, and the
   output of Core must not depend on the clock.

@@ -8,7 +8,7 @@ export type QRCodeGS1DigitalLinkPayload = {
    * assigned to you or your customer.
    */
   gtin: string;
-  /** Consumer product variant, AI (22): 1 to 20 characters. */
+  /** Consumer product variant, AI (22): 1 to 20 characters. Only for products sold at retail. */
   variant?: string;
   /** Batch or lot number, AI (10): 1 to 20 characters. */
   batch?: string;
@@ -79,13 +79,21 @@ function dateAttribute(field: string, identifier: string, value: string | undefi
 }
 
 function domainValue(value: string): string {
+  // Checked before anything else can put the password of `https://user:password@host` in an error.
+  if (typeof value === 'string' && /^[^:]*:[/\\]*[^/\\?#]*@/.test(value)) {
+    throwInvalidPayload('domain', '[REDACTED]', 'a user name or password is not allowed');
+  }
   const url = urlValue('domain', value);
-  // Leaves only a host, an optional port, and RFC 3986 path segments.
-  if (!/^https?:\/\/[^/?#@]+(\/([\w.~!$&'()*+,;=:@-]|%[\dA-F]{2})*)*$/i.test(url)) {
+  // The host, port, and path that RFC 3986 and the GS1 grammar allow. URL parsers accept more.
+  if (
+    !/^https?:\/\/(\[[\dA-F:.]+\]|[\w.~!$&'()*+,;=-]+)(:\d+)?(\/([\w.~!$&'()*+,;=:@-]|%[\dA-F]{2})*)*$/i.test(
+      url,
+    )
+  ) {
     throwInvalidPayload(
       'domain',
       value,
-      'expected a URL without a user name, a query, or a fragment',
+      'expected a valid host and path without a query or a fragment',
     );
   }
   return url.replace(/\/$/, '');

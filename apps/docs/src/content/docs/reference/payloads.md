@@ -172,7 +172,7 @@ gs1DigitalLinkPayload({gtin: '09506000134352', batch: 'ABC123', expiry: '2027-12
 | Field        | Type     | Required | Meaning                                                                             |
 | ------------ | -------- | -------- | ----------------------------------------------------------------------------------- |
 | `gtin`       | `string` | Yes      | GTIN with its check digit: 8, 12, 13, or 14 digits, padded to 14 with leading zeros |
-| `variant`    | `string` | No       | Consumer product variant, AI (22)                                                   |
+| `variant`    | `string` | No       | Consumer product variant, AI (22), only for products sold at retail                 |
 | `batch`      | `string` | No       | Batch or lot number, AI (10)                                                        |
 | `serial`     | `string` | No       | Serial number, AI (21)                                                              |
 | `expiry`     | `string` | No       | Expiration date as `YYYY-MM-DD`, AI (17)                                            |
@@ -180,7 +180,8 @@ gs1DigitalLinkPayload({gtin: '09506000134352', batch: 'ABC123', expiry: '2027-12
 | `domain`     | `string` | No       | Absolute HTTP(S) URL before the product data. Defaults to `https://id.gs1.org`      |
 
 - **Use a real GTIN that is assigned to your product.** The helper checks only the check digit. The
-  GTINs in these examples are for documentation.
+  GTINs in these examples are for documentation. A product sold at retail has a GTIN-8, GTIN-12, or
+  GTIN-13. A GTIN-14 is for groupings, such as a case.
 - `variant`, `batch`, and `serial` accept 1 to 20 ASCII letters, digits, and
   `! " % & ' ( ) * + , - . / : ; < = > ? _`. Spaces are not allowed, and neither are the values `.` and
   `..`, which URL parsers remove from a path.
@@ -387,7 +388,8 @@ Invalid values throw `QRCodeError` with code `INVALID_PAYLOAD` when you call the
 `details` contain:
 
 - `field`: the rejected field, including nested paths such as `addresses[0].postalCode`;
-- `value`: the rejected value. A rejected Wi-Fi password is replaced with `'[REDACTED]'`;
+- `value`: the rejected value. A rejected Wi-Fi password, and a `domain` with a user name, is replaced
+  with `'[REDACTED]'`;
 - `reason`: why it was rejected.
 
 See the [errors reference](/reference/errors/#invalid_payload).

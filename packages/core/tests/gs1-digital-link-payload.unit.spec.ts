@@ -179,7 +179,15 @@ describe('GS1 Digital Link payloads', () => {
   });
 
   test.each(['expiry', 'bestBefore'] as const)('validates %s', (field) => {
-    for (const value of ['', '271231', '2027-12-31T00:00:00Z', '31-12-2027', null]) {
+    for (const value of [
+      '',
+      '271231',
+      '2027-12-31T00:00:00Z',
+      '31-12-2027',
+      null,
+      ['2027-12-31'],
+      Symbol('2027-12-31'),
+    ]) {
       expectInvalid({[field]: value}, field, /YYYY-MM-DD/);
     }
     for (const value of ['2027-02-29', '2027-13-01', '2027-12-00', '0000-01-01']) {
@@ -188,18 +196,47 @@ describe('GS1 Digital Link payloads', () => {
   });
 
   test('validates the domain', () => {
-    for (const domain of ['', 'example.com', 'ftp://example.com', 'https://example .com', null]) {
+    for (const domain of [
+      '',
+      'example.com',
+      'ftp://example.com',
+      'https://example .com',
+      null,
+      Symbol('url'),
+    ]) {
       expectInvalid({domain}, 'domain', /./);
     }
     for (const domain of [
       'https://example.com?a=b',
       'https://example.com/?',
       'https://example.com/path#part',
-      'https://user:pass@example.com',
       'https://example.com/100%',
       'https://example.com/[a]',
+      'https://exa{mple}.org',
+      'https://example".org',
     ]) {
-      expectInvalid({domain}, 'domain', /user name, a query, or a fragment/);
+      expectInvalid({domain}, 'domain', /valid host and path/);
+    }
+  });
+
+  test.each([
+    'https://user:secret@example.com',
+    'https:user:secret@example.com',
+    'https:\\\\user:secret@example.com',
+    ' https://user:secret@example.com',
+    'https://user:secret@example .com',
+    'ftp://user:secret@example.com',
+    'user:secret@example.com',
+  ])('rejects %s without its password', (domain) => {
+    expect.assertions(2);
+    try {
+      gs1DigitalLinkPayload({gtin: GTIN, domain});
+    } catch (error) {
+      expect(error).toMatchObject({
+        code: 'INVALID_PAYLOAD',
+        details: {field: 'domain', value: '[REDACTED]'},
+      });
+      expect(JSON.stringify(error) + String(error)).not.toContain('secret');
     }
   });
 });
