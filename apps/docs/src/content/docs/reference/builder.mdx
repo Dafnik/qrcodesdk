@@ -200,7 +200,9 @@ Octet payload bytes are always UTF-8.
 - `eci: true` adds ECI assignment 26 once, right before the first octet segment. Scanners get an
   explicit UTF-8 declaration. It costs 12 bits.
 - `eci: false` leaves scanners to guess the encoding of non-ASCII text.
-- Symbols without octet segments get no ECI header, so the setting changes nothing for them.
+- Symbols without octet segments get no ECI header, so the setting changes nothing for them. In a
+  [structured append sequence](/guides/structured-append/), every code gets the header if any part of
+  the payload has octets.
 
 ### Error correction
 
@@ -253,8 +255,9 @@ const {width, height} = qrcode('12345')
   .matrix(); // 43 × 7
 ```
 
-`structuredAppend()` from `@qrcodesdk/core/structured-append` also returns symbols: one for every code
-of a [sequence of standard QR codes](/guides/structured-append/).
+`structuredAppend()` from `@qrcodesdk/core/structured-append` returns the parts of a
+[sequence of standard QR codes](/guides/structured-append/). Use the `payload` and the `matrix` options
+of a part together: `matrix` holds the symbol and the error correction level of the sequence.
 
 `QRCodeMatrixOptions` is the union of `QRCodeStandardMatrixOptions` and
 `QRCodeSymbolMatrixOptions`. Use `QRCodeStandardMatrixOptions` when you derive types, such as with

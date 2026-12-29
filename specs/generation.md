@@ -41,13 +41,15 @@ A new matrix option would cost every application more.
   know how large a code may be. All codes have the same version.
 - The options that affect the split belong to `structuredAppend()`. A symbol rejects another payload
   and conflicting matrix options, because the codes would no longer belong together.
-- A payload is segmented and encoded once and then divided. A character is never split, so every code
-  decodes on its own.
+- The whole payload is segmented and encoded, and then divided. This runs again only when the version
+  search reaches a version with other segment header lengths (10 and 27). A character is never split,
+  so every code decodes on its own.
 - The result is always a valid sequence. A payload that needs one code gives a plain QR code, and one
   with fewer characters than requested codes gives one code per character.
 - The header comes first, then the ECI, which every code repeats. The parity covers the encoded data
   bytes, with Shift JIS bytes for Kanji (ISO/IEC 18004:2015 sections 7.4.2.4 and 8).
 - An ECI and Kanji segments are never combined: the ECI would also apply to the Shift JIS bytes.
+  With `eci`, the segmenter therefore gets no Kanji table.
 - Decoders return the codes separately. The application that scans them joins the texts.
 
 ## Builder and matrix
