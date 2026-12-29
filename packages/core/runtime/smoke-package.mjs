@@ -6,6 +6,7 @@ import {microQR} from '@qrcodesdk/core/micro';
 import * as payload from '@qrcodesdk/core/payload';
 import {rMQR} from '@qrcodesdk/core/rmqr';
 import {automaticSegmenter} from '@qrcodesdk/core/segmenter';
+import {structuredAppend} from '@qrcodesdk/core/structured-append';
 import * as style from '@qrcodesdk/core/style';
 import * as svgApi from '@qrcodesdk/core/svg';
 import * as textApi from '@qrcodesdk/core/text';
@@ -177,6 +178,20 @@ for (const [name, symbol, symbolPayload, width, height, checksum] of [
   assert(matrixChecksum(symbolMatrix) === checksum, `Expected ${name} matrix checksum ${checksum}`);
   logSuccess(`${name} entry creates the expected ${width}×${height} matrix and checksum`);
 }
+
+// The checksums belong to the segno reference sequence in packages/core/tests.
+const sequence = structuredAppend('0741852963', {symbols: 3, mask: 0});
+assert(
+  sequence.map((part) => part.payload).join() === '0741,852,963',
+  'Expected the payload to be split into three parts',
+);
+assert(
+  sequence
+    .map((part) => matrixChecksum(core.qrcode(part.payload).options(part.matrix).matrix()))
+    .join() === '198567767,1148141877,4187479769',
+  'Expected the structured append checksums',
+);
+logSuccess('structured append entry creates the expected sequence of three codes');
 
 const contact = payload.vcardPayload({formattedName: 'Zoë 日本語', note: 'First\nSecond'});
 const calendar = payload.calendarPayload({

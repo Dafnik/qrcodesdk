@@ -15,6 +15,7 @@ export const DOCUMENTATION_SIDEBAR = [
       {label: 'Add a center image', slug: 'guides/center-images'},
       {label: 'Generate Micro QR codes', slug: 'guides/micro-qr-codes'},
       {label: 'Generate rMQR codes', slug: 'guides/rmqr-codes'},
+      {label: 'Split a payload across codes', slug: 'guides/structured-append'},
       {label: 'Render QR codes in the browser', slug: 'guides/browser-usage'},
       {label: 'Download or save', slug: 'guides/download-or-save'},
       {label: 'Serve a QR code', slug: 'guides/server-output'},

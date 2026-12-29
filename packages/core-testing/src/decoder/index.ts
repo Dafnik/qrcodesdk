@@ -9,7 +9,18 @@ import {largestQRCode} from './largest-qrcode';
  * tests import `@repo/core-testing/decoder/node`, and browser tests call `prepareZXingModule()` with
  * the URL of `zxing-wasm/reader/zxing_reader.wasm`.
  */
-export type QRCodeScan = Pick<ReadResult, 'text' | 'version' | 'ecLevel' | 'isMirrored' | 'format'>;
+export type QRCodeScan = Pick<
+  ReadResult,
+  | 'text'
+  | 'version'
+  | 'ecLevel'
+  | 'isMirrored'
+  | 'format'
+  | 'hasECI'
+  | 'sequenceIndex'
+  | 'sequenceSize'
+  | 'sequenceId'
+>;
 
 /** ZXing's `QRCode` format includes every QR symbology, so standard scans ask for Model 2. */
 export type QRCodeScanFormat = 'QRCodeModel2' | 'MicroQRCode' | 'RMQRCode';
@@ -38,8 +49,19 @@ export async function decodeQRCode(
   if (!result) {
     throw new Error(`Unable to decode ${format} rendered to ${width}x${height} pixels`);
   }
-  const {text, version, ecLevel, isMirrored} = result;
-  return {text, version, ecLevel, isMirrored, format: result.format};
+  const {text, version, ecLevel, isMirrored, hasECI} = result;
+  const {sequenceIndex, sequenceSize, sequenceId} = result;
+  return {
+    text,
+    version,
+    ecLevel,
+    isMirrored,
+    format: result.format,
+    hasECI,
+    sequenceIndex,
+    sequenceSize,
+    sequenceId,
+  };
 }
 
 /** Scans RGBA pixels for one Micro QR code and throws when none is found. */

@@ -48,9 +48,9 @@ the matrix is generated. See
 QRCodeSDK generates QR Code Model 2 symbols, Micro QR symbols with `microQR()`, and rectangular
 Micro QR (rMQR) symbols with `rMQR()`; see [Symbol type](#symbol-type). It supports numeric,
 alphanumeric, UTF-8 octet, and opt-in [Kanji](#kanji-mode) payloads, with optional mixed-mode
-segmentation. It targets payloads in a single symbol and does not support:
+segmentation. `structuredAppend()` splits one payload
+[across several standard symbols](/guides/structured-append/). QRCodeSDK does not support:
 
-- structured append, which splits one payload across several symbols;
 - GS1 data;
 - raw binary segments. Octet segments always contain the UTF-8 bytes of a string.
 
@@ -252,6 +252,9 @@ const {width, height} = qrcode('12345')
   .symbol(rMQR({version: 'R7'}))
   .matrix(); // 43 × 7
 ```
+
+`structuredAppend()` from `@qrcodesdk/core/structured-append` also returns symbols: one for every code
+of a [sequence of standard QR codes](/guides/structured-append/).
 
 `QRCodeMatrixOptions` is the union of `QRCodeStandardMatrixOptions` and
 `QRCodeSymbolMatrixOptions`. Use `QRCodeStandardMatrixOptions` when you derive types, such as with

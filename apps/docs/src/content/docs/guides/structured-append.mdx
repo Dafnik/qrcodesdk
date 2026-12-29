@@ -1,0 +1,144 @@
+---
+title: Split a payload across QR codes
+description: Split one payload across 2 to 16 linked QR codes with structured append, and join the parts in the scanning application.
+docType: guide
+
+related:
+  - ../reference/builder.mdx
+  - ../reference/errors.md
+  - ./rmqr-codes.mdx
+  - ./customize.md
+---
+
+Structured append (ISO/IEC 18004) splits one payload across 2 to 16 standard QR codes. Every code
+stores its position, the number of codes, and a parity byte that is the same in the whole sequence.
+Use it when one code would be too large to print or scan, or when the payload does not fit one code.
+
+:::caution[The scanning application has to join the parts]
+Do not rely on phone cameras for this. We found no documentation from Apple or Google that says
+their camera apps or scanning libraries join structured append codes.
+
+ZXing-C++ returns every code separately, with its position, the number of codes, and the parity. Use
+structured append only when you control the scanning application. Otherwise, publish the content and
+put its URL in one QR code.
+:::
+
+## Create the codes
+
+Import `structuredAppend()` from `@qrcodesdk/core/structured-append`. Every part has the `payload` and
+the `matrix` options of one code:
+
+```ts
+import {QRCodeSVGRenderer, qrcode} from '@qrcodesdk/core';
+import {structuredAppend} from '@qrcodesdk/core/structured-append';
+
+const parts = structuredAppend('A long text that goes into four QR codes.', {symbols: 4});
+
+const svgs = parts.map((part) =>
+  qrcode(part.payload).options(part.matrix).render(QRCodeSVGRenderer()),
+);
+```
+
+Show the codes in order and with a label, such as "2 of 4", so people can scan all of them. Keep the
+quiet zone around every code.
+
+Applications that never import `structuredAppend()` do not bundle it.
+
+## Choose the number of codes or their size
+
+Pass either `symbols` or `version`, not both. All codes of a sequence have the same version.
+
+| Option    | Value            | Effect                                                           |
+| --------- | ---------------- | ---------------------------------------------------------------- |
+| `symbols` | integer `2`–`16` | Sets the number of codes and uses the smallest version that fits |
+| `version` | integer `1`–`40` | Sets the version and uses as few codes as possible, at most 16   |
+
+- Every code gets the same share of the characters if the version allows it. No character is split,
+  so every code can be decoded on its own.
+- With `version`, a payload that fits one code gives one part, which is a plain QR code.
+- With `symbols`, a payload with fewer characters than codes gives one code per character. An empty
+  payload or a single character gives one plain QR code.
+- A sequence of 16 version 40 codes at level `L` holds up to 113,328 digits or 47,216 bytes. A
+  larger payload throws `QRCodeError` with code `PAYLOAD_TOO_LARGE`.
+
+So use `parts.length`, not the requested number, in labels.
+
+## Set matrix options
+
+Pass `errorCorrectionLevel`, `mode`, `segmenter`, `kanji`, `eci`, and `mask` to `structuredAppend()`,
+because they decide how the payload is split. They work as
+[in the builder](/reference/builder/#matrix-options), with these differences:
+
+- `mode: 'auto'` selects one mode for the whole payload. Use `automaticSegmenter` to mix modes.
+- With `eci: true`, every code of a payload with octets declares UTF-8, and the segmenter gets no
+  Kanji table. Scanners would otherwise read Kanji segments as UTF-8.
+
+A part only accepts its own payload and options. Changing the payload throws `INVALID_PAYLOAD`, and
+setting another value for a matrix option throws `INVALID_OPTIONS`.
+
+## Use it in components
+
+Framework packages re-export `structuredAppend()`. `structuredAppend()` returns new symbols on each
+call, and a new symbol makes a component encode its QR code again. In React and React Native, create
+the parts outside the component or with `useMemo`:
+
+```tsx
+import {useMemo} from 'react';
+
+import {QRCodeSVG, structuredAppend} from '@qrcodesdk/react';
+
+export function Sequence({text}: {text: string}) {
+  const parts = useMemo(() => structuredAppend(text, {symbols: 4}), [text]);
+
+  return parts.map((part, index) => (
+    <figure key={index}>
+      <QRCodeSVG payload={part.payload} options={{matrix: part.matrix}} />
+      <figcaption>
+        {index + 1} of {parts.length}
+      </figcaption>
+    </figure>
+  ));
+}
+```
+
+In Next.js, do this in a client component, because a symbol cannot be passed from a Server Component.
+In the other frameworks, use a `computed()` in Angular and Vue, `createMemo()` in Solid, and
+`$derived` in Svelte, instead of a call in the template.
+
+## Join the parts
+
+Your scanning application collects the codes, checks that they belong together, and joins the texts.
+With the ZXing-C++ port `zxing-wasm`, every result has these fields:
+
+| Field           | Value                                         |
+| --------------- | --------------------------------------------- |
+| `sequenceIndex` | Position of the code, starting at 0           |
+| `sequenceSize`  | Number of codes, or `-1` for a plain QR code  |
+| `sequenceId`    | Parity byte of the whole payload, as a string |
+
+```ts
+type Scan = {text: string; sequenceIndex: number; sequenceSize: number; sequenceId: string};
+
+const scanned = new Map<number, string>();
+let sequence = '';
+
+/** Returns the whole text after the last missing code. */
+export function addScan(scan: Scan): string | undefined {
+  if (scan.sequenceSize < 0) return scan.text;
+  const id = `${scan.sequenceId}/${scan.sequenceSize}`;
+  if (id !== sequence) {
+    scanned.clear();
+    sequence = id;
+  }
+  scanned.set(scan.sequenceIndex, scan.text);
+  if (scanned.size < scan.sequenceSize) return undefined;
+  return Array.from({length: scan.sequenceSize}, (_, index) => scanned.get(index)).join('');
+}
+```
+
+The parity is only one byte, so two different payloads can share it. When it matters, put your own
+identifier or checksum in the payload.
+
+## Not supported
+
+Micro QR and rMQR codes have no structured append. GS1 data (FNC1) is not supported either.

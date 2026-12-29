@@ -11,6 +11,7 @@ export default defineConfig({
       micro: 'src/micro.ts',
       rmqr: 'src/rmqr.ts',
       segmenter: 'src/segmenter.ts',
+      'structured-append': 'src/structured-append.ts',
       kanji: 'src/kanji.ts',
       svg: 'src/svg.ts',
       style: 'src/style/index.ts',

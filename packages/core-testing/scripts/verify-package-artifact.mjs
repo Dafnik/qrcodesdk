@@ -247,6 +247,33 @@ test(
   },
 );
 
+test(
+  'core publishes structured append independently of default generation',
+  onlyFor('@qrcodesdk/core'),
+  async () => {
+    const root = await importExport('.');
+    const {structuredAppend} = await importExport('./structured-append');
+    assert.equal(root.structuredAppend, undefined);
+    const parts = structuredAppend('structured append', {symbols: 2});
+    assert.deepEqual(
+      parts.map((part) => part.payload),
+      ['structure', 'd append'],
+    );
+    for (const part of parts) {
+      assert.equal(root.qrcode(part.payload).options(part.matrix).matrix().width, 21);
+    }
+
+    const loaded = await collectImportGraph(
+      ['.', './matrix', './micro', './rmqr', './svg', './style'].map(exportFile),
+    );
+    assert.equal(
+      loaded.has(exportFile('./structured-append')),
+      false,
+      'other entries must not load structured append',
+    );
+  },
+);
+
 test('alternative symbols work across copies of core', onlyFor('@qrcodesdk/core'), async (t) => {
   const directory = await mkdtemp(path.join(tmpdir(), 'qrcodesdk-core-copy-'));
   t.after(() => rm(directory, {recursive: true, force: true}));
@@ -255,6 +282,7 @@ test('alternative symbols work across copies of core', onlyFor('@qrcodesdk/core'
   const {qrcode} = await importExport('./matrix');
   const {microQR} = await importExport('./micro', directory);
   const {rMQR} = await importExport('./rmqr', directory);
+  const {structuredAppend} = await importExport('./structured-append', directory);
 
   const micro = qrcode('123')
     .options({symbol: microQR({version: 'M2'})})
@@ -264,6 +292,9 @@ test('alternative symbols work across copies of core', onlyFor('@qrcodesdk/core'
     .matrix();
   assert.deepEqual([micro.width, micro.height], [13, 13]);
   assert.deepEqual([rectangular.width, rectangular.height], [43, 7]);
+  for (const part of structuredAppend('123456', {symbols: 2})) {
+    assert.equal(qrcode(part.payload).options(part.matrix).matrix().width, 21);
+  }
 });
 
 test(

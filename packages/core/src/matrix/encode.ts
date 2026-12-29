@@ -4,6 +4,7 @@ import {
   ECI_UTF8_ASSIGNMENT,
   MODE_ECI,
   MODE_OCTET,
+  STRUCTURED_APPEND_BIT_LENGTH,
   createBitBuffer,
   encodePayload,
   getCharacterCountBits,
@@ -19,6 +20,7 @@ import type {QRCodeCodewords, QRCodeEncodedSegment} from './types';
  * @param {QRCodeVersion} version - The version number of the QR code.
  * @param {readonly QRCodeEncodedSegment[]} segments - The payload segments to encode.
  * @param {number} maxBufferLength - The maximum buffer length.
+ * @param {number} header - The structured append header, which precedes every other field.
  * @returns {QRCodeCodewords} The code words for the given payload segments.
  */
 export function encode(
@@ -26,13 +28,16 @@ export function encode(
   segments: readonly QRCodeEncodedSegment[],
   maxBufferLength: number,
   eci: boolean,
+  header?: number,
 ): QRCodeCodewords {
   const [buffer, pack, bitLength] = createBitBuffer();
   const capacity = maxBufferLength * 8;
 
+  if (header) pack(header, STRUCTURED_APPEND_BIT_LENGTH);
   let hasWrittenUTF8ECI = false;
   for (const segment of segments) {
-    if (eci && segment.mode === MODE_OCTET && !hasWrittenUTF8ECI) {
+    // In a structured append sequence, the ECI follows the header (ISO/IEC 18004:2015 section 8.1).
+    if (eci && (header || segment.mode === MODE_OCTET) && !hasWrittenUTF8ECI) {
       pack(MODE_ECI, 4);
       pack(ECI_UTF8_ASSIGNMENT, 8);
       hasWrittenUTF8ECI = true;

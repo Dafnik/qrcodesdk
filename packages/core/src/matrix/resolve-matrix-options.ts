@@ -77,7 +77,8 @@ export function segmentsFitVersion(
   );
 }
 
-function createSegments(
+/** Runs a segmenter on the payload, then validates and encodes its segments. */
+export function createSegments(
   segmenter: QRCodeSegmenter,
   payload: QRCodePayload,
   version: QRCodeVersion,
