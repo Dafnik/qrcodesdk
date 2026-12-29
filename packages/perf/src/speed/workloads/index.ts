@@ -4,6 +4,7 @@ export const WORKLOAD_GROUP_TITLES = {
   'matrix-stages': 'Matrix encoder stages',
   modes: 'Modes and segmentation',
   symbols: 'Micro QR and rMQR',
+  'structured-append': 'Structured append',
   payload: 'Payload helpers',
   styling: 'Styling',
   renderers: 'SVG and text renderers',

@@ -116,19 +116,20 @@ Compare every built-in output in [Renderer outputs](/reference/renderers/).
 
 ## Public API
 
-| Entry point                 | Contains                                                         |
-| --------------------------- | ---------------------------------------------------------------- |
-| `@qrcodesdk/core`           | The builder, SVG and text renderers, errors, and shared types    |
-| `@qrcodesdk/core/matrix`    | The builder, matrix types, and module role names                 |
-| `@qrcodesdk/core/svg`       | The SVG renderer and `svgCenterImage()`                          |
-| `@qrcodesdk/core/text`      | The terminal text renderer                                       |
-| `@qrcodesdk/core/error`     | `QRCodeError` and its codes                                      |
-| `@qrcodesdk/core/style`     | Shape and pattern factories and custom path types                |
-| `@qrcodesdk/core/payload`   | Payload helpers                                                  |
-| `@qrcodesdk/core/segmenter` | The optional mixed-mode optimizer, available only from this path |
-| `@qrcodesdk/core/kanji`     | The optional Kanji mode table, available only from this path     |
-| `@qrcodesdk/core/micro`     | `microQR()` for Micro QR codes, available only from this path    |
-| `@qrcodesdk/core/rmqr`      | `rMQR()` for rMQR codes, available only from this path           |
+| Entry point                         | Contains                                                                                 |
+| ----------------------------------- | ---------------------------------------------------------------------------------------- |
+| `@qrcodesdk/core`                   | The builder, SVG and text renderers, errors, and shared types                            |
+| `@qrcodesdk/core/matrix`            | The builder, matrix types, and module role names                                         |
+| `@qrcodesdk/core/svg`               | The SVG renderer and `svgCenterImage()`                                                  |
+| `@qrcodesdk/core/text`              | The terminal text renderer                                                               |
+| `@qrcodesdk/core/error`             | `QRCodeError` and its codes                                                              |
+| `@qrcodesdk/core/style`             | Shape and pattern factories and custom path types                                        |
+| `@qrcodesdk/core/payload`           | Payload helpers                                                                          |
+| `@qrcodesdk/core/segmenter`         | The optional mixed-mode optimizer, available only from this path                         |
+| `@qrcodesdk/core/kanji`             | The optional Kanji mode table, available only from this path                             |
+| `@qrcodesdk/core/micro`             | `microQR()` for Micro QR codes, available only from this path                            |
+| `@qrcodesdk/core/rmqr`              | `rMQR()` for rMQR codes, available only from this path                                   |
+| `@qrcodesdk/core/structured-append` | `structuredAppend()` for one payload across several codes, available only from this path |
 
 Bundlers with tree shaking drop the parts you do not use. Without tree shaking, for example directly
 in Node.js, import from a subpath to avoid loading unrelated renderers.
@@ -214,6 +215,11 @@ import {
   rMQR,
 } from '@qrcodesdk/core/rmqr';
 import {automaticSegmenter} from '@qrcodesdk/core/segmenter';
+import {
+  type QRCodeStructuredAppendOptions,
+  type QRCodeStructuredAppendPart,
+  structuredAppend,
+} from '@qrcodesdk/core/structured-append';
 import {
   type QRCodeAlignmentCenterShape,
   type QRCodeAlignmentOptions,

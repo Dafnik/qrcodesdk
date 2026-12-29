@@ -67,6 +67,7 @@
     "./payload": "./dist/payload.mjs",
     "./rmqr": "./dist/rmqr.mjs",
     "./segmenter": "./dist/segmenter.mjs",
+    "./structured-append": "./dist/structured-append.mjs",
     "./style": "./dist/style.mjs",
     "./svg": "./dist/svg.mjs",
     "./text": "./dist/text.mjs",

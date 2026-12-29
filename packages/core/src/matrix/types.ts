@@ -25,6 +25,8 @@ export type QRCodeResolvedMatrixOptions = {
   errorCorrectionLevel: QRCodeErrorCorrectionLevelValue;
   mask: QRCodeMask | undefined;
   eci: boolean;
+  /** The 20-bit structured append header, unset for a code that is not part of a sequence. */
+  header?: number;
 };
 
 /** The generator registered for a `QRCodeSymbol`, called by the builder instead of the default. */

@@ -156,8 +156,9 @@ declare const symbolValue: unique symbol;
 
 /**
  * An alternative symbol type, such as the Micro QR code returned by `microQR()` from
- * `@qrcodesdk/core/micro` or the rMQR code returned by `rMQR()` from `@qrcodesdk/core/rmqr`.
- * Consumers cannot call or inspect it.
+ * `@qrcodesdk/core/micro` or the rMQR code returned by `rMQR()` from `@qrcodesdk/core/rmqr`, or one
+ * code of a sequence from `structuredAppend()` in `@qrcodesdk/core/structured-append`. Consumers
+ * cannot call or inspect it.
  */
 export type QRCodeSymbol = {readonly [symbolValue]: 'symbol'};
 

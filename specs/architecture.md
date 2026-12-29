@@ -46,9 +46,9 @@ is empty there. Leave a comment where code avoids such a difference, so nobody s
 ## Opt-in features
 
 Anything that a standard QR code as SVG does not need gets its own entry point and is passed in as a
-value: `microQR()`, `rMQR()`, `kanji`, `automaticSegmenter`, and the shape factories. An application
-that does not import a feature must not bundle any of it. This holds even when the feature would
-improve the default output. See [ADR 0042](../docs/adr/0042-pass-optional-features-as-imported-values.md).
+value: `microQR()`, `rMQR()`, `structuredAppend()`, `kanji`, `automaticSegmenter`, and the shape
+factories. An application that does not import a feature must not bundle any of it. This holds even
+when the feature would improve the default output. See [ADR 0042](../docs/adr/0042-pass-optional-features-as-imported-values.md).
 
 The size report fails when an optional feature appears in a bundle that did not ask for it.
 

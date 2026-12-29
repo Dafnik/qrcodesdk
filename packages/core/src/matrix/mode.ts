@@ -11,6 +11,8 @@ export const MODE_NUMERIC = 1,
 export const MODE_ECI = 7;
 export const ECI_UTF8_ASSIGNMENT = 26;
 export const ECI_UTF8_BIT_LENGTH = 12;
+export const MODE_STRUCTURED_APPEND = 3;
+export const STRUCTURED_APPEND_BIT_LENGTH = 20;
 
 export const MODES_MAP: Record<QRCodeEncodingMode, QRCodeSupportedModeIndicator> = {
   numeric: MODE_NUMERIC,

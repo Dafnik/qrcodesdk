@@ -20,6 +20,7 @@ const CORE_SOURCE_ENTRIES = {
   '@qrcodesdk/core/payload': 'payload.ts',
   '@qrcodesdk/core/rmqr': 'rmqr.ts',
   '@qrcodesdk/core/segmenter': 'segmenter.ts',
+  '@qrcodesdk/core/structured-append': 'structured-append.ts',
   '@qrcodesdk/core/style': 'style/index.ts',
   '@qrcodesdk/core/svg': 'svg.ts',
   '@qrcodesdk/core/text': 'text.ts',

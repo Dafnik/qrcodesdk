@@ -149,6 +149,16 @@ const vanilla: SizeScenario[] = [
     main: `${MATRIX} import {rMQR} from '@qrcodesdk/core/rmqr'; ${matrixOf(`qrcode(${PAYLOAD}).options({symbol: rMQR()})`)}`,
   },
   {
+    id: 'structured-append',
+    title: 'Structured append',
+    group: 'Symbols',
+    description: 'Splits a payload across two QR codes with `structuredAppend`.',
+    features: ['matrix', 'structured-append'],
+    baseline: 'matrix',
+    expect: ['core:structured-append'],
+    main: `${MATRIX} import {structuredAppend} from '@qrcodesdk/core/structured-append'; ${show(`JSON.stringify(structuredAppend(${PAYLOAD}, {symbols: 2}).map((part) => qrcode(part.payload).options(part.matrix).matrix()))`)}`,
+  },
+  {
     id: 'all-symbols',
     title: 'QR, Micro QR, and rMQR',
     group: 'Symbols',

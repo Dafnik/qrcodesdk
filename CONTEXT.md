@@ -19,8 +19,8 @@ A string or safe integer encoded by a QR code before symbol generation. A payloa
 or text that follows a recognized payload format.
 
 **Common application payload**:
-Text or a safe integer intended for one QR code symbol, including URLs and supported payload-format
-output. Raw binary segments, structured append, and GS1 data are outside this category.
+Text or a safe integer intended for one QR code symbol or one structured append sequence, including
+URLs and supported payload-format output. Raw binary segments and GS1 data are outside this category.
 
 **Kanji mode**:
 The QR encoding mode that packs double-byte Shift JIS characters into 13 bits each. It is opt-in:
@@ -63,6 +63,13 @@ one finder pattern, a finder sub-pattern, and a 2-module quiet zone. It is opt-i
 `symbol` matrix option, so applications that never select it do not bundle its encoder. It reuses
 the standard module roles: its finder sub-pattern has the alignment roles.
 _Avoid_: Rectangular QR code, bar QR code
+
+**Structured append sequence**:
+One payload split across 2 to 16 standard QR codes of one version (ISO/IEC 18004). Every code stores
+its position, the number of codes, and the parity of the whole payload. `structuredAppend()` returns
+its **parts**, each with the payload and matrix options of one code. The scanning application joins
+the texts.
+_Avoid_: Split QR code, multi-part QR code, linked QR codes
 
 **Opt-in feature**:
 A feature with its own import that the application passes in as a value, such as `microQR()` or
